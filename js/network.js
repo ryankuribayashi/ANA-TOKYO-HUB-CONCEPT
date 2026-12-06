@@ -170,7 +170,18 @@ const NETWORK = (function () {
   const CLASS_DOT = { first: 'fc', business: 'bc', premium: 'pe', economy: 'eco' };
   function renderCabinRowsHTML(classes, p, domestic) {
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    return classes.map(c => {
+    // the Studio splits a cabin into zones (e.g. two economy sections); show one row per class
+    const merged = [];
+    classes.forEach(c => {
+      const m = merged.find(x => x.cls === c.cls);
+      if (!m) { merged.push(Object.assign({}, c, { abreasts: [c.abreast], products: [c.product], pitches: [c.pitchIn] })); return; }
+      m.seats = (Number(m.seats) || 0) + (Number(c.seats) || 0);
+      if (!m.abreasts.includes(c.abreast)) m.abreasts.push(c.abreast);
+      if (!m.products.includes(c.product)) m.products.push(c.product);
+      if (!m.pitches.includes(c.pitchIn)) m.pitches.push(c.pitchIn);
+    });
+    merged.forEach(c => { c.abreast = c.abreasts.join(' / '); c.product = c.products.filter(Boolean).join(' / '); c.pitchIn = c.pitches.filter(Boolean).join('–'); });
+    return merged.map(c => {
       let label = CLASS_LABEL[c.cls] || c.cls;
       if (domestic && (c.cls === 'business' || c.cls === 'premium')) label = 'ANA Premium Class';
       const conf = [c.abreast, c.product, c.pitchIn ? c.pitchIn + '" pitch' : ''].filter(Boolean).map(esc).join(' · ');
