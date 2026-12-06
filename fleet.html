@@ -882,10 +882,39 @@ window.addEventListener('scroll', function() {
 </script>
 <script src="js/airports.js?v=12"></script>
 <script src="js/flights.js?v=12"></script>
-<script src="js/network.js?v=1"></script>
+<script src="js/network.js?v=2"></script>
+<script src="js/fleet-config.js?v=1"></script>
 <script>
 // ── Live network sync — route lists, route counts and stats come from
 // flights.js via js/network.js, so the fleet page always matches search.
+function applyFleetInfo(d, info, ac) {
+  // seat config from the Studio design chosen for this type (when exported), fleet size always
+  var domestic = /domestic/i.test(ac.type || '');
+  if (info.classes && info.classes.length) {
+    var box = d.querySelector('.aircraft-cabins');
+    if (box) box.innerHTML = NETWORK.renderCabinRowsHTML(info.classes, {"row": "cabin-row", "dot": "cabin-row-dot", "label": "cabin-row-label", "config": "cabin-row-config", "seats": "cabin-row-seats", "dotPrefix": "cabin-"}, domestic);
+  }
+  var h = d.querySelector('.fmi-seats strong');
+  if (h) h.textContent = info.seats + ' seats';
+  var hdrEl = d.querySelector('.fmi-seats');
+  if (hdrEl && !hdrEl.querySelector('.fleet-size')) {
+    var fs = document.createElement('span');
+    fs.className = 'fleet-size';
+    fs.textContent = ' · Fleet: ' + info.aircraft + ' aircraft' + (info.design ? ' · Studio design: ' + info.design : '');
+    hdrEl.appendChild(fs);
+  }
+  d.querySelectorAll('.ac-spec').forEach(function (sp) {
+    var lbl = sp.querySelector('.ac-spec-lbl');
+    if (lbl && /Total Seats/.test(lbl.textContent)) sp.querySelector('.ac-spec-val').textContent = info.seats;
+  });
+  var specs = d.querySelector('.ac-specs-inline');
+  if (specs && !specs.querySelector('.fleet-size-spec')) {
+    var el = document.createElement('div');
+    el.className = 'ac-spec fleet-size-spec';
+    el.innerHTML = '<span class="ac-spec-val">' + info.aircraft + '</span><span class="ac-spec-lbl">Aircraft in Fleet</span>';
+    specs.appendChild(el);
+  }
+}
 var CABIN_STUDIO_URL = 'https://claude.ai/artifact/9a6wDcPdpNUidPRo5DmSSf';
 function seatsInDetail(el) {
   var t = 0;
@@ -921,13 +950,21 @@ function syncModalRoutes(ac) {
   Object.keys(FLEET_DATA).forEach(function (id) {
     var ac = FLEET_DATA[id];
     var d = document.getElementById(ac.detail);
-    if (d) seats += seatsInDetail(d);
+    if (d) var info = NETWORK.fleetInfo('ANA', ac.codes);
+    if (d && info) applyFleetInfo(d, info, ac);
+    var pillEl = document.querySelector('.fleet-widget[data-aircraft="' + id + '"] .fw-pill');
+    if (pillEl && info) pillEl.textContent = info.seats + ' seats · ' + info.aircraft + ' aircraft';
+    seats += seatsInDetail(d);
     var n = NETWORK.routesFor('ANA', ac.codes).length;
     ac.role = ac.role.replace(/\b\d+ routes\b/, n + ' routes');
     var w = document.querySelector('.fleet-widget[data-aircraft="' + id + '"] .fw-role');
     if (w) w.innerHTML = w.innerHTML.replace(/\bAll \d+ Domestic Routes\b/, 'All ' + n + ' Domestic Routes').replace(/\b\d+ routes\b/, n + ' routes');
   });
-  document.getElementById('statSeats').textContent = seats.toLocaleString();
+  var tot = NETWORK.fleetTotals('ANA');
+  if (tot) {
+    document.getElementById('statSeats').textContent = tot.aircraft.toLocaleString();
+    document.getElementById('statSeats').nextElementSibling.textContent = 'Aircraft in Fleet (' + tot.seats.toLocaleString() + ' seats)';
+  } else document.getElementById('statSeats').textContent = seats.toLocaleString();
   document.getElementById('statRoutes').textContent = sum.routes;
   document.getElementById('statRoutesLbl').textContent = 'Routes Served (' + sum.weeklyDeps.toLocaleString() + ' departures/wk)';
   var seen = {}, list = [];

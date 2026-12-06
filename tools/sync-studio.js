@@ -79,6 +79,11 @@ const capacity = Object.assign(
   cardCapacities('fleet.html', 'ANA', 'FLEET_DATA', 'cabin-row-seats'),
   cardCapacities('jal-fleet.html', 'JAL', 'JF_DATA', 'jf-cabin-seats'),
 );
+// seats chosen in the Studio (via js/fleet-config.js) take priority over the static page rows
+if (fs.existsSync(path.join(root, 'js/fleet-config.js'))) {
+  vm.runInContext(read('js/fleet-config.js'), ctx, { filename: 'js/fleet-config.js' });
+  G('FLEET_CONFIG').types.forEach(t => { if (t.classes && t.classes.length) capacity[`${t.carrier}|${t.code}`] = t.seats; });
+}
 // configs without a fleet-page card: read "FC 3 / BC 46 / PE 32 / EC 244" from the ACFT comment
 const acftSrc = read('js/flights.js').split('\n');
 for (const carrier of ['ANA', 'JAL']) {

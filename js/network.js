@@ -143,7 +143,42 @@ const NETWORK = (function () {
     return html;
   }
 
-  return { REGIONS, regionOf, cityOf, allRoutes, routesFor, freqLabel, summary, renderRoutesHTML };
+  // Seat configuration + fleet size for a fleet-page card, from js/fleet-config.js
+  // (written by tools/import-studio.js from a Cabin Layout Studio export).
+  // A card can cover one config flown from several hubs (e.g. the 787-9 at NRT
+  // and KIX) — fleet sizes are summed across those groups.
+  function fleetInfo(carrier, codes) {
+    if (typeof FLEET_CONFIG === 'undefined') return null;
+    const set = new Set([].concat(codes));
+    const rows = FLEET_CONFIG.types.filter(t => t.carrier === carrier && set.has(t.code));
+    if (!rows.length) return null;
+    const lead = rows.find(t => t.classes && t.classes.length) || rows[0];
+    return {
+      seats: lead.seats, classes: lead.classes, design: lead.design,
+      aircraft: rows.reduce((n, t) => n + (t.recFleet || 0), 0),
+      minAircraft: rows.reduce((n, t) => n + (t.minFleet || 0), 0),
+      byGroup: rows.map(t => ({ group: t.group, aircraft: t.recFleet })),
+    };
+  }
+  function fleetTotals(carrier) {
+    if (typeof FLEET_CONFIG === 'undefined') return null;
+    const rows = FLEET_CONFIG.types.filter(t => t.carrier === carrier);
+    return { aircraft: rows.reduce((n, t) => n + (t.recFleet || 0), 0), seats: rows.reduce((n, t) => n + (t.recFleet || 0) * (t.seats || 0), 0) };
+  }
+  // Cabin rows HTML from a Studio design's classes. p = {row, dot, label, config, seats, dotPrefix}
+  const CLASS_LABEL = { first: 'First Class', business: 'Business Class', premium: 'Premium Economy', economy: 'Economy' };
+  const CLASS_DOT = { first: 'fc', business: 'bc', premium: 'pe', economy: 'eco' };
+  function renderCabinRowsHTML(classes, p, domestic) {
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return classes.map(c => {
+      let label = CLASS_LABEL[c.cls] || c.cls;
+      if (domestic && (c.cls === 'business' || c.cls === 'premium')) label = 'ANA Premium Class';
+      const conf = [c.abreast, c.product, c.pitchIn ? c.pitchIn + '" pitch' : ''].filter(Boolean).map(esc).join(' · ');
+      return `<div class="${p.row}"><div class="${p.dot} ${p.dotPrefix}${CLASS_DOT[c.cls] || 'eco'}"></div><span class="${p.label}">${label}</span><span class="${p.config}">${conf}</span><span class="${p.seats}">${Number(c.seats) || 0}</span></div>`;
+    }).join('');
+  }
+
+  return { REGIONS, regionOf, cityOf, allRoutes, routesFor, freqLabel, summary, renderRoutesHTML, fleetInfo, fleetTotals, renderCabinRowsHTML };
 })();
 
 if (typeof module !== 'undefined') module.exports = NETWORK;

@@ -671,10 +671,39 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') jfCl
 </script>
 <script src="js/airports.js?v=12"></script>
 <script src="js/flights.js?v=12"></script>
-<script src="js/network.js?v=1"></script>
+<script src="js/network.js?v=2"></script>
+<script src="js/fleet-config.js?v=1"></script>
 <script>
 // ── Live network sync — route lists, route counts and stats come from
 // flights.js (JAL_SCHEDULE) via js/network.js, so this page always matches search.
+function applyFleetInfo(d, info, ac) {
+  // seat config from the Studio design chosen for this type (when exported), fleet size always
+  var domestic = /domestic/i.test(ac.type || '');
+  if (info.classes && info.classes.length) {
+    var box = d.querySelector('.jf-cabins');
+    if (box) box.innerHTML = NETWORK.renderCabinRowsHTML(info.classes, {"row": "jf-cabin-row", "dot": "jf-cabin-dot", "label": "jf-cabin-label", "config": "jf-cabin-config", "seats": "jf-cabin-seats", "dotPrefix": "jf-cabin-"}, domestic);
+  }
+  var h = d.querySelector('.jfmi-seats strong');
+  if (h) h.textContent = info.seats + ' seats';
+  var hdrEl = d.querySelector('.jfmi-seats');
+  if (hdrEl && !hdrEl.querySelector('.fleet-size')) {
+    var fs = document.createElement('span');
+    fs.className = 'fleet-size';
+    fs.textContent = ' · Fleet: ' + info.aircraft + ' aircraft' + (info.design ? ' · Studio design: ' + info.design : '');
+    hdrEl.appendChild(fs);
+  }
+  d.querySelectorAll('.jf-spec').forEach(function (sp) {
+    var lbl = sp.querySelector('.jf-spec-lbl');
+    if (lbl && /Total Seats/.test(lbl.textContent)) sp.querySelector('.jf-spec-val').textContent = info.seats;
+  });
+  var specs = d.querySelector('.jf-specs-inline');
+  if (specs && !specs.querySelector('.fleet-size-spec')) {
+    var el = document.createElement('div');
+    el.className = 'jf-spec fleet-size-spec';
+    el.innerHTML = '<span class="jf-spec-val">' + info.aircraft + '</span><span class="jf-spec-lbl">Aircraft in Fleet</span>';
+    specs.appendChild(el);
+  }
+}
 var CABIN_STUDIO_URL = 'https://claude.ai/artifact/9a6wDcPdpNUidPRo5DmSSf';
 function jfSeatsInDetail(el) {
   var t = 0;
@@ -708,7 +737,11 @@ function jfSyncModalRoutes(ac) {
   Object.keys(JF_DATA).forEach(function (id) {
     var ac = JF_DATA[id];
     var d = document.getElementById(ac.detail);
-    if (d) seats += jfSeatsInDetail(d);
+    if (d) var info = NETWORK.fleetInfo('JAL', ac.codes);
+    if (d && info) applyFleetInfo(d, info, ac);
+    var pillEl = document.querySelector('.jf-widget[data-aircraft="' + id + '"] .jfw-pill');
+    if (pillEl && info) pillEl.textContent = info.seats + ' seats · ' + info.aircraft + ' aircraft';
+    seats += jfSeatsInDetail(d);
     var n = NETWORK.routesFor('JAL', ac.codes).length;
     var fix = function (t) { return t.replace(/\b\d+ routes\b/, n + ' routes').replace(/^\d+ secondary cities/, n + ' secondary cities'); };
     ac.role = fix(ac.role);
@@ -718,7 +751,11 @@ function jfSyncModalRoutes(ac) {
   // cities only the A321XLR serves (no widebody JAL service at all)
   var wide = new Set(NETWORK.routesFor('JAL', [2, 3, 4, 5]).map(function (r) { return r.dest; }));
   var nbOnly = NETWORK.routesFor('JAL', [11]).filter(function (r) { return !wide.has(r.dest); }).length;
-  document.getElementById('statSeats').textContent = seats.toLocaleString();
+  var tot = NETWORK.fleetTotals('JAL');
+  if (tot) {
+    document.getElementById('statSeats').textContent = tot.aircraft.toLocaleString();
+    document.getElementById('statSeats').nextElementSibling.textContent = 'Aircraft in Fleet (' + tot.seats.toLocaleString() + ' seats)';
+  } else document.getElementById('statSeats').textContent = seats.toLocaleString();
   document.getElementById('statRoutes').textContent = sum.routes;
   document.getElementById('statRoutesLbl').textContent = 'Routes Served (' + sum.weeklyDeps.toLocaleString() + ' departures/wk)';
   document.getElementById('statNb').textContent = nbOnly;
