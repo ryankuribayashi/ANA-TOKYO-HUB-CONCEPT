@@ -158,6 +158,11 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 .jfmp-role { font-size: 11px; color: rgba(255,255,255,0.65); font-weight: 500; margin-top: 3px; }
 
 .jf-modal-inner { padding: 24px 28px 32px; }
+.photo-credit { margin-top:14px; font-size:11px; color:#6B7280; line-height:1.5; }
+.photo-credit a, .photo-credits a { color:inherit; text-decoration:underline; }
+.photo-credits { max-width:1200px; margin:0 auto; padding:0 24px 40px; font-size:11px; color:#6B7280; line-height:1.7; }
+.studio-link { display:inline-flex; align-items:center; gap:6px; margin-top:20px; padding:10px 16px; border-radius:8px; background:var(--jal-navy); color:#fff; font-size:13px; font-weight:700; text-decoration:none; }
+.studio-link:hover { background:var(--jal-red); }
 .jfmi-seats { font-size: 14px; color: #6B7280; font-weight: 500; margin-bottom: 18px; }
 .jfmi-seats strong { color: var(--jal-red); font-weight: 800; }
 .jfmi-label { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #B0B8C9; margin-bottom: 10px; }
@@ -261,9 +266,9 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 <div class="jf-stats-bar">
   <div class="jf-stats-inner">
     <div class="jf-stat"><div class="jf-stat-num">5</div><div class="jf-stat-label">Aircraft Types</div></div>
-    <div class="jf-stat"><div class="jf-stat-num">1,040</div><div class="jf-stat-label">Seats Across Fleet (per rotation)</div></div>
-    <div class="jf-stat"><div class="jf-stat-num">71</div><div class="jf-stat-label">Routes Served</div></div>
-    <div class="jf-stat"><div class="jf-stat-num">19</div><div class="jf-stat-label">Narrowbody-Only Cities</div></div>
+    <div class="jf-stat"><div class="jf-stat-num" id="statSeats">1,040</div><div class="jf-stat-label">Seats Across Fleet (per rotation)</div></div>
+    <div class="jf-stat"><div class="jf-stat-num" id="statRoutes">71</div><div class="jf-stat-label" id="statRoutesLbl">Routes Served</div></div>
+    <div class="jf-stat"><div class="jf-stat-num" id="statNb">19</div><div class="jf-stat-label">Narrowbody-Only Cities</div></div>
   </div>
 </div>
 
@@ -271,7 +276,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 <div class="jf-grid">
 
   <div class="jf-widget ac-a351j" data-aircraft="a350" role="button" tabindex="0" aria-label="Airbus A350-1000, click to expand">
-    <img class="jfw-photo" src="assets/fleet-a351.jpg" alt="JAL Airbus A350-1000" style="object-position:center 42%;">
+    <img class="jfw-photo" src="assets/fleet-jal-a351.jpg" alt="JAL Airbus A350-1000" style="object-position:center 60%;">
     <div class="jfw-overlay"></div>
     <div class="jfw-type">TRUNK FLAGSHIP</div>
     <div class="jfw-explore">Explore →</div>
@@ -283,7 +288,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   </div>
 
   <div class="jf-widget ac-789j" data-aircraft="787-9" role="button" tabindex="0" aria-label="Boeing 787-9, click to expand">
-    <img class="jfw-photo" src="assets/fleet-789.jpg" alt="JAL Boeing 787-9" style="object-position:center 52%;">
+    <img class="jfw-photo" src="assets/fleet-jal-789.jpg" alt="JAL Boeing 787-9" style="object-position:center 52%;">
     <div class="jfw-overlay"></div>
     <div class="jfw-type">WORKHORSE</div>
     <div class="jfw-explore">Explore →</div>
@@ -295,7 +300,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   </div>
 
   <div class="jf-widget ac-a359j" data-aircraft="a359" role="button" tabindex="0" aria-label="Airbus A350-900, click to expand">
-    <img class="jfw-photo" src="assets/fleet-a359.jpg" alt="JAL Airbus A350-900" style="object-position:center 40%;">
+    <img class="jfw-photo" src="assets/fleet-jal-a359.jpg" alt="JAL Airbus A350-900" style="object-position:center 55%;">
     <div class="jfw-overlay"></div>
     <div class="jfw-type">FLAGSHIP ASIA</div>
     <div class="jfw-explore">Explore →</div>
@@ -307,7 +312,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   </div>
 
   <div class="jf-widget ac-788j" data-aircraft="787-8" role="button" tabindex="0" aria-label="Boeing 787-8, click to expand">
-    <img class="jfw-photo" src="assets/fleet-788.avif" alt="JAL Boeing 787-8" style="object-position:center 40%;">
+    <img class="jfw-photo" src="assets/fleet-jal-788.jpg" alt="JAL Boeing 787-8" style="object-position:center 50%;">
     <div class="jfw-overlay"></div>
     <div class="jfw-type">SECONDARY ASIA</div>
     <div class="jfw-explore">Explore →</div>
@@ -319,7 +324,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   </div>
 
   <div class="jf-widget ac-a321j" data-aircraft="a321" role="button" tabindex="0" aria-label="Airbus A321XLR, click to expand">
-    <img class="jfw-photo" src="assets/fleet-788.avif" alt="JAL Airbus A321XLR" style="object-position:center 40%;">
+    <img class="jfw-photo" src="assets/fleet-jal-a321xlr.jpg" alt="JAL Airbus A321XLR" style="object-position:center 55%;">
     <div class="jfw-overlay"></div>
     <div class="jfw-type">NARROWBODY BREADTH</div>
     <div class="jfw-explore">Explore →</div>
@@ -453,7 +458,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 
   <div id="jf-detail-787-8">
     <div class="jfmi-seats">Total: <strong>164 seats</strong> · Twin-engine widebody · <em>Second daily bank into Asia</em></div>
-    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">The thin end of JAL's widebody Asia network — no First Class, deployed on the second daily bank behind the A350-900's flagship service, plus the standalone Seoul-Gimpo, Guangzhou, Macau, Tianjin, Hangzhou and Chengdu routes the A350-900 doesn't reach at all.</p>
+    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">The thin end of JAL's widebody Asia network — no First Class, deployed on the second daily bank behind the A350-900's flagship service, plus the once-daily Guangzhou, Macau, Tianjin, Hangzhou, Chengdu and Cebu routes the A350-900 doesn't fly at all.</p>
     <div class="jfmi-label">Cabin Configuration</div>
     <div class="jf-cabins">
       <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-bc"></div><span class="jf-cabin-label">Business Class</span><span class="jf-cabin-config">2-2-2 · Lie-flat</span><span class="jf-cabin-seats">20</span></div>
@@ -498,7 +503,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 
   <div id="jf-detail-a359">
     <div class="jfmi-seats">Total: <strong>250 seats</strong> · Twin-engine widebody · <em>Flagship Asia configuration</em></div>
-    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">JAL's dedicated Asia flagship — no First Class, but the first daily bank on every major Asia route the airline touches, from Hong Kong's 4×-daily service down to Delhi's single daily flight. 14 routes, all within the widebody's own regional lane.</p>
+    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">JAL's dedicated Asia flagship — no First Class, but the first daily bank on every major Asia route the airline touches, from Hong Kong and Seoul's 4×-daily service down to Delhi's single daily flight. 14 routes, all within the widebody's own regional lane.</p>
     <div class="jfmi-label">Cabin Configuration</div>
     <div class="jf-cabins">
       <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-bc"></div><span class="jf-cabin-label">Business Class</span><span class="jf-cabin-config">1-2-1 · Full flat · Direct aisle access</span><span class="jf-cabin-seats">40</span></div>
@@ -620,6 +625,7 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   </div>
 </div>
 
+<div class="photo-credits" id="photoCredits"></div>
 <!-- Footer -->
 <div class="jf-footer">
   <p>JAL — Japan Airlines · a <a href="jal.html">oneworld</a> member · part of the Tokyo Mega Hub concept · <a href="index.html">visit the ANA site →</a></p>
@@ -627,11 +633,11 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 
 <script>
 const JF_DATA = {
-  'a350':  { type:'TRUNK FLAGSHIP',     name:'Airbus A350-1000', role:'Flagship Long-Haul · North America, Europe & Sydney · 11 routes', img:'assets/fleet-a351.jpg', imgPos:'center 42%', bg:'ac-a351j', detail:'jf-detail-a350' },
-  '787-9': { type:'WORKHORSE',          name:'Boeing 787-9',     role:'Secondary Long-Haul · North America, Europe & Oceania · 22 routes', img:'assets/fleet-789.jpg',  imgPos:'center 52%', bg:'ac-789j',  detail:'jf-detail-787-9' },
-  '787-8': { type:'SECONDARY ASIA',     name:'Boeing 787-8',     role:'Second Daily Bank, Thin Asia · 19 routes behind the A350-900\'s first bank', img:'assets/fleet-788.avif', imgPos:'center 40%', bg:'ac-788j', detail:'jf-detail-787-8' },
-  'a359':  { type:'FLAGSHIP ASIA',      name:'Airbus A350-900',  role:'First Daily Bank, Flagship Asia · Hong Kong, Bangkok, Singapore & Seoul', img:'assets/fleet-a359.jpg', imgPos:'center 40%', bg:'ac-a359j', detail:'jf-detail-a359' },
-  'a321':  { type:'NARROWBODY BREADTH', name:'Airbus A321XLR',   role:'19 secondary cities, 4× weekly, zero overlap with ANA\'s network', img:'assets/fleet-788.avif', imgPos:'center 40%', bg:'ac-a321j', detail:'jf-detail-a321' },
+  'a350':  { codes:[2], studio:'a350-1000', type:'TRUNK FLAGSHIP',     name:'Airbus A350-1000', role:'Flagship Long-Haul · North America, Europe & Sydney · 11 routes', img:'assets/fleet-jal-a351.jpg', imgPos:'center 60%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_A350-1000_JA01WJ.jpg" target="_blank" rel="noopener">JAL Airbus A350-1000 JA01WJ</a> — photo by Melvin Loi, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a>', bg:'ac-a351j', detail:'jf-detail-a350' },
+  '787-9': { codes:[3], studio:'787-9', type:'WORKHORSE',          name:'Boeing 787-9',     role:'Secondary Long-Haul · North America, Europe & Oceania · 22 routes', img:'assets/fleet-jal-789.jpg',  imgPos:'center 52%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA881J_on_final_approach_to_Boston_April_2022.jpg" target="_blank" rel="noopener">JAL Boeing 787-9 JA881J</a> — photo by 4300streetcar, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a>', bg:'ac-789j',  detail:'jf-detail-787-9' },
+  '787-8': { codes:[5], studio:'787-8', type:'SECONDARY ASIA',     name:'Boeing 787-8',     role:'Second Daily Bank, Thin Asia · 19 routes behind the A350-900\'s first bank', img:'assets/fleet-jal-788.jpg', imgPos:'center 50%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines,_Boeing_787-8,_JA827J_-_NRT.jpg" target="_blank" rel="noopener">JAL Boeing 787-8 JA827J</a> — photo by Masakatsu Ukon, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a>', bg:'ac-788j', detail:'jf-detail-787-8' },
+  'a359':  { codes:[4], studio:'a350-900', type:'FLAGSHIP ASIA',      name:'Airbus A350-900',  role:'First Daily Bank, Flagship Asia · Hong Kong, Bangkok, Singapore & Seoul', img:'assets/fleet-jal-a359.jpg', imgPos:'center 55%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA13XJ_A350-941_RJFF.jpg" target="_blank" rel="noopener">JAL Airbus A350-900 JA13XJ</a> — photo by F.M. Chang, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>', bg:'ac-a359j', detail:'jf-detail-a359' },
+  'a321':  { codes:[11], studio:'a321xlr', type:'NARROWBODY BREADTH', name:'Airbus A321XLR',   role:'19 secondary cities, 4× weekly, zero overlap with ANA\'s network', img:'assets/fleet-jal-a321xlr.jpg', imgPos:'center 55%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Airbus_A321XLR_-_Airbus_Family_Day_2024_Toulouse_05.jpg" target="_blank" rel="noopener">Airbus A321XLR demonstrator — stand-in for the JAL A321XLR concept</a> — photo by Duch, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a>', bg:'ac-a321j', detail:'jf-detail-a321' },
 };
 
 function jfOpenModal(id) {
@@ -646,6 +652,7 @@ function jfOpenModal(id) {
   document.getElementById('jfmpRole').textContent = ac.role;
   var detail = document.getElementById(ac.detail);
   document.getElementById('jfModalInner').innerHTML = detail ? detail.innerHTML : '';
+  jfSyncModalRoutes(ac);
   document.getElementById('jfModalBox').scrollTop = 0;
   document.getElementById('jfModal').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -661,6 +668,64 @@ document.querySelectorAll('.jf-widget').forEach(function (w) {
 document.getElementById('jfModalClose').addEventListener('click', jfCloseModal);
 document.getElementById('jfModalBg').addEventListener('click', jfCloseModal);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') jfCloseModal(); });
+</script>
+<script src="js/airports.js?v=12"></script>
+<script src="js/flights.js?v=12"></script>
+<script src="js/network.js?v=1"></script>
+<script>
+// ── Live network sync — route lists, route counts and stats come from
+// flights.js (JAL_SCHEDULE) via js/network.js, so this page always matches search.
+var CABIN_STUDIO_URL = 'https://claude.ai/artifact/9a6wDcPdpNUidPRo5DmSSf';
+function jfSeatsInDetail(el) {
+  var t = 0;
+  el.querySelectorAll('.jf-cabin-seats').forEach(function (x) { t += parseInt(x.textContent, 10) || 0; });
+  return t;
+}
+function jfSyncModalRoutes(ac) {
+  if (typeof NETWORK === 'undefined' || !ac.codes) return;
+  var inner = document.getElementById('jfModalInner');
+  var regions = inner.querySelector('.jf-regions');
+  if (regions) regions.outerHTML = NETWORK.renderRoutesHTML('JAL', ac.codes, { block: 'jf', head: 'jrh' });
+  var n = NETWORK.routesFor('JAL', ac.codes).length;
+  inner.querySelectorAll('p').forEach(function (pEl) { pEl.innerHTML = pEl.innerHTML.replace(/\b\d+ routes\b/g, n + ' routes'); });
+  if (ac.credit) {
+    var cr = document.createElement('div');
+    cr.className = 'photo-credit';
+    cr.innerHTML = 'Photo: ' + ac.credit;
+    inner.appendChild(cr);
+  }
+  var link = document.createElement('a');
+  link.className = 'studio-link';
+  link.href = CABIN_STUDIO_URL + '#' + ac.studio;
+  link.target = '_blank'; link.rel = 'noopener';
+  link.innerHTML = '&#9998; Open the ' + ac.name + ' in Cabin Layout Studio &rarr;';
+  inner.appendChild(link);
+}
+(function jfSyncFleetPage() {
+  if (typeof NETWORK === 'undefined') return;
+  var sum = NETWORK.summary('JAL');
+  var seats = 0;
+  Object.keys(JF_DATA).forEach(function (id) {
+    var ac = JF_DATA[id];
+    var d = document.getElementById(ac.detail);
+    if (d) seats += jfSeatsInDetail(d);
+    var n = NETWORK.routesFor('JAL', ac.codes).length;
+    var fix = function (t) { return t.replace(/\b\d+ routes\b/, n + ' routes').replace(/^\d+ secondary cities/, n + ' secondary cities'); };
+    ac.role = fix(ac.role);
+    var w = document.querySelector('.jf-widget[data-aircraft="' + id + '"] .jfw-role');
+    if (w) w.innerHTML = fix(w.innerHTML);
+  });
+  // cities only the A321XLR serves (no widebody JAL service at all)
+  var wide = new Set(NETWORK.routesFor('JAL', [2, 3, 4, 5]).map(function (r) { return r.dest; }));
+  var nbOnly = NETWORK.routesFor('JAL', [11]).filter(function (r) { return !wide.has(r.dest); }).length;
+  document.getElementById('statSeats').textContent = seats.toLocaleString();
+  document.getElementById('statRoutes').textContent = sum.routes;
+  document.getElementById('statRoutesLbl').textContent = 'Routes Served (' + sum.weeklyDeps.toLocaleString() + ' departures/wk)';
+  document.getElementById('statNb').textContent = nbOnly;
+  var seen = {}, list = [];
+  Object.keys(JF_DATA).forEach(function (id) { var c = JF_DATA[id].credit; if (c && !seen[c]) { seen[c] = 1; list.push(c); } });
+  if (list.length) document.getElementById('photoCredits').innerHTML = 'Photo credits (Wikimedia Commons): ' + list.join(' · ');
+})();
 </script>
 </body>
 </html>
