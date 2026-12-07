@@ -350,9 +350,9 @@ const FLEET_CONFIG = {
    "seats": 325,
    "design": null,
    "classes": null,
-   "minFleet": 8,
-   "recFleet": 9,
-   "weeklyDeps": 28
+   "minFleet": 10,
+   "recFleet": 11,
+   "weeklyDeps": 35
   },
   {
    "group": "ANA_KIX",
@@ -361,9 +361,9 @@ const FLEET_CONFIG = {
    "seats": 295,
    "design": null,
    "classes": null,
-   "minFleet": 13,
-   "recFleet": 14,
-   "weeklyDeps": 77
+   "minFleet": 14,
+   "recFleet": 16,
+   "weeklyDeps": 105
   },
   {
    "group": "ANA_KIX",
@@ -405,9 +405,9 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 34,
-   "recFleet": 38,
-   "weeklyDeps": 112
+   "minFleet": 16,
+   "recFleet": 18,
+   "weeklyDeps": 53
   },
   {
    "group": "ANA_KIX",
@@ -457,9 +457,9 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 13,
-   "recFleet": 15,
-   "weeklyDeps": 114
+   "minFleet": 32,
+   "recFleet": 36,
+   "weeklyDeps": 182
   },
   {
    "group": "ANA_DOM",
