@@ -311,69 +311,52 @@ const KIX_SCHEDULE = {
   OKA: { ac:[6,6,7,7,7], outDeps:[m(7,30),m(9,30),m(11,30),m(14,0),m(17,30)], inArrs:[m(8,40),m(10,40),m(12,40),m(15,10),m(18,40)], dur:100, nos:['NH 9051','NH 9053','NH 9055','NH 9057','NH 9059'], partner:null, prices:{e:20000,pe:null,bc:40000,fc:56000}, domestic:true },
   CTS: { ac:[6,6,7,7,7,7], outDeps:[m(7,0),m(9,30),m(12,0),m(14,0),m(16,30),m(19,0)], inArrs:[m(9,0),m(11,30),m(14,0),m(16,0),m(18,30),m(21,0)], dur:120, nos:['NH 9401','NH 9403','NH 9405','NH 9407','NH 9409','NH 9411'], partner:null, prices:{e:22000,pe:null,bc:44000,fc:60000}, domestic:true },
   FUK: { ac:[7,7,7], outDeps:[m(7, 0),m(11,30),m(17, 0)], inArrs:[m(10,5),m(14,35),m(20,35)], dur:65,  nos:['NH 9101','NH 9103','NH 9105'], partner:null, prices:{e:12000,pe:null,bc:24000,fc:null}, domestic:true },
-  // ── North America daily ───────────────────────────────────────────────────
-  JFK: { ac:[9], outDeps:[m(16, 0)], inArrs:[m(20,50)], dur:820, nos:['NH 8009'], partner:'United',           partnerNo:'UA 80',   prices:{e:148000,pe:295000,bc:748000,fc:1850000} },
-  LAX: { ac:[9], outDeps:[m(16,30)], inArrs:[m(14,40)], dur:620, nos:['NH 8005'], partner:'United',           partnerNo:'UA 8837', prices:{e:135000,pe:268000,bc:698000,fc:1720000} },
-  SFO: { ac:[3], outDeps:[m(16,30)], inArrs:[m(14, 0)], dur:600, nos:['NH 8001'], partner:'United',           partnerNo:'UA 8037', prices:{e:135000,pe:268000,bc:698000,fc:null} },
-  ORD: { ac:[3], outDeps:[m(15,30)], inArrs:[m(18,20)], dur:760, nos:['NH 8101'], partner:'United',           partnerNo:'UA 8881', prices:{e:128000,pe:255000,bc:648000,fc:null} },
-  SEA: { ac:[3], outDeps:[m(16, 0)], inArrs:[m(12,30)], dur:570, nos:['NH 8107'], partner:'United',           partnerNo:'UA 8849', prices:{e:128000,pe:255000,bc:648000,fc:null} },
-  YVR: { ac:[3], outDeps:[m(16, 0)], inArrs:[m(13,30)], dur:600, nos:['NH 8117'], partner:'Air Canada',       partnerNo:'AC 85',   prices:{e:125000,pe:248000,bc:628000,fc:null} },
-  YYZ: { ac:[3], outDeps:[m(15,30)], inArrs:[m(19,20)], dur:790, nos:['NH 8119'], partner:'Air Canada',       partnerNo:'AC 83',   prices:{e:138000,pe:275000,bc:698000,fc:null} },
-  MEX: { ac:[3], outDeps:[m(15,30)], inArrs:[m(17,30)], dur:880, nos:['NH 8147'], partner:null, prices:{e:138000,pe:275000,bc:698000,fc:null}, days:[1,3,5,0] },
-  // ── Europe daily ──────────────────────────────────────────────────────────
-  LHR: { ac:[9], outDeps:[m(13, 0)], inArrs:[m(16,50)], dur:790, nos:['NH 8201'], partner:null,                                    prices:{e:152000,pe:305000,bc:768000,fc:1920000} },
-  CDG: { ac:[9], outDeps:[m(13, 0)], inArrs:[m(17,50)], dur:820, nos:['NH 8203'], partner:null,                                    prices:{e:152000,pe:305000,bc:768000,fc:1920000} },
-  FRA: { ac:[3], outDeps:[m(13,30)], inArrs:[m(17, 0)], dur:780, nos:['NH 8205'], partner:'Lufthansa',        partnerNo:'LH 8715', prices:{e:148000,pe:295000,bc:748000,fc:null} },
-  IST: { ac:[3], outDeps:[m(13,30)], inArrs:[m(15, 0)], dur:720, nos:['NH 8217'], partner:'Turkish Airlines', partnerNo:'TK 851',  prices:{e:145000,pe:290000,bc:738000,fc:null} },
-  // ── Europe 4–5x weekly ────────────────────────────────────────────────────
-  MUC: { ac:[3], outDeps:[m(13,30)], inArrs:[m(17, 0)], dur:780, nos:['NH 8209'], partner:'Lufthansa',        partnerNo:'LH 8723', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  ZRH: { ac:[3], outDeps:[m(13,30)], inArrs:[m(17,30)], dur:795, nos:['NH 8249'], partner:'Swiss',            partnerNo:'LX 8161', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  GVA: { ac:[3], outDeps:[m(13,30)], inArrs:[m(18, 0)], dur:810, nos:['NH 8251'], partner:'Swiss',            partnerNo:'LX 8165', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  VIE: { ac:[3], outDeps:[m(13,30)], inArrs:[m(16, 0)], dur:750, nos:['NH 8247'], partner:'Austrian',         partnerNo:'OS 851',  prices:{e:145000,pe:290000,bc:738000,fc:null}, days:[1,2,4,5,6] },
-  FCO: { ac:[3], outDeps:[m(13,30)], inArrs:[m(18, 0)], dur:810, nos:['NH 8253'], partner:'ITA Airways',      partnerNo:'AZ 8791', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  MXP: { ac:[3], outDeps:[m(13,30)], inArrs:[m(18, 0)], dur:810, nos:['NH 8257'], partner:'ITA Airways',      partnerNo:'AZ 8789', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  BRU: { ac:[3], outDeps:[m(13,30)], inArrs:[m(17, 0)], dur:780, nos:['NH 8241'], partner:'Brussels Airlines',partnerNo:'SN 8291', prices:{e:148000,pe:295000,bc:748000,fc:null}, days:[1,2,4,5,6] },
-  WAW: { ac:[3], outDeps:[m(13,30)], inArrs:[m(16, 0)], dur:750, nos:['NH 8245'], partner:'LOT Polish',       partnerNo:'LO 877',  prices:{e:145000,pe:290000,bc:738000,fc:null}, days:[1,2,4,5,6] },
-  // ── Oceania daily ─────────────────────────────────────────────────────────
-  SYD: { ac:[3], outDeps:[m(18, 0)], inArrs:[m(14,50)], dur:580, nos:['NH 8891'], partner:'Air New Zealand', partnerNo:'NZ 891',  prices:{e:108000,pe:215000,bc:548000,fc:null} },
-  // ── Korea ─────────────────────────────────────────────────────────────────
-  ICN: { ac:[10,5,5], outDeps:[m(8,0),m(14,0),m(19,0)], inArrs:[m(12,5),m(18,5),m(23,5)], dur:100, nos:['NH 8401','NH 8403','NH 8405'], partner:null,                                    prices:{e:28000, pe:55000, bc:168000,fc:null} },
-  GMP: { ac:[5],   outDeps:[m(11,0)],           inArrs:[m(15, 5)],            dur:100, nos:['NH 8411'],           partner:null,                                    prices:{e:28000, pe:55000, bc:168000,fc:null} },
-  PUS: { ac:[5],   outDeps:[m(10,0)],           inArrs:[m(12,20)],            dur:55,  nos:['NH 8415'],           partner:null,                                    prices:{e:18000, pe:35000, bc:108000,fc:null} },
-  // ── Taiwan ────────────────────────────────────────────────────────────────
-  TPE: { ac:[10,5], outDeps:[m(8,30),m(14,0)],   inArrs:[m(14,15),m(19,45)],  dur:150, nos:['NH 8421','NH 8423'], partner:'EVA Air',     partnerNo:'BR 117',        prices:{e:35000, pe:68000, bc:205000,fc:null} },
-  TSA: { ac:[5],   outDeps:[m(12, 0)],          inArrs:[m(17,45)],            dur:150, nos:['NH 8431'],           partner:null,                                    prices:{e:35000, pe:68000, bc:205000,fc:null} },
-  // ── China ─────────────────────────────────────────────────────────────────
-  PEK: { ac:[5,5], outDeps:[m(7,30),m(13, 0)], inArrs:[m(14,15),m(19,45)],  dur:180, nos:['NH 8451','NH 8453'], partner:'Air China',   partnerNo:'CA 419',        prices:{e:38000, pe:75000, bc:225000,fc:null} },
-  PVG: { ac:[5,5], outDeps:[m(8, 0),m(14, 0)], inArrs:[m(13,45),m(19,45)],  dur:150, nos:['NH 8461','NH 8463'], partner:'Air China',   partnerNo:'CA 8935',       prices:{e:35000, pe:68000, bc:205000,fc:null} },
-  HKG: { ac:[10,5,5],outDeps:[m(7,30),m(11,30),m(16,0)],inArrs:[m(14,15),m(18,15),m(22,45)],dur:180,nos:['NH 8441','NH 8443','NH 8445'],partner:null,             prices:{e:42000, pe:82000, bc:248000,fc:null} },
-  // ── Southeast Asia ────────────────────────────────────────────────────────
-  SIN: { ac:[10,5], outDeps:[m(8,30),m(21, 0)], inArrs:[m(22,30),m(11, 0)],  dur:390, nos:['NH 8471','NH 8473'], partner:'Singapore Airlines',partnerNo:'SQ 611',  prices:{e:52000,pe:102000,bc:308000,fc:null} },
-  BKK: { ac:[10,5], outDeps:[m(8,30),m(19,30)], inArrs:[m(20,30),m( 7,30)],  dur:330, nos:['NH 8481','NH 8483'], partner:'Thai Airways', partnerNo:'TG 8640',      prices:{e:45000,pe:88000, bc:265000,fc:null} },
-  MNL: { ac:[10],   outDeps:[m(9, 0)],           inArrs:[m(18, 0)],            dur:240, nos:['NH 8491'],           partner:null,                                    prices:{e:40000, pe:78000, bc:238000,fc:null} },
-  CEB: { ac:[5],   outDeps:[m(9,30)],           inArrs:[m(16,45)],            dur:195, nos:['NH 8495'],           partner:null,                                    prices:{e:40000, pe:78000, bc:238000,fc:null} },
-  KUL: { ac:[10],   outDeps:[m(9, 0)],           inArrs:[m(23, 0)],            dur:390, nos:['NH 8501'],           partner:null,                                    prices:{e:52000,pe:102000,bc:308000,fc:null} },
-  HAN: { ac:[10],   outDeps:[m(10,0)],           inArrs:[m(21, 0)],            dur:300, nos:['NH 8511'],           partner:null,                                    prices:{e:42000, pe:82000, bc:252000,fc:null} },
-  SGN: { ac:[10],   outDeps:[m(10,0)],           inArrs:[m(22, 0)],            dur:330, nos:['NH 8521'],           partner:null,                                    prices:{e:48000,pe:95000, bc:285000,fc:null} },
-  CGK: { ac:[10],   outDeps:[m(9, 0)],           inArrs:[m( 0, 0)],            dur:420, nos:['NH 8531'],           partner:null,                                    prices:{e:55000,pe:108000,bc:328000,fc:null} },
-  DPS: { ac:[5],   outDeps:[m(19,30)],          inArrs:[m(16, 0)],             dur:420, nos:['NH 8536'],           partner:null,                                    prices:{e:56000,pe:110000,bc:295000,fc:null}, days:[2,4,6,0] },
-  // ── South Asia ────────────────────────────────────────────────────────────
-  DEL: { ac:[10],   outDeps:[m(21, 0)],          inArrs:[m(13, 0)],            dur:450, nos:['NH 8541'],           partner:'Air India',   partnerNo:'AI 9307',       prices:{e:62000,pe:122000,bc:375000,fc:null} },
-  // ── Middle East ───────────────────────────────────────────────────────────
-  DXB: { ac:[3],   outDeps:[m(23, 0)],          inArrs:[m(20, 0)],            dur:600, nos:['NH 8275'],           partner:null,                                    prices:{e:88000,pe:175000,bc:448000,fc:null}, days:[1,2,4,5,6] },
-  // ── Pacific ───────────────────────────────────────────────────────────────
-  GUM: { ac:[5],   outDeps:[m(8,30)],           inArrs:[m(15,15)],            dur:180, nos:['NH 8551'],           partner:null,                                    prices:{e:38000, pe:75000, bc:225000,fc:null}, days:[1,2,4,5,6] },
-  HNL: { ac:[3],   outDeps:[m(17, 0)],          inArrs:[m(10, 0)],            dur:480, nos:['NH 8183'],           partner:'United',      partnerNo:'UA 8803',       prices:{e:78000,pe:155000,bc:468000,fc:null} },
+  // ── North America — B777-8 1× daily ──────────────────────────────────────
+  JFK: { ac:[9], outDeps:[m(16, 0)], inArrs:[m(20,50)], dur:820, nos:['NH 8009'], partner:'United', partnerNo:'UA 80', prices:{e:148000,pe:295000,bc:748000,fc:1850000} },
+  LAX: { ac:[9], outDeps:[m(16,30)], inArrs:[m(14,40)], dur:620, nos:['NH 8005'], partner:'United', partnerNo:'UA 8837', prices:{e:135000,pe:268000,bc:698000,fc:1720000} },
+  ORD: { ac:[9], outDeps:[m(15,30)], inArrs:[m(18,20)], dur:760, nos:['NH 8101'], partner:'United', partnerNo:'UA 8881', prices:{e:128000,pe:255000,bc:648000,fc:1650000} },
+  // ── North America — B787-9 1× daily ──────────────────────────────────────
+  SFO: { ac:[3], outDeps:[m(16,30)], inArrs:[m(14, 0)], dur:600, nos:['NH 8001'], partner:'United', partnerNo:'UA 8037', prices:{e:135000,pe:268000,bc:698000,fc:null} },
+  YVR: { ac:[3], outDeps:[m(16, 0)], inArrs:[m(13,30)], dur:600, nos:['NH 8117'], partner:'Air Canada', partnerNo:'AC 85', prices:{e:125000,pe:248000,bc:628000,fc:null} },
+  YYZ: { ac:[3], outDeps:[m(15,30)], inArrs:[m(19,20)], dur:790, nos:['NH 8119'], partner:'Air Canada', partnerNo:'AC 83', prices:{e:138000,pe:275000,bc:698000,fc:null} },
+  IAH: { ac:[3], outDeps:[m(15,0)], inArrs:[m(21,0)], dur:855, nos:['NH 8121'], partner:'United', partnerNo:'UA 7838', prices:{e:128000,pe:255000,bc:648000,fc:null} },
+  // ── Europe — B777-8 1× daily ─────────────────────────────────────────────
+  LHR: { ac:[9], outDeps:[m(13, 0)], inArrs:[m(16,50)], dur:790, nos:['NH 8201'], partner:null, prices:{e:152000,pe:305000,bc:768000,fc:1920000} },
+  FRA: { ac:[9], outDeps:[m(13,30)], inArrs:[m(17, 0)], dur:780, nos:['NH 8205'], partner:'Lufthansa', partnerNo:'LH 8715', prices:{e:148000,pe:295000,bc:748000,fc:1880000} },
+  // ── Europe — B787-9 1× daily ─────────────────────────────────────────────
+  MUC: { ac:[3], outDeps:[m(13,30)], inArrs:[m(17, 0)], dur:780, nos:['NH 8209'], partner:'Lufthansa', partnerNo:'LH 8723', prices:{e:148000,pe:295000,bc:748000,fc:null} },
+  IST: { ac:[3], outDeps:[m(13,30)], inArrs:[m(15, 0)], dur:720, nos:['NH 8217'], partner:'Turkish Airlines', partnerNo:'TK 851', prices:{e:145000,pe:290000,bc:738000,fc:null} },
+  // ── Oceania — B787-9 ─────────────────────────────────────────────────────
+  SYD: { ac:[3], outDeps:[m(18, 0)], inArrs:[m(14,50)], dur:580, nos:['NH 8891'], partner:'Air New Zealand', partnerNo:'NZ 891', prices:{e:108000,pe:215000,bc:548000,fc:null} },
+  AKL: { ac:[3], outDeps:[m(21,0)], inArrs:[m(20,30)], dur:660, nos:['NH 8893'], partner:'Air New Zealand', partnerNo:'NZ 8091', prices:{e:112000,pe:225000,bc:568000,fc:null}, days:[1,3,5,0] },
+  // ── Asia trunk — B787-10 3× daily ────────────────────────────────────────
+  HKG: { ac:[10,10,10], outDeps:[m(8,0),m(13,0),m(18,30)], inArrs:[m(15,10),m(20,10),m(1,40)], dur:180, nos:['NH 8441','NH 8443','NH 8445'], partner:null, prices:{e:42000, pe:82000, bc:248000,fc:null} },
+  SIN: { ac:[10,10,10], outDeps:[m(8,0),m(13,0),m(18,30)], inArrs:[m(22,10),m(3,10),m(8,40)], dur:390, nos:['NH 8471','NH 8473','NH 8475'], partner:'Singapore Airlines',partnerNo:'SQ 611', prices:{e:52000,pe:102000,bc:308000,fc:null} },
+  BKK: { ac:[10,10,10], outDeps:[m(8,0),m(13,0),m(18,30)], inArrs:[m(20,10),m(1,10),m(6,40)], dur:330, nos:['NH 8481','NH 8483','NH 8485'], partner:'Thai Airways', partnerNo:'TG 8640', prices:{e:45000,pe:88000, bc:265000,fc:null} },
+  ICN: { ac:[10,10,10], outDeps:[m(8,0),m(13,0),m(18,30)], inArrs:[m(12,30),m(17,30),m(23,0)], dur:100, nos:['NH 8401','NH 8403','NH 8405'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
+  TPE: { ac:[10,10,10], outDeps:[m(8,0),m(13,0),m(18,30)], inArrs:[m(14,10),m(19,10),m(0,40)], dur:150, nos:['NH 8421','NH 8423','NH 8425'], partner:'EVA Air', partnerNo:'BR 117', prices:{e:35000, pe:68000, bc:205000,fc:null} },
+  // ── Asia — B787-8 2× daily (every other city ANA serves from Tokyo with the 787-10) ──
+  PEK: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(16,10),m(22,10)], dur:180, nos:['NH 8451','NH 8453'], partner:'Air China', partnerNo:'CA 419', prices:{e:38000, pe:75000, bc:225000,fc:null} },
+  PVG: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(15,10),m(21,10)], dur:150, nos:['NH 8461','NH 8463'], partner:'Air China', partnerNo:'CA 8935', prices:{e:35000, pe:68000, bc:205000,fc:null} },
+  PUS: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(12,0),m(18,0)], dur:55, nos:['NH 8415','NH 8417'], partner:null, prices:{e:18000, pe:35000, bc:108000,fc:null} },
+  GMP: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(13,30),m(19,30)], dur:100, nos:['NH 8411','NH 8413'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
+  MNL: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(18,10),m(0,10)], dur:240, nos:['NH 8491','NH 8493'], partner:null, prices:{e:40000, pe:78000, bc:238000,fc:null} },
+  HAN: { ac:[5,5], outDeps:[m(9,0),m(15,0)], inArrs:[m(20,10),m(2,10)], dur:300, nos:['NH 8511','NH 8513'], partner:null, prices:{e:42000, pe:82000, bc:252000,fc:null} },
+  SGN: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(22,10),m(9,40)], dur:330, nos:['NH 8521','NH 8523'], partner:null, prices:{e:48000,pe:95000, bc:285000,fc:null} },
+  CGK: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(1,10),m(12,40)], dur:420, nos:['NH 8531','NH 8533'], partner:null, prices:{e:55000,pe:108000,bc:328000,fc:null} },
+  KUL: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(0,10),m(11,40)], dur:390, nos:['NH 8501','NH 8503'], partner:null, prices:{e:52000,pe:102000,bc:308000,fc:null} },
+  DEL: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(2,10),m(13,40)], dur:450, nos:['NH 8541','NH 8543'], partner:'Air India', partnerNo:'AI 9307', prices:{e:62000,pe:122000,bc:375000,fc:null} },
+  HYD: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(6,10),m(17,40)], dur:570, nos:['NH 8561','NH 8563'], partner:null, prices:{e:62000,pe:118000,bc:322000,fc:null} },
+  BOM: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(6,10),m(17,40)], dur:570, nos:['NH 8571','NH 8573'], partner:null, prices:{e:64000,pe:125000,bc:330000,fc:null} },
+  BLR: { ac:[5,5], outDeps:[m(10,0),m(21,30)], inArrs:[m(5,40),m(17,10)], dur:555, nos:['NH 8581','NH 8583'], partner:null, prices:{e:63000,pe:122000,bc:325000,fc:null} },
 };
 
 // ── KIX Partner ops (partner-operated at KIX) ─────────────────────────────────
 const KIX_PARTNER_OPS = {
   EWR: { name:'United Airlines',  nos:['UA 7832'], outDeps:[m(15, 0)], inArrs:[m(19,50)], dur:820, acName:'Boeing 787-9',  prices:{e:138000,pe:null,bc:698000,fc:null} },
   DEN: { name:'United Airlines',  nos:['UA 7835'], outDeps:[m(15,30)], inArrs:[m(15, 0)], dur:660, acName:'Boeing 787-9',  prices:{e:122000,pe:null,bc:618000,fc:null} },
-  IAH: { name:'United Airlines',  nos:['UA 7838'], outDeps:[m(15, 0)], inArrs:[m(21, 0)], dur:855, acName:'Boeing 777-200',prices:{e:128000,pe:null,bc:648000,fc:null} },
   IAD: { name:'United Airlines',  nos:['UA 7803'], outDeps:[m(15, 0)], inArrs:[m(20,50)], dur:850, acName:'Boeing 787-9',  prices:{e:138000,pe:null,bc:698000,fc:null} },
   YUL: { name:'Air Canada',          nos:['AC 8007','AC 8009','AC 8011','AC 8013'], outDeps:[m(7,0),m(11,0),m(15,30),m(21,0)], inArrs:[m(6,30),m(10,30),m(22,20),m(2,30)], dur:880, acName:'Boeing 787-9',     prices:{e:138000,pe:null,bc:698000,fc:null} },
-  AKL: { name:'Air New Zealand',     nos:['NZ 8091'], outDeps:[m(22, 0)], inArrs:[m(21,30)], dur:660, acName:'Boeing 787-9',     prices:{e:118000,pe:null,bc:568000,fc:null} },
   SIN: { name:'Singapore Airlines',  nos:['SQ 611'],  outDeps:[m(12, 0)], inArrs:[m( 2, 0)], dur:390, acName:'Airbus A350-900',  prices:{e:58000, pe:null,bc:348000,fc:null} },
   BKK: { name:'Thai Airways',        nos:['TG 8640'], outDeps:[m(12,30)], inArrs:[m( 0,30)], dur:330, acName:'Boeing 777-300ER', prices:{e:48000, pe:null,bc:288000,fc:null} },
   PEK: { name:'Air China',           nos:['CA 419'],  outDeps:[m(10, 0)], inArrs:[m(16,45)], dur:180, acName:'Airbus A330-200',  prices:{e:35000, pe:null,bc:208000,fc:null} },
