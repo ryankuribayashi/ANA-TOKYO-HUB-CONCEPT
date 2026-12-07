@@ -1,0 +1,20 @@
+  ANA ANA_DOM NRT  Boeing 787-10     need  14  / 14 in service + 1 spare  ✓
+  ANA ANA_DOM KIX  Boeing 787-10     need   2  / 2 in service + 1 spare  ✓
+  ANA ANA_DOM NRT  Boeing 787-8      need  14  / 14 in service + 2 spare  ✓
+  ANA ANA_DOM KIX  Boeing 787-8      need   5  / 5 in service + 1 spare  ✓
+  ANA ANA_KIX      Boeing 787-9      need  12  / 16 in service + 2 spare  ✓
+  ANA ANA_KIX      Boeing 787-8      need  22  / 32 in service + 4 spare  ✓
+  ANA ANA_KIX      Boeing 777-8      need   8  / 10 in service + 1 spare  ✓
+  ANA ANA_KIX      Boeing 787-10     need  11  / 14 in service + 2 spare  ✓
+  ANA ANA_NRT      Boeing 777-9      need  11  / 12 in service + 2 spare  ✓
+  ANA ANA_NRT      Boeing 787-9      need  29  / 41 in service + 5 spare  ✓
+  ANA ANA_NRT      Boeing 787-8      need  26  / 34 in service + 4 spare  ✓
+  ANA ANA_NRT      Boeing 777-9      need   8  / 8 in service + 1 spare  ✓
+  ANA ANA_NRT      Boeing 777-8      need  32  / 36 in service + 5 spare  ✓
+  ANA ANA_NRT      Boeing 787-10     need  32  / 45 in service + 6 spare  ✓
+  JAL JAL          Airbus A350-1000  need  28  / 35 in service + 5 spare  ✓
+  JAL JAL          Boeing 787-9      need  28  / 42 in service + 5 spare  ✓
+  JAL JAL          Airbus A350-900   need  18  / 28 in service + 4 spare  ✓
+  JAL JAL          Boeing 787-8      need  16  / 26 in service + 3 spare  ✓
+  JAL JAL          Airbus A321XLR    need  13  / 13 in service + 2 spare  ✓
+no issues
