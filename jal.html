@@ -140,6 +140,7 @@ body { background: var(--off-white, #FAF9F5); }
       <a href="jal.html" class="jal-nav-link active">Book</a>
       <a href="jal-destinations.html" class="jal-nav-link">Destinations &amp; Routes</a>
       <a href="jal-fleet.html" class="jal-nav-link">Fleet</a>
+      <a href="jal-terminal.html" class="jal-nav-link">Terminal Map</a>
       <a href="index.html" class="jal-nav-back">↩ ANA Site</a>
     </div>
     <button class="jal-nav-hamburger" aria-label="Menu" onclick="document.getElementById('jalMobileNav').classList.toggle('open')"><span></span><span></span><span></span></button>
@@ -149,6 +150,7 @@ body { background: var(--off-white, #FAF9F5); }
   <a href="jal.html" style="color:var(--jal-red);padding:14px 4px;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Book</a>
   <a href="jal-destinations.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Destinations &amp; Routes</a>
   <a href="jal-fleet.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Fleet</a>
+  <a href="jal-terminal.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Terminal Map</a>
   <a href="index.html" style="color:rgba(255,255,255,0.6);padding:14px 4px;font-weight:600;text-decoration:none;">↩ ANA Site</a>
 </div>
 <style>#jalMobileNav.open{display:flex!important;}</style>
@@ -241,7 +243,7 @@ body { background: var(--off-white, #FAF9F5); }
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="js/airports.js?v=1"></script>
-<script src="js/flights.js?v=16"></script>
+<script src="js/flights.js?v=17"></script>
 <script>
 // JAL destinations: Tokyo routes plus fifth-freedom cities (e.g. GIG via DFW)
 function jalServes(code) { return !!JAL_SCHEDULE[code] || (typeof FREEDOM_OPS !== 'undefined' && Object.values(FREEDOM_OPS).some(o => o.carrier === 'JAL' && o.dest === code)); }

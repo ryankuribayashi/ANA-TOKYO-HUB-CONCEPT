@@ -253,7 +253,15 @@ const JAL_SCHEDULE = {
 // nrtGateOut/nrtGateIn label gates "(ANA)"/"(Star Alliance)" since they were
 // written before JAL existed in this model — relabel for JAL's own cards
 // rather than touching the shared helper ANA's own rendering still relies on.
-function jalGateLabel(raw) {
+function jalGateLabel(raw, code) {
+  // JAL parks at its own oneworld gates (see js/airport-layout.js POOLS), not ANA's numbers
+  if (code) {
+    const r = region(code), h = hashN(code);
+    if (r === 'DOMESTIC') return `JAL Domestic, Gate ${37 + h % 37} (JAL)`;
+    if (r === 'NA')   return `T4, Gate ${148 + h % 10} (JAL)`;
+    if (r === 'ASIA') return `T1 Asia, Gate ${100 + h % 12} (JAL)`;
+    return `T5, Gate ${186 + h % 10} (JAL)`;
+  }
   return raw.replace(/\(ANA\)$/, '(JAL)').replace(/\(Star Alliance\)$/, '(JAL)');
 }
 
@@ -278,8 +286,8 @@ function buildJalDirect(code, s, outbound) {
     }
     const flightNo = outbound ? s.nos[i] : inboundNo(s.nos[i]);
     const acName = ACFT[ac].name;
-    const nrtGateOutJal = jalGateLabel(nrtGateOut(code));
-    const nrtGateInJal  = jalGateLabel(nrtGateIn(code, false));
+    const nrtGateOutJal = jalGateLabel(nrtGateOut(code), code);
+    const nrtGateInJal  = jalGateLabel(nrtGateIn(code, false), code);
     const termOut = outbound ? 'Tokyo Mega Hub (NRT) — '+nrtGateOutJal : `${AIRPORTS[code]?.city||code} (${code}) — ${worldTerm(code)}`;
     const termDest = outbound ? `${AIRPORTS[code]?.city||code} (${code}) — ${worldTerm(code)}` : 'Tokyo Mega Hub (NRT)';
     results.push({
@@ -410,11 +418,11 @@ const GATE_IN_TABLE = {
   PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
   IND:130,STL:131,MCI:132,ANC:133,AUS:134,
   EWR:140,
-  PEK:70,PVG:71,HKG:72,ICN:73,GMP:73,SIN:74,TPE:75,BKK:76,MNL:77,CGK:78,KUL:79,
-  SGN:80,HAN:81,DEL:82,BOM:83,BLR:84,HYD:85,GUM:86,
-  CAN:87,SZX:88,MFM:89,HGH:90,PUS:70,TSN:71,DAC:72,KHI:73,CTU:74,XIY:75,
-  CEB:76,SUB:77,TAE:78,KWJ:79,CJU:80,HKT:81,KHH:82,RGN:83,KTM:84,MLE:85,
-  CMB:86,ULN:87,PNH:88,VTE:89,DPS:91,
+  PEK:74,PVG:75,HKG:76,ICN:77,GMP:77,SIN:78,TPE:79,BKK:80,MNL:81,CGK:82,KUL:83,
+  SGN:84,HAN:85,DEL:86,BOM:87,BLR:88,HYD:89,GUM:90,
+  CAN:91,SZX:92,MFM:93,HGH:94,PUS:74,TSN:75,DAC:76,KHI:77,CTU:78,XIY:79,
+  CEB:80,SUB:81,TAE:82,KWJ:83,CJU:84,HKT:85,KHH:86,RGN:87,KTM:88,MLE:89,
+  CMB:90,ULN:91,PNH:92,VTE:93,DPS:95,
   LHR:168,CDG:169,FRA:170,MUC:171,IST:172,SYD:173,HEL:174,BRU:175,ARN:176,
   MXP:168,WAW:169,VIE:170,ZRH:171,GVA:172,FCO:173,
   DOH:174,AUH:175,DXB:176,CAI:177,ADD:168,MEL:170,BNE:171,PER:172,AKL:173,CNS:174,
@@ -426,11 +434,11 @@ const GATE_OUT_TABLE = {
   IAD:130,DTW:131,MSP:132,ATL:133,DFW:134,DEN:135,SAN:136,YYC:137,YUL:138,MEX:139,
   PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
   IND:130,STL:131,MCI:132,ANC:133,AUS:134,
-  PEK:70,PVG:71,HKG:72,ICN:73,GMP:73,SIN:74,TPE:75,BKK:76,MNL:77,CGK:78,KUL:79,
-  SGN:80,HAN:81,DEL:82,BOM:83,BLR:84,HYD:85,GUM:86,
-  CAN:87,SZX:88,MFM:89,HGH:90,PUS:70,TSN:71,DAC:72,KHI:73,CTU:74,XIY:75,
-  CEB:76,SUB:77,TAE:78,KWJ:79,CJU:80,HKT:81,KHH:82,RGN:83,KTM:84,MLE:85,
-  CMB:86,ULN:87,PNH:88,VTE:89,DPS:91,
+  PEK:74,PVG:75,HKG:76,ICN:77,GMP:77,SIN:78,TPE:79,BKK:80,MNL:81,CGK:82,KUL:83,
+  SGN:84,HAN:85,DEL:86,BOM:87,BLR:88,HYD:89,GUM:90,
+  CAN:91,SZX:92,MFM:93,HGH:94,PUS:74,TSN:75,DAC:76,KHI:77,CTU:78,XIY:79,
+  CEB:80,SUB:81,TAE:82,KWJ:83,CJU:84,HKT:85,KHH:86,RGN:87,KTM:88,MLE:89,
+  CMB:90,ULN:91,PNH:92,VTE:93,DPS:95,
   LHR:168,CDG:169,FRA:170,MUC:171,IST:172,SYD:173,HEL:174,BRU:175,ARN:176,
   MXP:168,WAW:169,VIE:170,ZRH:171,GVA:172,FCO:173,
   DOH:174,AUH:175,DXB:176,CAI:177,ADD:168,MEL:170,BNE:171,PER:172,AKL:173,CNS:174,
@@ -453,23 +461,23 @@ function nrtGateIn(code, isPartner) {
   if (isPartner) {
     const g = GATE_PARTNER_TABLE[code];
     if (g) {
-      if (r === 'NA')   return `T2A, Gate ${g} (Star Alliance Partner)`;
+      if (r === 'NA')   return `T4, Gate ${g} (Star Alliance Partner)`;
       if (r === 'ASIA') return `T1 Asia, Gate ${g}`;
-      return `T2B, Gate ${g} (Star Alliance Partner)`;
+      return `T5, Gate ${g} (Star Alliance Partner)`;
     }
-    if (r === 'NA')   return `T2A, Gate ${140 + hashN(code) % 8} (Star Alliance Partner)`;
-    if (r === 'ASIA') return `T1 Asia, Gate ${91 + hashN(code) % 28}`;
-    return `T2B, Gate ${177 + hashN(code) % 7} (Star Alliance Partner)`;
+    if (r === 'NA')   return `T4, Gate ${140 + hashN(code) % 8} (Star Alliance Partner)`;
+    if (r === 'ASIA') return `T1 Asia, Gate ${88 + hashN(code) % 12}`;
+    return `T5, Gate ${177 + hashN(code) % 7} (Star Alliance Partner)`;
   }
   const g = GATE_IN_TABLE[code];
   if (g) {
-    if (r === 'NA')   return `T2A, Gate ${g} (ANA)`;
+    if (r === 'NA')   return `T4, Gate ${g} (ANA)`;
     if (r === 'ASIA') return `T1 Asia, Gate ${g} (ANA)`;
-    return `T2B, Gate ${g} (Star Alliance)`;
+    return `T5, Gate ${g} (Star Alliance)`;
   }
-  if (r === 'NA')   return `T2A, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T1 Asia, Gate ${70 + hashN(code) % 21} (ANA)`;
-  return `T2B, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
+  if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
+  if (r === 'ASIA') return `T1 Asia, Gate ${74 + hashN(code) % 22} (ANA)`;
+  return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
 }
 
 function nrtGateOut(code) {
@@ -480,13 +488,13 @@ function nrtGateOut(code) {
   }
   const g = GATE_OUT_TABLE[code];
   if (g) {
-    if (r === 'NA')   return `T2A, Gate ${g} (ANA)`;
+    if (r === 'NA')   return `T4, Gate ${g} (ANA)`;
     if (r === 'ASIA') return `T1 Asia, Gate ${g} (ANA)`;
-    return `T2B, Gate ${g} (Star Alliance)`;
+    return `T5, Gate ${g} (Star Alliance)`;
   }
-  if (r === 'NA')   return `T2A, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T1 Asia, Gate ${70 + hashN(code) % 21} (ANA)`;
-  return `T2B, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
+  if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
+  if (r === 'ASIA') return `T1 Asia, Gate ${74 + hashN(code) % 22} (ANA)`;
+  return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
 }
 
 function transferPath(fromCode, toCode) {
@@ -497,11 +505,11 @@ function transferPath(fromCode, toCode) {
   }
   if (r1 === r2) {
     if (r1 === 'ASIA') return 'T1 Asia → same concourse (~5 min walk)';
-    if (r1 === 'NA')   return 'T2A → same satellite (~3 min walk)';
-    return 'T2B → same satellite (~3 min walk)';
+    if (r1 === 'NA')   return 'T4 → same terminal (~4 min walk)';
+    return 'T5 → same terminal (~4 min walk)';
   }
   if ((r1 === 'NA' && r2 === 'EU') || (r1 === 'EU' && r2 === 'NA'))
-    return 'T2A/T2B underground walkway → People Mover (~8 min)';
+    return 'People Mover spur: T4 ↔ T5 (~7 min)';
   return 'People Mover: Terminal Station → Underground → other Terminal (~12 min)';
 }
 

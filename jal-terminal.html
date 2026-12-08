@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JAL | Terminal Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/terminal3d.css?v=1">
+<style>
+:root {
+  --jal-red: #C8102E;
+  --jal-red-dark: #8C0A20;
+  --jal-navy: #0A1628;
+}
+body.jal-page { background: var(--off-white, #FAF9F5); }
+
+/* ── JAL nav (bespoke — distinct from ANA's navbar, not injected by nav.js) ── */
+.jal-navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: rgba(10,22,40,0.97); backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(200,16,46,0.25);
+}
+.jal-nav-container {
+  max-width: 1440px; margin: 0 auto; padding: 0 24px;
+  height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+}
+.jal-nav-logo { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+.jal-mark {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--jal-red);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.15);
+}
+.jal-mark svg { width: 20px; height: 20px; }
+.jal-wordmark { display: flex; flex-direction: column; line-height: 1.1; }
+.jal-wordmark .jw-main { font-size: 18px; font-weight: 900; color: #fff; letter-spacing: 0.02em; }
+.jal-wordmark .jw-sub { font-size: 9px; font-weight: 600; color: rgba(255,255,255,0.5); letter-spacing: 0.14em; text-transform: uppercase; }
+.jal-nav-divider { width: 1px; height: 30px; background: rgba(255,255,255,0.15); }
+.ow-badge { display: flex; align-items: center; gap: 8px; }
+.ow-ring { width: 26px; height: 26px; }
+.ow-text { display: flex; flex-direction: column; line-height: 1.15; }
+.ow-name { font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.85); letter-spacing: 0.02em; }
+.ow-member { font-size: 8px; color: rgba(255,255,255,0.42); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.jal-nav-links { display: flex; align-items: center; gap: 28px; }
+.jal-nav-link { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.72); text-decoration: none; transition: color 0.15s; }
+.jal-nav-link:hover { color: #fff; }
+.jal-nav-link.active { color: var(--jal-red); font-weight: 700; }
+.jal-nav-back {
+  font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.55); text-decoration: none;
+  display: flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 4px; transition: all 0.15s;
+}
+.jal-nav-back:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+.jal-nav-hamburger { display: none; flex-direction: column; gap: 5px; background: none; border: none; cursor: pointer; padding: 8px; }
+.jal-nav-hamburger span { width: 22px; height: 2px; background: #fff; border-radius: 2px; }
+
+@media (max-width: 900px) {
+  .jal-nav-links { display: none; }
+  .jal-nav-hamburger { display: flex; }
+  .ow-text { display: none; }
+}
+
+/* ── Hero ── */
+.jf-hero {
+  padding: 132px 0 48px;
+  background:
+    radial-gradient(ellipse at 75% 30%, rgba(200,16,46,0.08) 0%, transparent 55%),
+    linear-gradient(160deg, #F7E9EA 0%, #F1DEE0 45%, #ECD7D9 100%);
+  border-bottom: 1px solid rgba(200,16,46,0.1);
+}
+.jf-hero-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.jf-hero-tag {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.2em; color: var(--jal-red);
+  text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+}
+.jf-hero-tag::before { content:''; width: 28px; height: 2px; background: var(--jal-navy); }
+.jf-hero-title { font-size: clamp(34px, 4.2vw, 54px); font-weight: 900; color: var(--jal-navy); letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 14px; }
+.jf-hero-sub { font-size: 15px; color: #4B5563; max-width: 560px; line-height: 1.7; }
+
+/* ── Stats bar ── */
+.jf-stats-bar { background: var(--jal-navy); padding: 26px 0; }
+.jf-stats-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 24px; }
+.jf-stat { text-align: center; }
+.jf-stat-num { font-size: 34px; font-weight: 900; color: var(--jal-red); letter-spacing: -0.02em; }
+.jf-stat-label { font-size: 12px; color: rgba(255,255,255,0.62); font-weight: 500; margin-top: 4px; }
+
+/* ── Grid ── */
+.jf-grid { max-width: 1000px; margin: 0 auto; padding: 48px 24px 80px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.jf-widget {
+  position: relative; cursor: pointer; border-radius: 10px; overflow: hidden; height: 320px;
+  border: 1.5px solid rgba(200,16,46,0.12); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+  outline: none;
+}
+.jf-widget:hover, .jf-widget:focus-visible { transform: translateY(-5px); box-shadow: 0 20px 56px rgba(200,16,46,0.2); border-color: rgba(200,16,46,0.3); }
+.jf-widget:focus-visible { outline: 2px solid var(--jal-red); outline-offset: 3px; }
+
+.ac-a351j { background: linear-gradient(160deg, #2b0d14 0%, #6e1a29 60%, #8c0a20 100%); }
+.ac-789j  { background: linear-gradient(160deg, #0f1e3d 0%, #263b6e 60%, #37517e 100%); }
+.ac-a359j { background: linear-gradient(160deg, #3d1210 0%, #7a2a1e 60%, #9c3a1f 100%); }
+.ac-a321j { background: linear-gradient(160deg, #1f2937 0%, #374151 60%, #4b5563 100%); }
+.ac-788j  { background: linear-gradient(160deg, #1a2a4a 0%, #243d6b 60%, #2d4f88 100%); }
+
+.jfw-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: transform 0.45s ease; }
+.jf-widget:hover .jfw-photo { transform: scale(1.04); }
+.jfw-overlay {
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.32) 0%, transparent 40%), linear-gradient(to top, rgba(20,0,4,0.82) 0%, transparent 55%);
+}
+.jfw-type {
+  position: absolute; top: 14px; left: 15px; z-index: 2; background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 4px 10px; font-size: 10px; font-weight: 800;
+  color: rgba(255,255,255,0.92); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.jfw-explore {
+  position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(255,255,255,0.14); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 20px; padding: 4px 12px; font-size: 10px; font-weight: 700;
+  color: rgba(255,255,255,0.9); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0; transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.jf-widget:hover .jfw-explore, .jf-widget:focus-visible .jfw-explore { opacity: 1; transform: translateY(0); }
+.jfw-bottom { position: absolute; bottom: 0; left: 0; right: 0; z-index: 2; padding: 18px 18px 20px; }
+.jfw-name { font-size: 21px; font-weight: 900; color: #fff; letter-spacing: -0.02em; line-height: 1.15; }
+.jfw-role { font-size: 11px; color: rgba(255,255,255,0.58); font-weight: 500; margin-top: 3px; line-height: 1.4; }
+.jfw-pill {
+  display: inline-flex; align-items: center; margin-top: 9px; background: rgba(200,16,46,0.22);
+  border: 1px solid rgba(200,16,46,0.5); border-radius: 12px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+  color: #FF6B7F; letter-spacing: 0.04em;
+}
+
+/* ── Modal (shared shape with ANA's, red accents) ── */
+.jf-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.jf-modal.open { opacity: 1; pointer-events: all; }
+.jf-modal-bg { position: absolute; inset: 0; background: rgba(20,0,4,0.72); backdrop-filter: blur(6px); }
+.jf-modal-box {
+  position: relative; z-index: 1; background: #fff; border-radius: 10px; width: min(860px, 100%); max-height: 86vh;
+  overflow-y: auto; transform: translateY(30px) scale(0.97); transition: transform 0.32s cubic-bezier(0.34,1.2,0.64,1);
+  box-shadow: 0 32px 96px rgba(0,0,0,0.42); scrollbar-width: thin; scrollbar-color: rgba(200,16,46,0.2) transparent;
+}
+.jf-modal.open .jf-modal-box { transform: translateY(0) scale(1); }
+.jf-modal-close {
+  position: absolute; top: 13px; right: 13px; z-index: 20; width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); cursor: pointer;
+  color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.15s;
+}
+.jf-modal-close:hover { background: rgba(0,0,0,0.65); transform: scale(1.08); }
+.jf-modal-photo { width: 100%; height: 210px; position: relative; overflow: hidden; border-radius: 10px 10px 0 0; }
+.jf-modal-photo img { width: 100%; height: 100%; object-fit: cover; }
+.jfmp-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.28) 0%, transparent 35%), linear-gradient(to top, rgba(20,0,4,0.65) 0%, transparent 52%); }
+.jfmp-badge {
+  position: absolute; top: 16px; left: 20px; z-index: 2; background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 5px 12px; font-size: 11px; font-weight: 800;
+  color: rgba(255,255,255,0.92); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.jfmp-bottom { position: absolute; bottom: 16px; left: 20px; right: 20px; z-index: 2; }
+.jfmp-name { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: -0.02em; }
+.jfmp-role { font-size: 11px; color: rgba(255,255,255,0.65); font-weight: 500; margin-top: 3px; }
+
+.jf-modal-inner { padding: 24px 28px 32px; }
+.photo-credit { margin-top:14px; font-size:11px; color:#6B7280; line-height:1.5; }
+.photo-credit a, .photo-credits a { color:inherit; text-decoration:underline; }
+.photo-credits { max-width:1200px; margin:0 auto; padding:0 24px 40px; font-size:11px; color:#6B7280; line-height:1.7; }
+.studio-link { display:inline-flex; align-items:center; gap:6px; margin-top:20px; padding:10px 16px; border-radius:8px; background:var(--jal-navy); color:#fff; font-size:13px; font-weight:700; text-decoration:none; }
+.studio-link:hover { background:var(--jal-red); }
+.jfmi-seats { font-size: 14px; color: #6B7280; font-weight: 500; margin-bottom: 18px; }
+.jfmi-seats strong { color: var(--jal-red); font-weight: 800; }
+.jfmi-label { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #B0B8C9; margin-bottom: 10px; }
+
+.jf-cabins { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.jf-cabin-row { display: flex; align-items: center; gap: 14px; padding: 11px 18px; border-radius: 4px; background: #FBF7F7; border: 1px solid #F3E4E5; }
+.jf-cabin-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.jf-cabin-fc { background: #C8102E; box-shadow: 0 0 8px rgba(200,16,46,0.45); }
+.jf-cabin-bc { background: var(--jal-navy); box-shadow: 0 0 6px rgba(10,22,40,0.4); }
+.jf-cabin-pe { background: #E88A97; }
+.jf-cabin-eco { background: #9CA3AF; }
+.jf-cabin-label { font-size: 12px; font-weight: 700; color: #374151; min-width: 120px; }
+.jf-cabin-config { font-size: 12px; color: #6B7280; font-weight: 500; flex: 1; }
+.jf-cabin-seats { font-size: 13px; font-weight: 800; color: var(--jal-red); min-width: 40px; text-align: right; }
+
+.jf-routes-section { padding-top: 18px; border-top: 1px solid #F3E4E5; }
+.jf-routes-title { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #B0B8C9; margin-bottom: 14px; }
+.jf-regions { display: flex; flex-direction: column; gap: 14px; }
+.jf-region-head { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.jf-region-head .rh-line { width: 14px; height: 2px; flex-shrink: 0; border-radius: 1px; }
+.jrh-na { color: #3B82F6; } .jrh-na .rh-line { background: #3B82F6; }
+.jrh-asia { color: #F59E0B; } .jrh-asia .rh-line { background: #F59E0B; }
+.jrh-eu { color: #10B981; } .jrh-eu .rh-line { background: #10B981; }
+.jrh-me { color: #8B5CF6; } .jrh-me .rh-line { background: #8B5CF6; }
+.jrh-oc { color: #06B6D4; } .jrh-oc .rh-line { background: #06B6D4; }
+.jf-dest-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.jf-dest-list.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.jf-dest-row { display: flex; align-items: center; gap: 7px; padding: 4px 0; border-bottom: 1px solid #FBF3F3; }
+.jf-dest-code { font-size: 12px; font-weight: 900; color: var(--jal-navy); min-width: 32px; flex-shrink: 0; letter-spacing: 0.02em; }
+.jf-dest-city { font-size: 11px; color: #4B5563; flex: 1; }
+.jf-dest-freq { font-size: 10px; font-weight: 700; color: #9CA3AF; white-space: nowrap; flex-shrink: 0; }
+.jf-specs-inline { margin-top: 16px; padding-top: 14px; border-top: 1px solid #F3E4E5; display: flex; gap: 24px; flex-wrap: wrap; }
+.jf-spec { display: flex; flex-direction: column; gap: 2px; }
+.jf-spec-val { font-size: 16px; font-weight: 900; color: var(--jal-red); }
+.jf-spec-lbl { font-size: 10px; color: #9CA3AF; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.jf-footer { background: var(--jal-navy); padding: 32px 24px; text-align: center; }
+.jf-footer p { font-size: 12px; color: rgba(255,255,255,0.4); }
+.jf-footer a { color: rgba(255,255,255,0.7); text-decoration: none; }
+.jf-footer a:hover { color: #fff; }
+
+@media (max-width: 900px) { .jf-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) {
+  .jf-hero { padding: 96px 0 36px; }
+  .jf-hero-title { font-size: clamp(28px, 8vw, 40px); }
+  .jf-stats-bar { padding: 20px 0; }
+  .jf-stat-num { font-size: 24px; }
+  .jf-modal-inner { padding: 18px 18px 24px; }
+  .jf-cabin-label { min-width: 90px; font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .jf-grid { grid-template-columns: 1fr; gap: 14px; padding: 28px 16px 56px; }
+  .jf-widget { height: 260px; }
+  .jf-modal { padding: 0; align-items: flex-end; }
+  .jf-modal-box { width: 100%; max-height: 90vh; border-radius: 12px 12px 0 0; }
+  .jf-modal-photo { height: 160px; }
+}
+</style>
+</head>
+<body class="jal-page">
+
+<!-- ── JAL nav ── -->
+<nav class="jal-navbar">
+  <div class="jal-nav-container">
+    <a href="jal.html" class="jal-nav-logo">
+      <div class="jal-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15 L21 9 M3 15 L9 9 M3 15 L9 21" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="jal-wordmark"><span class="jw-main">JAL</span><span class="jw-sub">Japan Airlines</span></div>
+      <div class="jal-nav-divider"></div>
+      <div class="ow-badge">
+        <svg class="ow-ring" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2"/><circle cx="16" cy="16" r="7" fill="rgba(200,16,46,0.85)"/></svg>
+        <div class="ow-text"><span class="ow-name">oneworld</span><span class="ow-member">alliance member</span></div>
+      </div>
+    </a>
+    <div class="jal-nav-links">
+      <a href="jal.html" class="jal-nav-link">Book</a>
+      <a href="jal-destinations.html" class="jal-nav-link">Destinations &amp; Routes</a>
+      <a href="jal-fleet.html" class="jal-nav-link">Fleet</a>
+      <a href="jal-terminal.html" class="jal-nav-link active">Terminal Map</a>
+      <a href="index.html" class="jal-nav-back">↩ ANA Site</a>
+    </div>
+    <button class="jal-nav-hamburger" aria-label="Menu" onclick="document.getElementById('jalMobileNav').classList.toggle('open')"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+<div id="jalMobileNav" style="position:fixed;inset:0;top:72px;background:rgba(10,22,40,0.98);z-index:999;display:none;flex-direction:column;padding:24px;gap:4px;">
+  <a href="jal.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Book</a>
+  <a href="jal-destinations.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Destinations &amp; Routes</a>
+  <a href="jal-fleet.html" style="color:#fff;padding:14px 4px;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Fleet</a>
+  <a href="jal-terminal.html" style="color:var(--jal-red);padding:14px 4px;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.08);">Terminal Map</a>
+  <a href="index.html" style="color:rgba(255,255,255,0.6);padding:14px 4px;font-weight:600;text-decoration:none;">↩ ANA Site</a>
+</div>
+<style>#jalMobileNav.open{display:flex!important;}</style>
+
+<div class="term-page" style="--t3d-accent:#FF5A6E;--t3d-accent-strong:#C8102E;--t3d-dark:#0A1628;--t3d-tag:#8C0A20;">
+
+  <!-- Hero -->
+  <div class="t3d-hero" style="background-image:url('assets/fleet-jal-789.jpg');background-position:center 52%;">
+    <div class="t3d-hero-inner">
+      <div class="t3d-hero-tag">TOKYO MEGA HUB · LIVE 3D</div>
+      <h1>Terminal Map</h1>
+      <p>Long, curved glass terminals under one wave-shaped roof. A single people-mover line connects the T1 complex to T4, T5 and T6. Live JAL aircraft from the timetable sit at their oneworld gates (T4 148–157, T5 186–195, T1 Asia 100–111, JAL Domestic 37–73), and the sun, sky and weather follow the real local time at Narita.</p>
+    </div>
+  </div>
+
+  <!-- Stats bar -->
+  <div class="t3d-stats">
+    <div class="t3d-stats-inner">
+      <div class="t3d-stat"><b id="statGates">—</b><span>Contact Gates</span></div>
+      <div class="t3d-stat"><b id="statRemote">—</b><span>Remote Stands</span></div>
+      <div class="t3d-stat"><b id="statRunways">—</b><span>Runways</span></div>
+      <div class="t3d-stat"><b id="statTerminals">—</b><span>Terminal Buildings</span></div>
+      <div class="t3d-stat"><b>1 min</b><span>People Mover Frequency</span></div>
+      <div class="t3d-stat"><b id="statTight">—</b><span>Zones Near Capacity</span></div>
+    </div>
+  </div>
+
+  <div class="t3d-section">
+    <h2 class="t3d-section-title">Interactive 3D Airport</h2>
+    <p class="t3d-section-sub">West is on the left with T6, then the T4/T5 horseshoes and the two north–south runways. The T1 complex is on the right. Choose a view or click any terminal.</p>
+
+    <div class="t3d-viewer" id="t3dViewer" data-theme="jal" data-zone="t4"></div>
+
+    <div class="term-legend">
+      <div class="term-legend-item status-ok"><span class="term-legend-dot"></span>Comfortable capacity</div>
+      <div class="term-legend-item status-tight"><span class="term-legend-dot"></span>Near/at capacity</div>
+      <div class="term-legend-item"><span class="term-legend-dot" style="background:#0B3D91;"></span>ANA aircraft (real timetable)</div>
+      <div class="term-legend-item"><span class="term-legend-dot" style="background:#C8102E;"></span>JAL aircraft (real timetable)</div>
+      <div class="term-legend-item"><span class="term-legend-dot" style="background:#9CA3AF;"></span>Partner / LCC aircraft (illustrative)</div>
+    </div>
+
+    <div class="term-info-panel" id="termInfoPanel"></div>
+
+    <div class="term-connect-note">
+      <strong>People mover:</strong> one line every minute. It runs T6 ↔ T4/T5 junction ↔ T1 Asia ↔ T1 Domestic ↔ T1 Main, passing in a tunnel under the two north–south runways. A short spur from the junction serves T4 (south) and T5 (north). T4 and T5 have gates only: check-in, security and customs for them are in T1 Main, while T6 has its own landside hall.
+    </div>
+
+    <div class="t3d-gallery">
+      <figure><img src="assets/fleet-jal-a351.jpg" alt="JAL Airbus A350-1000" loading="lazy" style="object-position:center 60%"><figcaption><b>A350-1000 at T4 and T5</b>JAL's trunk flagship uses the oneworld gates in T4 (North America) and T5 (Europe).</figcaption></figure>
+      <figure><img src="assets/fleet-jal-a359.jpg" alt="JAL Airbus A350-900" loading="lazy" style="object-position:center 55%"><figcaption><b>Asia from T1 Asia 100–111</b>The A350-900's first daily Asia bank leaves from the shared Asia pier.</figcaption></figure>
+      <figure><img src="assets/fleet-jal-788.jpg" alt="JAL Boeing 787-8" loading="lazy"><figcaption><b>Day to night, live</b>The 3D map follows the sun at Narita, with glowing terminals and runway lights after dark.</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+
+<div class="photo-credits" style="max-width:1320px;margin:20px auto 0;padding:0 24px;font-size:11px;color:#9CA3AF;">Photos: <a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA881J_on_final_approach_to_Boston_April_2022.jpg" target="_blank" rel="noopener">JAL Boeing 787-9 JA881J</a> — 4300streetcar, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_A350-1000_JA01WJ.jpg" target="_blank" rel="noopener">JAL A350-1000 JA01WJ</a> — Melvin Loi, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA13XJ_A350-941_RJFF.jpg" target="_blank" rel="noopener">JAL A350-900 JA13XJ</a> — F.M. Chang, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines,_Boeing_787-8,_JA827J_-_NRT.jpg" target="_blank" rel="noopener">JAL 787-8 JA827J</a> — Masakatsu Ukon, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a></div>
+<div class="jf-footer">
+  <p>JAL — Japan Airlines · a <a href="jal.html">oneworld</a> member · part of the Tokyo Mega Hub concept · <a href="terminal.html">ANA terminal map →</a></p>
+</div>
+<script src="js/airports.js?v=12"></script>
+<script src="js/flights.js?v=17"></script>
+<script src="js/network.js?v=5"></script>
+<script src="js/airport-layout.js?v=1"></script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="js/terminal-page.js?v=1"></script>
+</body>
+</html>
