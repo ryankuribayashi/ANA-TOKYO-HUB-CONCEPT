@@ -24,8 +24,8 @@ for (const f of ['js/airports.js', 'js/flights.js', 'js/network.js']) vm.runInCo
 const NETWORK = vm.runInContext('NETWORK', ctx);
 
 const GROUPS = [
-  { key: 'ANA_NRT', carrier: 'ANA', filter: r => !r.domestic && r.hub === 'NRT', types: [1, 8, 12, 13, 3, 5] },
-  { key: 'ANA_KIX', carrier: 'ANA', filter: r => !r.domestic && r.hub === 'KIX', types: [9, 10, 3, 5] },
+  { key: 'ANA_NRT', carrier: 'ANA', filter: r => !r.domestic && (r.base || r.hub) === 'NRT', types: [1, 8, 12, 13, 3, 5] },
+  { key: 'ANA_KIX', carrier: 'ANA', filter: r => !r.domestic && (r.base || r.hub) === 'KIX', types: [9, 10, 3, 5] },
   { key: 'ANA_DOM', carrier: 'ANA', filter: r => r.domestic, types: [6, 7] },
   { key: 'JAL', carrier: 'JAL', filter: () => true, types: [2, 3, 4, 5, 11] },
 ];

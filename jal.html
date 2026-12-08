@@ -241,8 +241,11 @@ body { background: var(--off-white, #FAF9F5); }
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="js/airports.js?v=1"></script>
-<script src="js/flights.js?v=14"></script>
+<script src="js/flights.js?v=15"></script>
 <script>
+// JAL destinations: Tokyo routes plus fifth-freedom cities (e.g. GIG via DFW)
+function jalServes(code) { return !!JAL_SCHEDULE[code] || (typeof FREEDOM_OPS !== 'undefined' && Object.values(FREEDOM_OPS).some(o => o.carrier === 'JAL' && o.dest === code)); }
+
 window.addEventListener('scroll', () => {
   document.getElementById('jalNavbar')?.classList.toggle('scrolled', window.scrollY > 10);
 });
@@ -263,13 +266,13 @@ try {
   if (pre) {
     const { code, city } = JSON.parse(pre);
     sessionStorage.removeItem('preselect-to');
-    if (JAL_SCHEDULE[code]) { jalToInput.value = `${city} (${code})`; jalSelectedTo = code; }
+    if (jalServes(code)) { jalToInput.value = `${city} (${code})`; jalSelectedTo = code; }
   }
 } catch(e) {}
 
 jalToInput.addEventListener('input', () => {
   const q = jalToInput.value.trim();
-  const results = (typeof searchAirports !== 'undefined' ? searchAirports(q) : []).filter(ap => JAL_SCHEDULE[ap.code]);
+  const results = (typeof searchAirports !== 'undefined' ? searchAirports(q) : []).filter(ap => jalServes(ap.code));
   jalToDropdown.innerHTML = '';
   if (!results.length || !q.length) { jalToDropdown.classList.remove('open'); return; }
   results.forEach(ap => {
@@ -293,7 +296,7 @@ function jalExtractCode(val) { const m = (val||'').match(/\(([A-Z]{3})\)$/); ret
 
 document.getElementById('jalSearchBtn').addEventListener('click', () => {
   const toCode = jalSelectedTo || jalExtractCode(jalToInput.value);
-  if (!toCode || !JAL_SCHEDULE[toCode]) {
+  if (!toCode || !jalServes(toCode)) {
     alert('Please select a JAL destination from the dropdown suggestions.');
     return;
   }

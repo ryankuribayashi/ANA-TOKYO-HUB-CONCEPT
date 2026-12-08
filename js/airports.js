@@ -156,6 +156,7 @@ const AIRPORTS = {
     'LOS': { name: 'Murtala Muhammed Intl', nameJP: 'ラゴス・ムルタラ・ムハンマド国際空港', city: 'Lagos', country: 'Nigeria', lat: 6.5774, lng: 3.3212 },
     'NBO': { name: 'Jomo Kenyatta Intl', nameJP: 'ナイロビ・ジョモケニヤッタ国際空港', city: 'Nairobi', country: 'Kenya', lat: -1.3192, lng: 36.9278 },
     'GRU': { name: 'São Paulo/Guarulhos Intl', nameJP: 'サンパウロ・グアルーリョス国際空港', city: 'São Paulo', country: 'Brazil', lat: -23.4356, lng: -46.4731 },
+    'BSB': { name: 'Brasília Intl', nameJP: 'ブラジリア国際空港', city: 'Brasília', country: 'Brazil', lat: -15.8711, lng: -47.9186 },
     'SCL': { name: 'Arturo Merino Benítez Intl', nameJP: 'サンティアゴ国際空港', city: 'Santiago', country: 'Chile', lat: -33.3930, lng: -70.7858 },
     'EZE': { name: 'Ministro Pistarini Intl', nameJP: 'ブエノスアイレス・エセイサ国際空港', city: 'Buenos Aires', country: 'Argentina', lat: -34.8222, lng: -58.5358 },
     'GIG': { name: 'Rio de Janeiro/Galeão Intl', nameJP: 'リオデジャネイロ・ガレアン国際空港', city: 'Rio de Janeiro', country: 'Brazil', lat: -22.8090, lng: -43.2436 },

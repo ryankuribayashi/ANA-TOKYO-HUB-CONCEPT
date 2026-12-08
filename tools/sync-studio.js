@@ -101,7 +101,13 @@ for (const carrier of ['ANA', 'JAL']) {
 // ── 3. Build the Studio block ───────────────────────────────────────────────
 const q = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const rows = [...NETWORK.allRoutes('ANA'), ...NETWORK.allRoutes('JAL')].map(r =>
-  `  {c:${q(r.dest)},n:${q(r.city)},cr:${q(r.carrier)},h:${q(r.hub)},d:${r.domestic},ac:[${r.ac.join(',')}],dur:${r.dur},days:${r.days ? `[${r.days.join(',')}]` : 'null'}},`);
+  `  {c:${q(r.dest)},n:${q(r.freedom ? r.city + ' (via ' + r.hub + ')' : r.city)},cr:${q(r.carrier)},h:${q(r.base || r.hub)},d:${r.domestic},ac:[${r.ac.join(',')}],dur:${r.dur},days:${r.days ? `[${r.days.join(',')}]` : 'null'}},`);
+const timetableLines = (() => {
+  try {
+    if (G('typeof FLEET_CONFIG') === 'undefined') vm.runInContext(read('js/fleet-config.js'), ctx, { filename: 'js/fleet-config.js' });
+    return G('FLEET_CONFIG').types.filter(x => x.timetableNeed).map(x => `  ${q(x.group + '|' + x.code)}:${x.timetableNeed},`).join('\n');
+  } catch (e) { return ''; }
+})();
 const capKeys = Object.keys(capacity).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const ana = NETWORK.summary('ANA'), jal = NETWORK.summary('JAL');
 const stamp = new Date().toLocaleString('en-CA', { timeZone: 'Asia/Tokyo', hour12: false }).replace(',', '') + ' JST';
@@ -114,6 +120,11 @@ ${rows.join('\n')}
 // seat capacity per (carrier, ACFT code) — read from the cabin rows on fleet.html / jal-fleet.html
 const FLEET_CAPACITY = {
 ${capKeys.map(k => `  ${q(k)}:${capacity[k]},`).join('\n')}
+};
+// aircraft the real timetable needs per (fleet group, ACFT code) — built by tools/build-schedule.js
+// from actual rotations (block time, turnarounds, curfews, banks); the Fleet Plan sizes from this
+const FLEET_TIMETABLE = {
+${timetableLines}
 };
 /* @@NETWORK-DATA-END */`;
 

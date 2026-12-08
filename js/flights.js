@@ -64,7 +64,7 @@ const TZ = {
   CAI:3, ADD:3, JNB:2,
   SYD:10, MEL:10, BNE:10, CNS:10, AKL:12,
   // ── Codeshare-only cities (not ANA destinations — see VIA_CONNECTIONS) ────
-  CMN:1, LOS:1, NBO:3, GRU:-3, SCL:-4, EZE:-3, GIG:-3, BOG:-5, LIM:-5, NAN:12, PPT:-10,
+  CMN:1, LOS:1, NBO:3, GRU:-3, BSB:-3, SCL:-4, EZE:-3, GIG:-3, BOG:-5, LIM:-5, NAN:12, PPT:-10,
 };
 
 // ── Schedule ─────────────────────────────────────────────────────────────────
@@ -80,74 +80,74 @@ function m(h, min) { return h * 60 + (min || 0); }
 // First Class presence across the premium-tier aircraft. Thin weekly leisure
 // routes dropped in favor of depth on routes that matter.
 const SCHEDULE = {
-  ORD: { ac:[12,1,8], outDeps:[m(8,30),m(10,0),m(15,5)], inArrs:[m(12,0),m(16,45),m(18,35)], dur:750, nos:['NH 1','NH 3','NH 5'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1680000} },
-  SFO: { ac:[8,1,12], outDeps:[m(12,0),m(13,50),m(18,55)], inArrs:[m(19,10),m(12,20),m(17,25)], dur:600, nos:['NH 7','NH 9','NH 11'], partner:null, prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
-  LAX: { ac:[12,8,1], outDeps:[m(13,30),m(15,0),m(20,15)], inArrs:[m(12,0),m(17,10),m(18,45)], dur:600, nos:['NH 13','NH 15','NH 17'], partner:null, prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
-  JFK: { ac:[1,8,12], outDeps:[m(9,20),m(15,10),m(20,20)], inArrs:[m(18,10),m(23,55),m(11,50)], dur:810, nos:['NH 19','NH 21','NH 23'], partner:null, prices:{e:158000, pe:318000, bc:798000, fc:1980000} },
-  IAH: { ac:[12,3], outDeps:[m(13,45),m(20,10)], inArrs:[m(12,25),m(17,40)], dur:845, nos:['NH 25','NH 27'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1698000} },
-  SEA: { ac:[12,3], outDeps:[m(8,0),m(14,55)], inArrs:[m(17,55),m(11,20)], dur:540, nos:['NH 29','NH 31'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1520000} },
-  YYZ: { ac:[12,3], outDeps:[m(9,25),m(23,50)], inArrs:[m(17,45),m(11,25)], dur:810, nos:['NH 33','NH 35'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
-  YVR: { ac:[3,12], outDeps:[m(13,35),m(19,50)], inArrs:[m(12,25),m(17,20)], dur:570, nos:['NH 37','NH 39'], partner:null, prices:{e:135000, pe:272000, bc:678000, fc:1498000} },
-  HNL: { ac:[12,12], outDeps:[m(18,55),m(23,45)], inArrs:[m(12,5),m(18,0)], dur:450, nos:['NH 41','NH 43'], partner:null, prices:{e:92000, pe:185000, bc:468000, fc:1198000} },
-  YUL: { ac:[12], outDeps:[m(19,5)], inArrs:[m(18,5)], dur:870, nos:['NH 45'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
-  IAD: { ac:[12], outDeps:[m(9,35)], inArrs:[m(17,50)], dur:840, nos:['NH 47'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
-  EWR: { ac:[12], outDeps:[m(9,10)], inArrs:[m(18,15)], dur:810, nos:['NH 49'], partner:null, prices:{e:150000, pe:302000, bc:760000, fc:1860000} },
-  DEN: { ac:[3], outDeps:[m(18,15)], inArrs:[m(18,15)], dur:660, nos:['NH 51'], partner:null, prices:{e:132000, pe:268000, bc:668000, fc:null} },
-  MEX: { ac:[3], outDeps:[m(9,55)], inArrs:[m(18,20)], dur:900, nos:['NH 53'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:null} },
-  ATL: { ac:[3], outDeps:[m(19,40)], inArrs:[m(11,55)], dur:810, nos:['NH 227'], partner:null, prices:{e:145000, pe:292000, bc:738000, fc:null} },
-  DTW: { ac:[3], outDeps:[m(9,55)], inArrs:[m(16,55)], dur:780, nos:['NH 229'], partner:null, prices:{e:140000, pe:282000, bc:712000, fc:null} },
-  MSP: { ac:[3], outDeps:[m(20,30)], inArrs:[m(11,30)], dur:720, nos:['NH 231'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:null} },
-  SLC: { ac:[3], outDeps:[m(10,5)], inArrs:[m(12,20)], dur:660, nos:['NH 233'], partner:null, prices:{e:135000, pe:272000, bc:678000, fc:null} },
-  BOS: { ac:[3], outDeps:[m(8,55)], inArrs:[m(17,5)], dur:840, nos:['NH 235'], partner:null, prices:{e:142000, pe:285000, bc:718000, fc:null} },
-  CDG: { ac:[1,12], outDeps:[m(8,25),m(14,40)], inArrs:[m(11,50),m(18,0)], dur:735, nos:['NH 55','NH 57'], partner:null, prices:{e:165000, pe:328000, bc:828000, fc:2080000} },
-  LHR: { ac:[1,12], outDeps:[m(13,45),m(18,50)], inArrs:[m(5,50),m(7,30)], dur:750, nos:['NH 59','NH 61'], partner:null, prices:{e:168000, pe:335000, bc:848000, fc:2180000} },
-  FRA: { ac:[12,12], outDeps:[m(10,5),m(14,0)], inArrs:[m(12,40),m(17,40)], dur:720, nos:['NH 63','NH 65'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:2050000} },
-  IST: { ac:[12], outDeps:[m(14,35)], inArrs:[m(17,5)], dur:720, nos:['NH 67'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:1980000} },
-  MUC: { ac:[12], outDeps:[m(15,30)], inArrs:[m(18,30)], dur:735, nos:['NH 69'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:2050000} },
-  BRU: { ac:[3], outDeps:[m(13,55)], inArrs:[m(16,55)], dur:750, nos:['NH 71'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null} },
-  ARN: { ac:[3], outDeps:[m(14,50)], inArrs:[m(17,50)], dur:690, nos:['NH 73'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null} },
-  FCO: { ac:[3], outDeps:[m(8,45)], inArrs:[m(11,45)], dur:750, nos:['NH 75'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,3,5,6] },
-  MXP: { ac:[3], outDeps:[m(14,20)], inArrs:[m(16,50)], dur:735, nos:['NH 77'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:null}, days:[2,4,6,0] },
-  ZRH: { ac:[3], outDeps:[m(15,20)], inArrs:[m(17,55)], dur:735, nos:['NH 79'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,2,4,6] },
-  GVA: { ac:[3], outDeps:[m(8,35)], inArrs:[m(12,15)], dur:750, nos:['NH 81'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,3,5,0] },
-  VIE: { ac:[3], outDeps:[m(15,15)], inArrs:[m(18,20)], dur:720, nos:['NH 83'], partner:null, prices:{e:155000, pe:308000, bc:778000, fc:null}, days:[2,3,5,6] },
-  WAW: { ac:[3], outDeps:[m(19,5)], inArrs:[m(23,50)], dur:690, nos:['NH 85'], partner:null, prices:{e:152000, pe:305000, bc:768000, fc:null}, days:[2,4,5,0] },
-  HKG: { ac:[13,13,13,5], outDeps:[m(9,40),m(15,10),m(18,35),m(20,15)], inArrs:[m(20,10),m(11,40),m(16,30),m(6,45)], dur:270, nos:['NH 87','NH 89','NH 91','NH 93'], partner:null, prices:{e:42000, pe:82000, bc:225000, fc:528000} },
-  ICN: { ac:[13,13,13,13,13], outDeps:[m(5,40),m(8,45),m(10,30),m(14,25),m(22,30)], inArrs:[m(11,40),m(14,45),m(16,30),m(5,55),m(13,15)], dur:150, nos:['NH 95','NH 97','NH 99','NH 101','NH 103'], partner:null, prices:{e:28000, pe:52000, bc:158000, fc:368000} },
-  SIN: { ac:[13,5,13,13,13], outDeps:[m(7,20),m(9,45),m(14,25),m(15,55),m(20,5)], inArrs:[m(5,15),m(10,55),m(6,55),m(8,25),m(12,35)], dur:450, nos:['NH 105','NH 107','NH 109','NH 111','NH 113'], partner:null, prices:{e:55000, pe:108000, bc:288000, fc:698000} },
-  TPE: { ac:[13,13,13,5], outDeps:[m(9,15),m(15,0),m(20,5),m(21,40)], inArrs:[m(17,35),m(22,0),m(11,35),m(6,0)], dur:180, nos:['NH 115','NH 117','NH 121','NH 123'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:448000} },
-  BKK: { ac:[13,13,13,13,5], outDeps:[m(5,35),m(8,5),m(10,30),m(14,45),m(20,30)], inArrs:[m(20,5),m(11,5),m(17,0),m(7,0),m(12,50)], dur:390, nos:['NH 125','NH 127','NH 129','NH 131','NH 133'], partner:null, prices:{e:48000, pe:92000, bc:258000, fc:618000} },
-  PEK: { ac:[13,13,5,5], outDeps:[m(9,0),m(14,15),m(19,45),m(21,45)], inArrs:[m(17,0),m(22,15),m(11,30),m(5,45)], dur:210, nos:['NH 135','NH 137','NH 139','NH 237'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:448000} },
-  PVG: { ac:[13,5,5,13], outDeps:[m(9,30),m(13,50),m(16,5),m(20,20)], inArrs:[m(16,25),m(20,30),m(10,45),m(6,20)], dur:170, nos:['NH 141','NH 143','NH 145','NH 239'], partner:null, prices:{e:28000, pe:55000, bc:168000, fc:398000} },
-  PUS: { ac:[13,5,13], outDeps:[m(8,50),m(14,10),m(20,50)], inArrs:[m(16,10),m(20,20),m(11,20)], dur:120, nos:['NH 147','NH 149','NH 151'], partner:null, prices:{e:22000, pe:42000, bc:125000, fc:null} },
-  HAN: { ac:[13,5], outDeps:[m(5,15),m(20,10)], inArrs:[m(17,45),m(7,40)], dur:300, nos:['NH 153','NH 155'], partner:null, prices:{e:42000, pe:82000, bc:218000, fc:null} },
-  SGN: { ac:[13,5,5], outDeps:[m(9,50),m(13,55),m(19,55)], inArrs:[m(6,5),m(17,30),m(12,40)], dur:330, nos:['NH 159','NH 161','NH 163'], partner:null, prices:{e:45000, pe:88000, bc:235000, fc:null} },
-  CGK: { ac:[13,5,5], outDeps:[m(6,55),m(14,30),m(20,0)], inArrs:[m(23,25),m(7,0),m(12,30)], dur:450, nos:['NH 165','NH 167','NH 169'], partner:null, prices:{e:52000, pe:98000, bc:268000, fc:638000} },
-  KUL: { ac:[5,13], outDeps:[m(14,30),m(20,45)], inArrs:[m(6,40),m(12,55)], dur:440, nos:['NH 171','NH 173'], partner:null, prices:{e:52000, pe:98000, bc:268000, fc:638000} },
-  MNL: { ac:[13,5], outDeps:[m(5,50),m(20,0)], inArrs:[m(16,40),m(6,50)], dur:280, nos:['NH 175','NH 177'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:478000} },
-  GMP: { ac:[13,5], outDeps:[m(5,5),m(19,40)], inArrs:[m(17,15),m(6,55)], dur:120, nos:['NH 179','NH 181'], partner:null, prices:{e:22000, pe:42000, bc:125000, fc:null} },
-  CEB: { ac:[5], outDeps:[m(19,20)], inArrs:[m(6,10)], dur:280, nos:['NH 187'], partner:null, prices:{e:42000, pe:82000, bc:215000, fc:null} },
-  CTU: { ac:[5,5], outDeps:[m(14,35),m(20,45)], inArrs:[m(5,0),m(7,15)], dur:270, nos:['NH 191','NH 193'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  CAN: { ac:[5,5], outDeps:[m(14,0),m(20,35)], inArrs:[m(23,40),m(6,15)], dur:245, nos:['NH 195','NH 197'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  HGH: { ac:[5,5], outDeps:[m(14,50),m(20,55)], inArrs:[m(22,20),m(5,45)], dur:195, nos:['NH 199','NH 201'], partner:null, prices:{e:32000, pe:62000, bc:178000, fc:null} },
-  MFM: { ac:[5,5], outDeps:[m(8,20),m(20,25)], inArrs:[m(17,10),m(6,25)], dur:235, nos:['NH 203','NH 205'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  TSA: { ac:[5,5], outDeps:[m(5,40),m(19,55)], inArrs:[m(12,10),m(18,25)], dur:165, nos:['NH 207','NH 209'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:null} },
-  TSN: { ac:[5,5], outDeps:[m(5,50),m(15,15)], inArrs:[m(13,0),m(6,50)], dur:185, nos:['NH 211','NH 213'], partner:null, prices:{e:28000, pe:55000, bc:162000, fc:null} },
-  DEL: { ac:[13,13], outDeps:[m(14,40),m(20,50)], inArrs:[m(10,40),m(17,25)], dur:540, nos:['NH 215','NH 217'], partner:null, prices:{e:65000, pe:125000, bc:338000, fc:798000} },
-  HYD: { ac:[13], outDeps:[m(21,40)], inArrs:[m(11,35)], dur:600, nos:['NH 219'], partner:null, prices:{e:65000, pe:125000, bc:338000, fc:null} },
-  BOM: { ac:[13], outDeps:[m(15,25)], inArrs:[m(5,25)], dur:600, nos:['NH 221'], partner:null, prices:{e:68000, pe:132000, bc:348000, fc:null} },
-  BLR: { ac:[13], outDeps:[m(14,15)], inArrs:[m(11,45)], dur:585, nos:['NH 241'], partner:null, prices:{e:66000, pe:128000, bc:342000, fc:null} },
-  AKL: { ac:[3], outDeps:[m(5,30)], inArrs:[m(6,30)], dur:690, nos:['NH 223'], partner:null, prices:{e:125000, pe:248000, bc:628000, fc:null} },
-  SYD: { ac:[3], outDeps:[m(19,50)], inArrs:[m(16,50)], dur:570, nos:['NH 225'], partner:null, prices:{e:118000, pe:235000, bc:598000, fc:1480000} },
+  ORD: { ac:[8,12,1], outDeps:[m(7,30),m(9,0),m(13,55)], inArrs:[m(11,0),m(13,30),m(17,25)], dur:750, nos:['NH 1','NH 3','NH 5'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1680000} },
+  SFO: { ac:[8,12,1], outDeps:[m(13,35),m(15,5),m(19,25)], inArrs:[m(12,5),m(13,35),m(17,55)], dur:600, nos:['NH 7','NH 9','NH 11'], partner:null, prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
+  LAX: { ac:[1,8,12], outDeps:[m(13,30),m(15,0),m(20,20)], inArrs:[m(12,0),m(16,35),m(18,50)], dur:600, nos:['NH 13','NH 15','NH 17'], partner:null, prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
+  JFK: { ac:[8,12,1], outDeps:[m(8,10),m(15,10),m(20,5)], inArrs:[m(17,30),m(23,40),m(10,20)], dur:810, nos:['NH 19','NH 21','NH 23'], partner:null, prices:{e:158000, pe:318000, bc:798000, fc:1980000} },
+  IAH: { ac:[3,12], outDeps:[m(9,35),m(19,25)], inArrs:[m(12,5),m(5,5)], dur:845, nos:['NH 25','NH 27'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1698000} },
+  SEA: { ac:[12,3], outDeps:[m(7,40),m(13,50)], inArrs:[m(12,25),m(10,20)], dur:540, nos:['NH 29','NH 31'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:1520000} },
+  YYZ: { ac:[12,3], outDeps:[m(8,45),m(18,55)], inArrs:[m(17,15),m(23,55)], dur:810, nos:['NH 33','NH 35'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
+  YVR: { ac:[3,12], outDeps:[m(13,55),m(19,40)], inArrs:[m(11,25),m(17,10)], dur:570, nos:['NH 37','NH 39'], partner:null, prices:{e:135000, pe:272000, bc:678000, fc:1498000} },
+  HNL: { ac:[12,12], outDeps:[m(18,30),m(20,10)], inArrs:[m(11,10),m(18,10)], dur:450, nos:['NH 41','NH 43'], partner:null, prices:{e:92000, pe:185000, bc:468000, fc:1198000} },
+  YUL: { ac:[12], outDeps:[m(13,15)], inArrs:[m(11,45)], dur:870, nos:['NH 45'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
+  IAD: { ac:[12], outDeps:[m(8,10)], inArrs:[m(17,15)], dur:840, nos:['NH 47'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
+  EWR: { ac:[12], outDeps:[m(7,5)], inArrs:[m(12,35)], dur:810, nos:['NH 49'], partner:null, prices:{e:150000, pe:302000, bc:760000, fc:1860000} },
+  DEN: { ac:[3], outDeps:[m(15,55)], inArrs:[m(16,30)], dur:660, nos:['NH 51'], partner:null, prices:{e:132000, pe:268000, bc:668000, fc:null} },
+  MEX: { ac:[3], outDeps:[m(20,15)], inArrs:[m(11,35)], dur:900, nos:['NH 53'], partner:null, prices:{e:148000, pe:298000, bc:748000, fc:null} },
+  ATL: { ac:[3], outDeps:[m(13,5)], inArrs:[m(18,5)], dur:810, nos:['NH 227'], partner:null, prices:{e:145000, pe:292000, bc:738000, fc:null} },
+  DTW: { ac:[3], outDeps:[m(8,15)], inArrs:[m(12,15)], dur:780, nos:['NH 229'], partner:null, prices:{e:140000, pe:282000, bc:712000, fc:null} },
+  MSP: { ac:[3], outDeps:[m(20,20)], inArrs:[m(11,20)], dur:720, nos:['NH 231'], partner:null, prices:{e:138000, pe:278000, bc:698000, fc:null} },
+  SLC: { ac:[3], outDeps:[m(20,0)], inArrs:[m(12,0)], dur:660, nos:['NH 233'], partner:null, prices:{e:135000, pe:272000, bc:678000, fc:null} },
+  BOS: { ac:[3], outDeps:[m(13,5)], inArrs:[m(11,5)], dur:840, nos:['NH 235'], partner:null, prices:{e:142000, pe:285000, bc:718000, fc:null} },
+  CDG: { ac:[1,12], outDeps:[m(9,10),m(15,40)], inArrs:[m(17,5),m(10,40)], dur:735, nos:['NH 55','NH 57'], partner:null, prices:{e:165000, pe:328000, bc:828000, fc:2080000} },
+  LHR: { ac:[12,1], outDeps:[m(13,50),m(19,0)], inArrs:[m(17,45),m(5,20)], dur:750, nos:['NH 59','NH 61'], partner:null, prices:{e:168000, pe:335000, bc:848000, fc:2180000} },
+  FRA: { ac:[12,12], outDeps:[m(8,0),m(14,40)], inArrs:[m(10,30),m(17,10)], dur:720, nos:['NH 63','NH 65'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:2050000} },
+  IST: { ac:[12], outDeps:[m(14,10)], inArrs:[m(16,40)], dur:720, nos:['NH 67'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:1980000} },
+  MUC: { ac:[12], outDeps:[m(14,20)], inArrs:[m(17,20)], dur:735, nos:['NH 69'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:2050000} },
+  BRU: { ac:[3], outDeps:[m(8,15)], inArrs:[m(11,15)], dur:750, nos:['NH 71'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null} },
+  ARN: { ac:[3], outDeps:[m(15,35)], inArrs:[m(16,35)], dur:690, nos:['NH 73'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null} },
+  FCO: { ac:[3], outDeps:[m(14,35)], inArrs:[m(17,35)], dur:750, nos:['NH 75'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,3,5,6] },
+  MXP: { ac:[3], outDeps:[m(14,45)], inArrs:[m(17,25)], dur:735, nos:['NH 77'], partner:null, prices:{e:162000, pe:325000, bc:818000, fc:null}, days:[2,4,6,0] },
+  ZRH: { ac:[3], outDeps:[m(9,5)], inArrs:[m(12,30)], dur:735, nos:['NH 79'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,2,4,6] },
+  GVA: { ac:[3], outDeps:[m(7,10)], inArrs:[m(10,50)], dur:750, nos:['NH 81'], partner:null, prices:{e:158000, pe:315000, bc:798000, fc:null}, days:[1,3,5,0] },
+  VIE: { ac:[3], outDeps:[m(15,45)], inArrs:[m(18,0)], dur:720, nos:['NH 83'], partner:null, prices:{e:155000, pe:308000, bc:778000, fc:null}, days:[2,3,5,6] },
+  WAW: { ac:[3], outDeps:[m(19,20)], inArrs:[m(5,30)], dur:690, nos:['NH 85'], partner:null, prices:{e:152000, pe:305000, bc:768000, fc:null}, days:[2,4,5,0] },
+  HKG: { ac:[13,13,13,5], outDeps:[m(7,55),m(13,30),m(15,5),m(20,25)], inArrs:[m(18,35),m(16,0),m(6,0),m(11,15)], dur:270, nos:['NH 87','NH 89','NH 91','NH 93'], partner:null, prices:{e:42000, pe:82000, bc:225000, fc:528000} },
+  ICN: { ac:[13,13,13,13,13], outDeps:[m(5,10),m(7,35),m(10,20),m(12,10),m(14,45)], inArrs:[m(11,10),m(13,35),m(16,20),m(18,10),m(5,25)], dur:150, nos:['NH 95','NH 97','NH 99','NH 101','NH 103'], partner:null, prices:{e:28000, pe:52000, bc:158000, fc:368000} },
+  SIN: { ac:[13,5,13,13,13], outDeps:[m(7,0),m(9,25),m(15,0),m(19,30),m(21,10)], inArrs:[m(5,5),m(7,35),m(10,55),m(12,25),m(16,40)], dur:450, nos:['NH 105','NH 107','NH 109','NH 111','NH 113'], partner:null, prices:{e:55000, pe:108000, bc:288000, fc:698000} },
+  TPE: { ac:[13,13,13,5], outDeps:[m(8,40),m(14,0),m(15,50),m(20,5)], inArrs:[m(16,50),m(13,0),m(22,50),m(5,0)], dur:180, nos:['NH 115','NH 117','NH 121','NH 123'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:448000} },
+  BKK: { ac:[13,13,13,13,5], outDeps:[m(5,0),m(7,35),m(10,30),m(14,30),m(19,0)], inArrs:[m(19,30),m(7,25),m(17,0),m(5,0),m(10,15)], dur:390, nos:['NH 125','NH 127','NH 129','NH 131','NH 133'], partner:null, prices:{e:48000, pe:92000, bc:258000, fc:618000} },
+  PEK: { ac:[13,13,5,5], outDeps:[m(8,5),m(13,15),m(15,30),m(19,50)], inArrs:[m(17,5),m(21,15),m(23,30),m(5,10)], dur:210, nos:['NH 135','NH 137','NH 139','NH 237'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:448000} },
+  PVG: { ac:[13,5,5,13], outDeps:[m(5,0),m(9,10),m(14,10),m(20,15)], inArrs:[m(11,40),m(15,50),m(20,50),m(5,50)], dur:170, nos:['NH 141','NH 143','NH 145','NH 239'], partner:null, prices:{e:28000, pe:55000, bc:168000, fc:398000} },
+  PUS: { ac:[5,13,13], outDeps:[m(6,55),m(14,25),m(19,55)], inArrs:[m(11,55),m(19,25),m(5,35)], dur:120, nos:['NH 147','NH 149','NH 151'], partner:null, prices:{e:22000, pe:42000, bc:125000, fc:null} },
+  HAN: { ac:[5,13], outDeps:[m(6,30),m(14,15)], inArrs:[m(18,0),m(5,35)], dur:300, nos:['NH 153','NH 155'], partner:null, prices:{e:42000, pe:82000, bc:218000, fc:null} },
+  SGN: { ac:[5,13,5], outDeps:[m(5,20),m(17,0),m(19,35)], inArrs:[m(17,50),m(5,30),m(12,10)], dur:330, nos:['NH 159','NH 161','NH 163'], partner:null, prices:{e:45000, pe:88000, bc:235000, fc:null} },
+  CGK: { ac:[5,5,13], outDeps:[m(14,55),m(19,40),m(23,55)], inArrs:[m(18,30),m(12,10),m(16,25)], dur:450, nos:['NH 165','NH 167','NH 169'], partner:null, prices:{e:52000, pe:98000, bc:268000, fc:638000} },
+  KUL: { ac:[13,5], outDeps:[m(7,45),m(14,5)], inArrs:[m(23,55),m(6,15)], dur:440, nos:['NH 171','NH 173'], partner:null, prices:{e:52000, pe:98000, bc:268000, fc:638000} },
+  MNL: { ac:[5,13], outDeps:[m(14,30),m(19,50)], inArrs:[m(17,20),m(6,40)], dur:280, nos:['NH 175','NH 177'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:478000} },
+  GMP: { ac:[5,13], outDeps:[m(5,45),m(12,55)], inArrs:[m(10,45),m(17,55)], dur:120, nos:['NH 179','NH 181'], partner:null, prices:{e:22000, pe:42000, bc:125000, fc:null} },
+  CEB: { ac:[5], outDeps:[m(19,55)], inArrs:[m(6,45)], dur:280, nos:['NH 187'], partner:null, prices:{e:42000, pe:82000, bc:215000, fc:null} },
+  CTU: { ac:[5,5], outDeps:[m(7,10),m(19,20)], inArrs:[m(17,40),m(5,50)], dur:270, nos:['NH 191','NH 193'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  CAN: { ac:[5,5], outDeps:[m(14,25),m(20,0)], inArrs:[m(11,55),m(5,40)], dur:245, nos:['NH 195','NH 197'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  HGH: { ac:[5,5], outDeps:[m(8,40),m(15,15)], inArrs:[m(16,10),m(10,55)], dur:195, nos:['NH 199','NH 201'], partner:null, prices:{e:32000, pe:62000, bc:178000, fc:null} },
+  MFM: { ac:[5,5], outDeps:[m(7,55),m(20,30)], inArrs:[m(16,45),m(5,20)], dur:235, nos:['NH 203','NH 205'], partner:null, prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  TSA: { ac:[5,5], outDeps:[m(5,5),m(14,0)], inArrs:[m(11,50),m(20,30)], dur:165, nos:['NH 207','NH 209'], partner:null, prices:{e:32000, pe:62000, bc:185000, fc:null} },
+  TSN: { ac:[5,5], outDeps:[m(8,25),m(14,15)], inArrs:[m(16,20),m(11,30)], dur:185, nos:['NH 211','NH 213'], partner:null, prices:{e:28000, pe:55000, bc:162000, fc:null} },
+  DEL: { ac:[13,13], outDeps:[m(19,45),m(23,50)], inArrs:[m(5,25),m(11,50)], dur:540, nos:['NH 215','NH 217'], partner:null, prices:{e:65000, pe:125000, bc:338000, fc:798000} },
+  HYD: { ac:[13], outDeps:[m(13,25)], inArrs:[m(11,25)], dur:600, nos:['NH 219'], partner:null, prices:{e:65000, pe:125000, bc:338000, fc:null} },
+  BOM: { ac:[13], outDeps:[m(8,35)], inArrs:[m(6,35)], dur:600, nos:['NH 221'], partner:null, prices:{e:68000, pe:132000, bc:348000, fc:null} },
+  BLR: { ac:[13], outDeps:[m(14,50)], inArrs:[m(12,20)], dur:585, nos:['NH 241'], partner:null, prices:{e:66000, pe:128000, bc:342000, fc:null} },
+  AKL: { ac:[3], outDeps:[m(8,20)], inArrs:[m(16,50)], dur:690, nos:['NH 223'], partner:null, prices:{e:125000, pe:248000, bc:628000, fc:null} },
+  SYD: { ac:[3], outDeps:[m(8,45)], inArrs:[m(5,45)], dur:570, nos:['NH 225'], partner:null, prices:{e:118000, pe:235000, bc:598000, fc:1480000} },
   // ── Domestic ──────────────────────────────────────────────────────────────────
   // ac 6 = A350-900 Domestic (FC 6 / Premium Class 40 / EC 270), ac 7 = B787-8 Domestic (Premium Class 35 / EC 243)
-  OKA: { ac:[6,6,7,7,6,6,6,7], outDeps:[m(5,5),m(6,40),m(8,30),m(9,10),m(10,25),m(12,30),m(14,20),m(15,25)], inArrs:[m(11,15),m(23,55),m(17,30),m(15,20),m(16,35),m(18,40),m(12,30),m(21,35)], dur:165, nos:['NH 3001','NH 3003','NH 3005','NH 3007','NH 3009','NH 3011','NH 3013','NH 3015'], partner:null, prices:{e:22000,pe:null,bc:42000,fc:58000}, domestic:true },
-  FUK: { ac:[7,6,7,6,6,7,7,6,7,6,7,7], outDeps:[m(5,30),m(6,50),m(7,45),m(8,55),m(9,40),m(10,45),m(11,25),m(14,10),m(15,5),m(16,20),m(18,50),m(19,30)], inArrs:[m(9,50),m(11,10),m(12,5),m(13,15),m(16,45),m(15,5),m(17,35),m(18,30),m(19,25),m(20,40),m(23,10),m(23,50)], dur:110, nos:['NH 3101','NH 3103','NH 3105','NH 3107','NH 3109','NH 3111','NH 3113','NH 3115','NH 3117','NH 3119','NH 3121','NH 3123'], partner:null, prices:{e:16000,pe:null,bc:32000,fc:45000}, domestic:true },
-  ITM: { ac:[7,7,6,6,7,7,7,6,7,6], outDeps:[m(8,15),m(9,0),m(9,50),m(12,50),m(14,5),m(14,55),m(15,35),m(16,15),m(17,30),m(19,45)], inArrs:[m(11,25),m(12,10),m(15,15),m(16,35),m(17,15),m(8,20),m(10,45),m(19,25),m(20,40),m(13,5)], dur:75, nos:['NH 3201','NH 3203','NH 3205','NH 3207','NH 3209','NH 3211','NH 3213','NH 3215','NH 3217','NH 3219'], partner:null, prices:{e:12000,pe:null,bc:24000,fc:34000}, domestic:true },
-  NGO: { ac:[6,7,6,7,7], outDeps:[m(7,55),m(9,45),m(15,20),m(19,35),m(21,45)], inArrs:[m(10,15),m(13,5),m(7,25),m(21,55),m(16,5)], dur:50, nos:['NH 3301','NH 3303','NH 3305','NH 3307','NH 3309'], partner:null, prices:{e:8000,pe:null,bc:16000,fc:22000}, domestic:true },
-  CTS: { ac:[7,7,6,6,7,6,6,6,6,7,7,7], outDeps:[m(5,45),m(6,25),m(7,35),m(8,15),m(9,15),m(10,25),m(13,20),m(14,5),m(14,45),m(15,40),m(16,20),m(19,20)], inArrs:[m(11,10),m(10,25),m(12,15),m(15,30),m(17,20),m(16,10),m(8,10),m(18,5),m(18,45),m(22,50),m(20,20),m(12,55)], dur:100, nos:['NH 3401','NH 3403','NH 3405','NH 3407','NH 3409','NH 3411','NH 3413','NH 3415','NH 3417','NH 3419','NH 3421','NH 3423'], partner:null, prices:{e:18000,pe:null,bc:36000,fc:50000}, domestic:true },
+  OKA: { ac:[7,6,6,7,6,6,6,7], outDeps:[m(6,35),m(8,5),m(9,15),m(14,50),m(15,50),m(18,35),m(20,30),m(21,10)], inArrs:[m(12,45),m(14,15),m(15,25),m(21,0),m(22,20),m(16,45),m(17,50),m(11,30)], dur:165, nos:['NH 3001','NH 3003','NH 3005','NH 3007','NH 3009','NH 3011','NH 3013','NH 3015'], partner:null, prices:{e:22000,pe:null,bc:42000,fc:58000}, domestic:true },
+  FUK: { ac:[7,7,7,6,7,6,7,7,7,6,6,6], outDeps:[m(5,25),m(6,40),m(7,20),m(8,0),m(9,0),m(10,10),m(11,5),m(12,40),m(13,40),m(14,40),m(15,30),m(19,30)], inArrs:[m(10,0),m(11,0),m(11,40),m(12,20),m(13,20),m(15,10),m(16,5),m(17,0),m(22,20),m(21,25),m(19,50),m(23,50)], dur:110, nos:['NH 3101','NH 3103','NH 3105','NH 3107','NH 3109','NH 3111','NH 3113','NH 3115','NH 3117','NH 3119','NH 3121','NH 3123'], partner:null, prices:{e:16000,pe:null,bc:32000,fc:45000}, domestic:true },
+  ITM: { ac:[6,7,6,7,6,7,7,7,7,6], outDeps:[m(5,50),m(7,5),m(7,45),m(8,25),m(9,5),m(9,45),m(12,20),m(13,0),m(14,35),m(15,15)], inArrs:[m(9,10),m(10,15),m(16,55),m(11,35),m(12,15),m(12,55),m(15,30),m(19,40),m(17,45),m(18,25)], dur:75, nos:['NH 3201','NH 3203','NH 3205','NH 3207','NH 3209','NH 3211','NH 3213','NH 3215','NH 3217','NH 3219'], partner:null, prices:{e:12000,pe:null,bc:24000,fc:34000}, domestic:true },
+  NGO: { ac:[6,7,6,7,7], outDeps:[m(7,0),m(9,25),m(13,25),m(15,45),m(19,45)], inArrs:[m(11,20),m(16,5),m(21,20),m(18,5),m(23,50)], dur:50, nos:['NH 3301','NH 3303','NH 3305','NH 3307','NH 3309'], partner:null, prices:{e:8000,pe:null,bc:16000,fc:22000}, domestic:true },
+  CTS: { ac:[7,7,6,6,6,6,7,6,7,6,7,7], outDeps:[m(5,5),m(5,45),m(6,25),m(7,50),m(8,30),m(9,15),m(9,55),m(12,55),m(13,40),m(14,20),m(15,10),m(20,10)], inArrs:[m(11,5),m(9,45),m(10,25),m(20,10),m(12,30),m(13,15),m(14,0),m(16,55),m(17,40),m(18,20),m(19,10),m(16,10)], dur:100, nos:['NH 3401','NH 3403','NH 3405','NH 3407','NH 3409','NH 3411','NH 3413','NH 3415','NH 3417','NH 3419','NH 3421','NH 3423'], partner:null, prices:{e:18000,pe:null,bc:36000,fc:50000}, domestic:true },
   // ── KIX ↔ NRT Hub Connector (3x daily, B787-8 domestic) ──────────────────
-  KIX: { ac:[7,6,7,6,7], outDeps:[m(5,35),m(8,25),m(12,50),m(19,30),m(21,0)], inArrs:[m(11,15),m(11,55),m(18,10),m(6,30),m(7,15)], dur:75, nos:['NH 9201','NH 9203','NH 9205','NH 9207','NH 9209'], partner:null, prices:{e:13000,pe:null,bc:26000,fc:36000}, domestic:true },
+  KIX: { ac:[7,6,6,7,7], outDeps:[m(7,20),m(8,35),m(14,5),m(14,55),m(21,5)], inArrs:[m(10,50),m(11,45),m(22,30),m(18,40),m(16,15)], dur:75, nos:['NH 9201','NH 9203','NH 9205','NH 9207','NH 9209'], partner:null, prices:{e:13000,pe:null,bc:26000,fc:36000}, domestic:true },
 };
 
 // ── Via-connections / partner own-flight operations ───────────────────────────
@@ -172,78 +172,78 @@ const PARTNER_OPS = {};
 // temporarily undefined pending that list). No First Class except where an
 // A350-1000 (ac=2) slot is actually flown — nulled per-slot by buildJalDirect.
 const JAL_SCHEDULE = {
-  ORD: { ac:[2,2], outDeps:[m(9,30),m(15,55)], inArrs:[m(13,15),m(19,25)], dur:750, nos:['JL 1','JL 3'], prices:{e:138000, pe:278000, bc:698000, fc:1680000} },
-  LAX: { ac:[2,2], outDeps:[m(13,45),m(21,0)], inArrs:[m(12,15),m(19,30)], dur:600, nos:['JL 5','JL 7'], prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
-  SFO: { ac:[2,2], outDeps:[m(14,40),m(21,5)], inArrs:[m(13,10),m(19,35)], dur:600, nos:['JL 9','JL 11'], prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
-  HNL: { ac:[2,2], outDeps:[m(10,55),m(20,15)], inArrs:[m(18,15),m(12,45)], dur:450, nos:['JL 13','JL 15'], prices:{e:92000, pe:185000, bc:468000, fc:1198000} },
-  JFK: { ac:[2,2], outDeps:[m(7,50),m(14,55)], inArrs:[m(13,20),m(20,25)], dur:810, nos:['JL 17','JL 19'], prices:{e:158000, pe:318000, bc:798000, fc:1980000} },
-  DFW: { ac:[2,2], outDeps:[m(7,10),m(13,30)], inArrs:[m(12,40),m(19,40)], dur:810, nos:['JL 21','JL 23'], prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
-  LHR: { ac:[2,2], outDeps:[m(9,10),m(14,50)], inArrs:[m(12,40),m(18,45)], dur:750, nos:['JL 25','JL 27'], prices:{e:168000, pe:335000, bc:848000, fc:2180000} },
-  CDG: { ac:[2,2], outDeps:[m(10,20),m(15,40)], inArrs:[m(5,20),m(19,5)], dur:735, nos:['JL 29','JL 31'], prices:{e:165000, pe:328000, bc:828000, fc:2080000} },
-  HEL: { ac:[2,3], outDeps:[m(5,35),m(14,35)], inArrs:[m(7,10),m(12,5)], dur:585, nos:['JL 33','JL 35'], prices:{e:155000, pe:310000, bc:780000, fc:1900000} },
-  DOH: { ac:[2,3], outDeps:[m(9,15),m(23,50)], inArrs:[m(12,20),m(6,25)], dur:660, nos:['JL 37','JL 39'], prices:{e:88000, pe:175000, bc:448000, fc:1850000} },
-  SEA: { ac:[3], outDeps:[m(14,55)], inArrs:[m(20,0)], dur:540, nos:['JL 41'], prices:{e:138000, pe:278000, bc:698000, fc:null} },
-  YVR: { ac:[3], outDeps:[m(15,20)], inArrs:[m(12,20)], dur:570, nos:['JL 43'], prices:{e:135000, pe:272000, bc:678000, fc:null} },
-  BOS: { ac:[3], outDeps:[m(8,50)], inArrs:[m(18,10)], dur:840, nos:['JL 45'], prices:{e:142000, pe:285000, bc:718000, fc:null} },
-  SAN: { ac:[3], outDeps:[m(20,50)], inArrs:[m(19,50)], dur:630, nos:['JL 47'], prices:{e:132000, pe:268000, bc:668000, fc:null} },
-  FRA: { ac:[3], outDeps:[m(9,25)], inArrs:[m(11,55)], dur:720, nos:['JL 49'], prices:{e:162000, pe:325000, bc:818000, fc:null} },
-  MEL: { ac:[3], outDeps:[m(21,20)], inArrs:[m(19,20)], dur:600, nos:['JL 51'], prices:{e:108000, pe:215000, bc:548000, fc:null} },
-  SYD: { ac:[2], outDeps:[m(5,5)], inArrs:[m(7,0)], dur:570, nos:['JL 53'], prices:{e:118000, pe:235000, bc:598000, fc:1480000} },
-  CLT: { ac:[3], outDeps:[m(10,35)], inArrs:[m(17,35)], dur:870, nos:['JL 55'], prices:{e:135000, pe:272000, bc:678000, fc:null}, days:[1,2,3,5,6] },
-  PHL: { ac:[3], outDeps:[m(21,15)], inArrs:[m(18,45)], dur:825, nos:['JL 57'], prices:{e:142000, pe:285000, bc:718000, fc:null}, days:[1,2,4,5,0] },
-  MIA: { ac:[3], outDeps:[m(21,0)], inArrs:[m(11,50)], dur:870, nos:['JL 59'], prices:{e:145000, pe:290000, bc:738000, fc:null}, days:[1,3,4,5,6] },
-  YYZ: { ac:[3], outDeps:[m(8,15)], inArrs:[m(13,45)], dur:810, nos:['JL 61'], prices:{e:148000, pe:298000, bc:748000, fc:null}, days:[2,3,4,6,0] },
-  LAS: { ac:[3], outDeps:[m(20,50)], inArrs:[m(19,10)], dur:610, nos:['JL 63'], prices:{e:138000, pe:278000, bc:698000, fc:null}, days:[1,3,5,6] },
-  MEX: { ac:[3], outDeps:[m(9,10)], inArrs:[m(18,55)], dur:900, nos:['JL 65'], prices:{e:148000, pe:298000, bc:748000, fc:null}, days:[2,4,5,0] },
-  PHX: { ac:[3], outDeps:[m(15,10)], inArrs:[m(18,5)], dur:630, nos:['JL 67'], prices:{e:132000, pe:268000, bc:668000, fc:null}, days:[1,2,4,6] },
-  MAD: { ac:[3], outDeps:[m(5,5)], inArrs:[m(21,50)], dur:870, nos:['JL 69'], prices:{e:162000, pe:325000, bc:820000, fc:null}, days:[2,3,5,0] },
-  BCN: { ac:[3], outDeps:[m(9,30)], inArrs:[m(6,40)], dur:855, nos:['JL 71'], prices:{e:160000, pe:320000, bc:810000, fc:null}, days:[1,3,4,6] },
-  AKL: { ac:[3], outDeps:[m(21,15)], inArrs:[m(22,15)], dur:690, nos:['JL 73'], prices:{e:125000, pe:248000, bc:628000, fc:null}, days:[2,4,6,0] },
-  BNE: { ac:[3], outDeps:[m(21,35)], inArrs:[m(18,35)], dur:570, nos:['JL 75'], prices:{e:102000, pe:202000, bc:518000, fc:null}, days:[1,2,5,6] },
-  PER: { ac:[3], outDeps:[m(9,0)], inArrs:[m(8,0)], dur:630, nos:['JL 77'], prices:{e:98000, pe:195000, bc:498000, fc:null}, days:[2,3,6,0] },
-  AMS: { ac:[3], outDeps:[m(14,45)], inArrs:[m(7,5)], dur:735, nos:['JL 211'], prices:{e:160000, pe:322000, bc:815000, fc:null} },
-  CPH: { ac:[3], outDeps:[m(8,30)], inArrs:[m(8,10)], dur:650, nos:['JL 213'], prices:{e:150000, pe:302000, bc:765000, fc:null} },
-  HKG: { ac:[4,4,5,4], outDeps:[m(7,10),m(9,40),m(15,15),m(21,5)], inArrs:[m(17,40),m(20,30),m(12,15),m(7,35)], dur:270, nos:['JL 79','JL 81','JL 83','JL 251'], prices:{e:42000, pe:82000, bc:225000, fc:null} },
-  BKK: { ac:[4,5,4], outDeps:[m(8,35),m(15,10),m(21,30)], inArrs:[m(23,50),m(5,40),m(12,0)], dur:390, nos:['JL 87','JL 91','JL 93'], prices:{e:48000, pe:92000, bc:258000, fc:null} },
-  SIN: { ac:[5,4,4], outDeps:[m(7,25),m(15,15),m(22,0)], inArrs:[m(23,55),m(7,45),m(19,15)], dur:450, nos:['JL 95','JL 99','JL 101'], prices:{e:55000, pe:108000, bc:288000, fc:null} },
-  ICN: { ac:[4,4,4,5], outDeps:[m(5,20),m(9,5),m(15,0),m(22,15)], inArrs:[m(11,20),m(19,0),m(13,0),m(6,55)], dur:150, nos:['JL 103','JL 107','JL 109','JL 253'], prices:{e:28000, pe:52000, bc:158000, fc:null} },
-  KUL: { ac:[5,4], outDeps:[m(15,0),m(21,10)], inArrs:[m(7,10),m(13,20)], dur:440, nos:['JL 111','JL 113'], prices:{e:52000, pe:98000, bc:268000, fc:null} },
-  PEK: { ac:[5,5,4], outDeps:[m(5,0),m(8,55),m(21,55)], inArrs:[m(13,0),m(19,0),m(5,55)], dur:210, nos:['JL 115','JL 117','JL 257'], prices:{e:32000, pe:62000, bc:185000, fc:null} },
-  PVG: { ac:[5,4,4,5], outDeps:[m(5,55),m(9,45),m(14,50),m(22,40)], inArrs:[m(17,5),m(18,55),m(21,30),m(6,20)], dur:170, nos:['JL 119','JL 121','JL 259','JL 291'], prices:{e:28000, pe:55000, bc:168000, fc:null} },
-  PUS: { ac:[5,4,5], outDeps:[m(14,20),m(20,55),m(22,40)], inArrs:[m(19,20),m(6,20),m(12,5)], dur:120, nos:['JL 123','JL 125','JL 261'], prices:{e:22000, pe:42000, bc:125000, fc:null} },
-  HAN: { ac:[4,5], outDeps:[m(5,55),m(16,5)], inArrs:[m(17,25),m(7,15)], dur:300, nos:['JL 127','JL 129'], prices:{e:42000, pe:82000, bc:218000, fc:null} },
-  SGN: { ac:[5,4], outDeps:[m(6,0),m(22,55)], inArrs:[m(18,30),m(11,25)], dur:330, nos:['JL 131','JL 133'], prices:{e:45000, pe:88000, bc:235000, fc:null} },
-  CGK: { ac:[4,5], outDeps:[m(6,50),m(20,35)], inArrs:[m(23,20),m(13,5)], dur:450, nos:['JL 135','JL 137'], prices:{e:52000, pe:98000, bc:268000, fc:null} },
-  MNL: { ac:[4,5], outDeps:[m(15,35),m(22,10)], inArrs:[m(18,25),m(11,55)], dur:280, nos:['JL 139','JL 141'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  GMP: { ac:[4,5], outDeps:[m(7,5),m(13,50)], inArrs:[m(12,35),m(18,50)], dur:120, nos:['JL 143','JL 145'], prices:{e:22000, pe:42000, bc:125000, fc:null} },
-  TPE: { ac:[5,4,4], outDeps:[m(9,20),m(15,20),m(21,50)], inArrs:[m(18,20),m(12,10),m(5,35)], dur:180, nos:['JL 147','JL 149','JL 255'], prices:{e:32000, pe:62000, bc:185000, fc:null} },
-  DEL: { ac:[4], outDeps:[m(22,5)], inArrs:[m(18,5)], dur:540, nos:['JL 151'], prices:{e:65000, pe:125000, bc:338000, fc:null} },
-  CEB: { ac:[5], outDeps:[m(8,20)], inArrs:[m(19,10)], dur:280, nos:['JL 153'], prices:{e:42000, pe:82000, bc:215000, fc:null} },
-  CAN: { ac:[5], outDeps:[m(21,10)], inArrs:[m(6,50)], dur:245, nos:['JL 155'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  MFM: { ac:[5], outDeps:[m(9,45)], inArrs:[m(19,5)], dur:235, nos:['JL 157'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
-  TSN: { ac:[5], outDeps:[m(10,15)], inArrs:[m(17,50)], dur:185, nos:['JL 159'], prices:{e:28000, pe:55000, bc:162000, fc:null} },
-  HGH: { ac:[5], outDeps:[m(9,15)], inArrs:[m(17,45)], dur:195, nos:['JL 161'], prices:{e:32000, pe:62000, bc:178000, fc:null} },
-  CTU: { ac:[5], outDeps:[m(8,45)], inArrs:[m(19,15)], dur:270, nos:['JL 163'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  ORD: { ac:[2,2], outDeps:[m(8,40),m(15,20)], inArrs:[m(12,10),m(18,50)], dur:750, nos:['JL 1','JL 3'], prices:{e:138000, pe:278000, bc:698000, fc:1680000} },
+  LAX: { ac:[2,2], outDeps:[m(14,55),m(22,5)], inArrs:[m(18,25),m(8,5)], dur:600, nos:['JL 5','JL 7'], prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
+  SFO: { ac:[2,2], outDeps:[m(14,30),m(21,20)], inArrs:[m(13,0),m(19,50)], dur:600, nos:['JL 9','JL 11'], prices:{e:145000, pe:295000, bc:748000, fc:1820000} },
+  HNL: { ac:[2,2], outDeps:[m(7,25),m(21,0)], inArrs:[m(23,55),m(13,30)], dur:450, nos:['JL 13','JL 15'], prices:{e:92000, pe:185000, bc:468000, fc:1198000} },
+  JFK: { ac:[2,2], outDeps:[m(15,25),m(22,5)], inArrs:[m(12,55),m(19,35)], dur:810, nos:['JL 17','JL 19'], prices:{e:158000, pe:318000, bc:798000, fc:1980000} },
+  DFW: { ac:[2,2], outDeps:[m(9,5),m(21,45)], inArrs:[m(20,35),m(12,30)], dur:810, nos:['JL 21','JL 23'], prices:{e:148000, pe:298000, bc:748000, fc:1820000} },
+  LHR: { ac:[2,2], outDeps:[m(7,40),m(15,0)], inArrs:[m(11,45),m(19,20)], dur:750, nos:['JL 25','JL 27'], prices:{e:168000, pe:335000, bc:848000, fc:2180000} },
+  CDG: { ac:[2,2], outDeps:[m(9,10),m(16,5)], inArrs:[m(12,25),m(19,5)], dur:735, nos:['JL 29','JL 31'], prices:{e:165000, pe:328000, bc:828000, fc:2080000} },
+  HEL: { ac:[3,2], outDeps:[m(8,40),m(15,5)], inArrs:[m(6,10),m(13,5)], dur:585, nos:['JL 33','JL 35'], prices:{e:155000, pe:310000, bc:780000, fc:1900000} },
+  DOH: { ac:[3,2], outDeps:[m(8,5),m(15,50)], inArrs:[m(8,5),m(17,50)], dur:660, nos:['JL 37','JL 39'], prices:{e:88000, pe:175000, bc:448000, fc:1850000} },
+  SEA: { ac:[3], outDeps:[m(15,20)], inArrs:[m(11,20)], dur:540, nos:['JL 41'], prices:{e:138000, pe:278000, bc:698000, fc:null} },
+  YVR: { ac:[3], outDeps:[m(14,50)], inArrs:[m(19,5)], dur:570, nos:['JL 43'], prices:{e:135000, pe:272000, bc:678000, fc:null} },
+  BOS: { ac:[3], outDeps:[m(14,50)], inArrs:[m(20,50)], dur:840, nos:['JL 45'], prices:{e:142000, pe:285000, bc:718000, fc:null} },
+  SAN: { ac:[3], outDeps:[m(15,45)], inArrs:[m(18,35)], dur:630, nos:['JL 47'], prices:{e:132000, pe:268000, bc:668000, fc:null} },
+  FRA: { ac:[3], outDeps:[m(8,55)], inArrs:[m(12,40)], dur:720, nos:['JL 49'], prices:{e:162000, pe:325000, bc:818000, fc:null} },
+  MEL: { ac:[3], outDeps:[m(9,15)], inArrs:[m(7,15)], dur:600, nos:['JL 51'], prices:{e:108000, pe:215000, bc:548000, fc:null} },
+  SYD: { ac:[2], outDeps:[m(21,55)], inArrs:[m(19,25)], dur:570, nos:['JL 53'], prices:{e:118000, pe:235000, bc:598000, fc:1480000} },
+  CLT: { ac:[3], outDeps:[m(8,15)], inArrs:[m(18,5)], dur:870, nos:['JL 55'], prices:{e:135000, pe:272000, bc:678000, fc:null}, days:[1,2,3,5,6] },
+  PHL: { ac:[3], outDeps:[m(8,45)], inArrs:[m(14,15)], dur:825, nos:['JL 57'], prices:{e:142000, pe:285000, bc:718000, fc:null}, days:[1,2,4,5,0] },
+  MIA: { ac:[3], outDeps:[m(12,15)], inArrs:[m(19,15)], dur:870, nos:['JL 59'], prices:{e:145000, pe:290000, bc:738000, fc:null}, days:[1,3,4,5,6] },
+  YYZ: { ac:[3], outDeps:[m(14,25)], inArrs:[m(19,25)], dur:810, nos:['JL 61'], prices:{e:148000, pe:298000, bc:748000, fc:null}, days:[2,3,4,6,0] },
+  LAS: { ac:[3], outDeps:[m(15,30)], inArrs:[m(18,45)], dur:610, nos:['JL 63'], prices:{e:138000, pe:278000, bc:698000, fc:null}, days:[1,3,5,6] },
+  MEX: { ac:[3], outDeps:[m(21,35)], inArrs:[m(5,35)], dur:900, nos:['JL 65'], prices:{e:148000, pe:298000, bc:748000, fc:null}, days:[2,4,5,0] },
+  PHX: { ac:[3], outDeps:[m(21,30)], inArrs:[m(7,30)], dur:630, nos:['JL 67'], prices:{e:132000, pe:268000, bc:668000, fc:null}, days:[1,2,4,6] },
+  MAD: { ac:[3], outDeps:[m(9,20)], inArrs:[m(18,35)], dur:870, nos:['JL 69'], prices:{e:162000, pe:325000, bc:820000, fc:null}, days:[2,3,5,0] },
+  BCN: { ac:[3], outDeps:[m(8,45)], inArrs:[m(18,20)], dur:855, nos:['JL 71'], prices:{e:160000, pe:320000, bc:810000, fc:null}, days:[1,3,4,6] },
+  AKL: { ac:[3], outDeps:[m(15,10)], inArrs:[m(18,30)], dur:690, nos:['JL 73'], prices:{e:125000, pe:248000, bc:628000, fc:null}, days:[2,4,6,0] },
+  BNE: { ac:[3], outDeps:[m(21,15)], inArrs:[m(18,15)], dur:570, nos:['JL 75'], prices:{e:102000, pe:202000, bc:518000, fc:null}, days:[1,2,5,6] },
+  PER: { ac:[3], outDeps:[m(21,55)], inArrs:[m(20,55)], dur:630, nos:['JL 77'], prices:{e:98000, pe:195000, bc:498000, fc:null}, days:[2,3,6,0] },
+  AMS: { ac:[3], outDeps:[m(15,25)], inArrs:[m(17,55)], dur:735, nos:['JL 211'], prices:{e:160000, pe:322000, bc:815000, fc:null} },
+  CPH: { ac:[3], outDeps:[m(9,0)], inArrs:[m(12,20)], dur:650, nos:['JL 213'], prices:{e:150000, pe:302000, bc:765000, fc:null} },
+  HKG: { ac:[5,4,4,4], outDeps:[m(7,15),m(9,35),m(19,55),m(22,20)], inArrs:[m(17,45),m(20,5),m(6,25),m(12,40)], dur:270, nos:['JL 79','JL 81','JL 83','JL 251'], prices:{e:42000, pe:82000, bc:225000, fc:null} },
+  BKK: { ac:[4,4,5], outDeps:[m(8,55),m(15,35),m(22,20)], inArrs:[m(23,40),m(6,10),m(12,50)], dur:390, nos:['JL 87','JL 91','JL 93'], prices:{e:48000, pe:92000, bc:258000, fc:null} },
+  SIN: { ac:[5,4,4], outDeps:[m(14,40),m(20,50),m(22,25)], inArrs:[m(7,10),m(13,20),m(19,35)], dur:450, nos:['JL 95','JL 99','JL 101'], prices:{e:55000, pe:108000, bc:288000, fc:null} },
+  ICN: { ac:[4,5,4,4], outDeps:[m(5,30),m(7,50),m(10,55),m(21,0)], inArrs:[m(11,50),m(13,50),m(16,55),m(19,0)], dur:150, nos:['JL 103','JL 107','JL 109','JL 253'], prices:{e:28000, pe:52000, bc:158000, fc:null} },
+  KUL: { ac:[4,5], outDeps:[m(14,40),m(21,10)], inArrs:[m(6,50),m(13,20)], dur:440, nos:['JL 111','JL 113'], prices:{e:52000, pe:98000, bc:268000, fc:null} },
+  PEK: { ac:[5,4,5], outDeps:[m(5,0),m(9,40),m(21,25)], inArrs:[m(13,0),m(19,10),m(5,25)], dur:210, nos:['JL 115','JL 117','JL 257'], prices:{e:32000, pe:62000, bc:185000, fc:null} },
+  PVG: { ac:[4,4,5,5], outDeps:[m(5,10),m(9,35),m(15,30),m(21,50)], inArrs:[m(11,50),m(18,55),m(22,10),m(5,55)], dur:170, nos:['JL 119','JL 121','JL 259','JL 291'], prices:{e:28000, pe:55000, bc:168000, fc:null} },
+  PUS: { ac:[5,5,4], outDeps:[m(15,15),m(17,45),m(21,40)], inArrs:[m(12,15),m(22,45),m(18,20)], dur:120, nos:['JL 123','JL 125','JL 261'], prices:{e:22000, pe:42000, bc:125000, fc:null} },
+  HAN: { ac:[5,4], outDeps:[m(7,25),m(15,0)], inArrs:[m(18,55),m(6,35)], dur:300, nos:['JL 127','JL 129'], prices:{e:42000, pe:82000, bc:218000, fc:null} },
+  SGN: { ac:[4,5], outDeps:[m(5,5),m(22,15)], inArrs:[m(19,30),m(12,30)], dur:330, nos:['JL 131','JL 133'], prices:{e:45000, pe:88000, bc:235000, fc:null} },
+  CGK: { ac:[4,5], outDeps:[m(7,15),m(14,35)], inArrs:[m(23,45),m(7,5)], dur:450, nos:['JL 135','JL 137'], prices:{e:52000, pe:98000, bc:268000, fc:null} },
+  MNL: { ac:[4,5], outDeps:[m(15,15),m(21,35)], inArrs:[m(12,15),m(19,0)], dur:280, nos:['JL 139','JL 141'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  GMP: { ac:[5,4], outDeps:[m(7,20),m(21,45)], inArrs:[m(12,20),m(6,15)], dur:120, nos:['JL 143','JL 145'], prices:{e:22000, pe:42000, bc:125000, fc:null} },
+  TPE: { ac:[4,5,4], outDeps:[m(5,25),m(21,20),m(23,5)], inArrs:[m(23,50),m(12,5),m(19,55)], dur:180, nos:['JL 147','JL 149','JL 255'], prices:{e:32000, pe:62000, bc:185000, fc:null} },
+  DEL: { ac:[4], outDeps:[m(21,50)], inArrs:[m(18,40)], dur:540, nos:['JL 151'], prices:{e:65000, pe:125000, bc:338000, fc:null} },
+  CEB: { ac:[5], outDeps:[m(7,55)], inArrs:[m(18,45)], dur:280, nos:['JL 153'], prices:{e:42000, pe:82000, bc:215000, fc:null} },
+  CAN: { ac:[5], outDeps:[m(20,35)], inArrs:[m(6,15)], dur:245, nos:['JL 155'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  MFM: { ac:[5], outDeps:[m(21,25)], inArrs:[m(6,35)], dur:235, nos:['JL 157'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
+  TSN: { ac:[5], outDeps:[m(9,5)], inArrs:[m(18,50)], dur:185, nos:['JL 159'], prices:{e:28000, pe:55000, bc:162000, fc:null} },
+  HGH: { ac:[5], outDeps:[m(9,40)], inArrs:[m(18,30)], dur:195, nos:['JL 161'], prices:{e:32000, pe:62000, bc:178000, fc:null} },
+  CTU: { ac:[5], outDeps:[m(9,15)], inArrs:[m(19,45)], dur:270, nos:['JL 163'], prices:{e:38000, pe:72000, bc:198000, fc:null} },
   // ── A321XLR narrowbody tier — Turkish-style breadth, Business + Economy only ──
-  TAE: { ac:[11], outDeps:[m(14,35)], inArrs:[m(18,40)], dur:100, nos:['JL 165'], prices:{e:20000, pe:null, bc:115000, fc:null}, days:[1,3,5,6] },
-  KWJ: { ac:[11], outDeps:[m(21,50)], inArrs:[m(18,15)], dur:120, nos:['JL 167'], prices:{e:20000, pe:null, bc:115000, fc:null}, days:[2,4,6,0] },
-  SUB: { ac:[11], outDeps:[m(10,40)], inArrs:[m(17,40)], dur:420, nos:['JL 169'], prices:{e:55000, pe:null, bc:278000, fc:null}, days:[1,2,4,6] },
-  DAD: { ac:[11], outDeps:[m(5,25)], inArrs:[m(23,55)], dur:290, nos:['JL 171'], prices:{e:40000, pe:null, bc:210000, fc:null}, days:[2,3,5,0] },
-  PNH: { ac:[11], outDeps:[m(15,40)], inArrs:[m(17,15)], dur:360, nos:['JL 173'], prices:{e:42000, pe:null, bc:215000, fc:null}, days:[1,3,4,6] },
-  RGN: { ac:[11], outDeps:[m(21,20)], inArrs:[m(12,30)], dur:390, nos:['JL 175'], prices:{e:45000, pe:null, bc:228000, fc:null}, days:[2,4,6,0] },
-  ISB: { ac:[11], outDeps:[m(15,45)], inArrs:[m(11,25)], dur:555, nos:['JL 177'], prices:{e:70000, pe:null, bc:355000, fc:null}, days:[1,2,5,6] },
-  KHI: { ac:[11], outDeps:[m(22,0)], inArrs:[m(17,0)], dur:540, nos:['JL 179'], prices:{e:72000, pe:null, bc:368000, fc:null}, days:[2,3,6,0] },
-  DVO: { ac:[11], outDeps:[m(8,45)], inArrs:[m(20,5)], dur:310, nos:['JL 181'], prices:{e:40000, pe:null, bc:205000, fc:null}, days:[1,3,5,6] },
-  NAN: { ac:[11], outDeps:[m(9,20)], inArrs:[m(5,40)], dur:580, nos:['JL 183'], prices:{e:95000, pe:null, bc:480000, fc:null}, days:[2,4,5,0] },
-  CMB: { ac:[11], outDeps:[m(9,40)], inArrs:[m(6,0)], dur:540, nos:['JL 185'], prices:{e:65000, pe:null, bc:328000, fc:null}, days:[1,2,4,6] },
-  DRW: { ac:[11], outDeps:[m(14,15)], inArrs:[m(6,55)], dur:470, nos:['JL 187'], prices:{e:85000, pe:null, bc:430000, fc:null}, days:[2,3,5,0] },
-  KHH: { ac:[11], outDeps:[m(10,20)], inArrs:[m(17,35)], dur:195, nos:['JL 189'], prices:{e:28000, pe:null, bc:152000, fc:null}, days:[1,3,4,6] },
-  DLC: { ac:[11], outDeps:[m(20,45)], inArrs:[m(18,50)], dur:195, nos:['JL 191'], prices:{e:30000, pe:null, bc:175000, fc:null}, days:[2,4,6,0] },
-  XIY: { ac:[11], outDeps:[m(9,25)], inArrs:[m(18,25)], dur:240, nos:['JL 193'], prices:{e:35000, pe:null, bc:188000, fc:null}, days:[1,2,5,6] },
-  FOC: { ac:[11], outDeps:[m(10,55)], inArrs:[m(18,40)], dur:210, nos:['JL 195'], prices:{e:30000, pe:null, bc:175000, fc:null}, days:[2,3,6,0] },
-  CKG: { ac:[11], outDeps:[m(9,0)], inArrs:[m(18,30)], dur:255, nos:['JL 197'], prices:{e:36000, pe:null, bc:192000, fc:null}, days:[1,3,5,6] },
-  WUH: { ac:[11], outDeps:[m(5,0)], inArrs:[m(13,15)], dur:225, nos:['JL 199'], prices:{e:32000, pe:null, bc:180000, fc:null}, days:[2,4,5,0] },
-  CGO: { ac:[11], outDeps:[m(10,40)], inArrs:[m(18,35)], dur:215, nos:['JL 201'], prices:{e:30000, pe:null, bc:175000, fc:null}, days:[1,2,4,6] },
+  TAE: { ac:[11], outDeps:[m(8,50)], inArrs:[m(12,55)], dur:100, nos:['JL 165'], prices:{e:20000, pe:null, bc:115000, fc:null} },
+  KWJ: { ac:[11], outDeps:[m(14,25)], inArrs:[m(19,10)], dur:120, nos:['JL 167'], prices:{e:20000, pe:null, bc:115000, fc:null} },
+  SUB: { ac:[11], outDeps:[m(11,25)], inArrs:[m(17,50)], dur:420, nos:['JL 169'], prices:{e:55000, pe:null, bc:278000, fc:null} },
+  DAD: { ac:[11], outDeps:[m(9,0)], inArrs:[m(19,40)], dur:290, nos:['JL 171'], prices:{e:40000, pe:null, bc:210000, fc:null} },
+  PNH: { ac:[11], outDeps:[m(15,5)], inArrs:[m(18,40)], dur:360, nos:['JL 173'], prices:{e:42000, pe:null, bc:215000, fc:null} },
+  RGN: { ac:[11], outDeps:[m(21,40)], inArrs:[m(11,40)], dur:390, nos:['JL 175'], prices:{e:45000, pe:null, bc:228000, fc:null} },
+  ISB: { ac:[5], outDeps:[m(15,35)], inArrs:[m(12,5)], dur:555, nos:['JL 177'], prices:{e:70000, pe:null, bc:355000, fc:null}, days:[1,2,5,6] },
+  KHI: { ac:[5], outDeps:[m(14,45)], inArrs:[m(11,45)], dur:540, nos:['JL 179'], prices:{e:72000, pe:null, bc:368000, fc:null}, days:[2,3,6,0] },
+  DVO: { ac:[11], outDeps:[m(8,10)], inArrs:[m(19,30)], dur:310, nos:['JL 181'], prices:{e:40000, pe:null, bc:205000, fc:null} },
+  NAN: { ac:[5], outDeps:[m(8,15)], inArrs:[m(5,35)], dur:580, nos:['JL 183'], prices:{e:95000, pe:null, bc:480000, fc:null}, days:[2,4,5,0] },
+  CMB: { ac:[5], outDeps:[m(16,10)], inArrs:[m(12,10)], dur:540, nos:['JL 185'], prices:{e:65000, pe:null, bc:328000, fc:null}, days:[1,2,4,6] },
+  DRW: { ac:[11], outDeps:[m(14,30)], inArrs:[m(7,10)], dur:470, nos:['JL 187'], prices:{e:85000, pe:null, bc:430000, fc:null} },
+  KHH: { ac:[11], outDeps:[m(22,25)], inArrs:[m(5,40)], dur:195, nos:['JL 189'], prices:{e:28000, pe:null, bc:152000, fc:null} },
+  DLC: { ac:[5], outDeps:[m(22,10)], inArrs:[m(5,40)], dur:195, nos:['JL 191'], prices:{e:30000, pe:null, bc:175000, fc:null} },
+  XIY: { ac:[5], outDeps:[m(9,10)], inArrs:[m(19,15)], dur:240, nos:['JL 193'], prices:{e:35000, pe:null, bc:188000, fc:null} },
+  FOC: { ac:[5], outDeps:[m(10,5)], inArrs:[m(18,5)], dur:210, nos:['JL 195'], prices:{e:30000, pe:null, bc:175000, fc:null} },
+  CKG: { ac:[5], outDeps:[m(15,10)], inArrs:[m(5,45)], dur:255, nos:['JL 197'], prices:{e:36000, pe:null, bc:192000, fc:null} },
+  WUH: { ac:[5], outDeps:[m(5,0)], inArrs:[m(13,30)], dur:225, nos:['JL 199'], prices:{e:32000, pe:null, bc:180000, fc:null} },
+  CGO: { ac:[5], outDeps:[m(10,15)], inArrs:[m(18,25)], dur:215, nos:['JL 201'], prices:{e:30000, pe:null, bc:175000, fc:null} },
 };
 
 // ── JAL direct NRT↔dest builder — mirrors buildDirect's structure/timing
@@ -308,47 +308,44 @@ function buildJalDirect(code, s, outbound) {
 // ── KIX Schedule (ANA-operated) ───────────────────────────────────────────────
 const KIX_SCHEDULE = {
   // ── Domestic ─────────────────────────────────────────────────────────────
-  OKA: { ac:[7,7,6,7,6], outDeps:[m(5,10),m(8,45),m(14,20),m(19,35),m(22,10)], inArrs:[m(9,10),m(12,45),m(18,20),m(23,35),m(11,45)], dur:100, nos:['NH 9051','NH 9053','NH 9055','NH 9057','NH 9059'], partner:null, prices:{e:20000,pe:null,bc:40000,fc:56000}, domestic:true },
-  CTS: { ac:[6,7,7,7,7,6], outDeps:[m(5,35),m(7,55),m(9,50),m(11,55),m(14,55),m(16,20)], inArrs:[m(12,5),m(13,0),m(17,15),m(8,35),m(19,35),m(23,50)], dur:120, nos:['NH 9401','NH 9403','NH 9405','NH 9407','NH 9409','NH 9411'], partner:null, prices:{e:22000,pe:null,bc:44000,fc:60000}, domestic:true },
-  FUK: { ac:[7,7,7], outDeps:[m(6,0),m(9,50),m(14,25)], inArrs:[m(8,50),m(12,40),m(19,30)], dur:65,  nos:['NH 9101','NH 9103','NH 9105'], partner:null, prices:{e:12000,pe:null,bc:24000,fc:null}, domestic:true },
+  OKA: { ac:[7,7,7,6,6], outDeps:[m(6,10),m(8,45),m(14,10),m(16,55),m(19,25)], inArrs:[m(10,50),m(12,50),m(18,10),m(20,55),m(23,25)], dur:100, nos:['NH 9051','NH 9053','NH 9055','NH 9057','NH 9059'], partner:null, prices:{e:20000,pe:null,bc:40000,fc:56000}, domestic:true },
+  CTS: { ac:[6,6,7,7,7,7], outDeps:[m(5,0),m(7,25),m(8,15),m(9,50),m(15,50),m(19,15)], inArrs:[m(10,35),m(12,35),m(16,40),m(14,30),m(20,30),m(23,55)], dur:120, nos:['NH 9401','NH 9403','NH 9405','NH 9407','NH 9409','NH 9411'], partner:null, prices:{e:22000,pe:null,bc:44000,fc:60000}, domestic:true },
+  FUK: { ac:[7,7,7], outDeps:[m(6,0),m(16,10),m(19,40)], inArrs:[m(8,50),m(11,0),m(22,30)], dur:65,  nos:['NH 9101','NH 9103','NH 9105'], partner:null, prices:{e:12000,pe:null,bc:24000,fc:null}, domestic:true },
   // ── North America — B777-8 1× daily ──────────────────────────────────────
-  JFK: { ac:[9], outDeps:[m(5,55)], inArrs:[m(11,45)], dur:820, nos:['NH 8009'], partner:'United', partnerNo:'UA 80', prices:{e:148000,pe:295000,bc:748000,fc:1850000} },
-  LAX: { ac:[9], outDeps:[m(14,5)], inArrs:[m(13,15)], dur:620, nos:['NH 8005'], partner:'United', partnerNo:'UA 8837', prices:{e:135000,pe:268000,bc:698000,fc:1720000} },
-  ORD: { ac:[9], outDeps:[m(14,35)], inArrs:[m(18,25)], dur:760, nos:['NH 8101'], partner:'United', partnerNo:'UA 8881', prices:{e:128000,pe:255000,bc:648000,fc:1650000} },
+  JFK: { ac:[9], outDeps:[m(10,20)], inArrs:[m(16,10)], dur:820, nos:['NH 8009'], partner:'United', partnerNo:'UA 80', prices:{e:148000,pe:295000,bc:748000,fc:1850000} },
+  LAX: { ac:[9], outDeps:[m(20,0)], inArrs:[m(11,10)], dur:620, nos:['NH 8005'], partner:'United', partnerNo:'UA 8837', prices:{e:135000,pe:268000,bc:698000,fc:1720000} },
+  ORD: { ac:[9], outDeps:[m(9,0)], inArrs:[m(12,50)], dur:760, nos:['NH 8101'], partner:'United', partnerNo:'UA 8881', prices:{e:128000,pe:255000,bc:648000,fc:1650000} },
   // ── North America — B787-9 1× daily ──────────────────────────────────────
-  SFO: { ac:[3], outDeps:[m(14,25)], inArrs:[m(12,25)], dur:600, nos:['NH 8001'], partner:'United', partnerNo:'UA 8037', prices:{e:135000,pe:268000,bc:698000,fc:null} },
-  YVR: { ac:[3], outDeps:[m(21,25)], inArrs:[m(11,25)], dur:600, nos:['NH 8117'], partner:'Air Canada', partnerNo:'AC 85', prices:{e:125000,pe:248000,bc:628000,fc:null} },
-  YYZ: { ac:[3], outDeps:[m(7,55)], inArrs:[m(12,15)], dur:790, nos:['NH 8119'], partner:'Air Canada', partnerNo:'AC 83', prices:{e:138000,pe:275000,bc:698000,fc:null} },
-  IAH: { ac:[3], outDeps:[m(21,45)], inArrs:[m(11,20)], dur:855, nos:['NH 8121'], partner:'United', partnerNo:'UA 7838', prices:{e:128000,pe:255000,bc:648000,fc:null} },
+  SFO: { ac:[3], outDeps:[m(14,20)], inArrs:[m(12,20)], dur:600, nos:['NH 8001'], partner:'United', partnerNo:'UA 8037', prices:{e:135000,pe:268000,bc:698000,fc:null} },
+  YVR: { ac:[3], outDeps:[m(19,55)], inArrs:[m(17,55)], dur:600, nos:['NH 8117'], partner:'Air Canada', partnerNo:'AC 85', prices:{e:125000,pe:248000,bc:628000,fc:null} },
+  YYZ: { ac:[3], outDeps:[m(22,35)], inArrs:[m(12,10)], dur:790, nos:['NH 8119'], partner:'Air Canada', partnerNo:'AC 83', prices:{e:138000,pe:275000,bc:698000,fc:null} },
+  IAH: { ac:[3], outDeps:[m(9,40)], inArrs:[m(16,10)], dur:855, nos:['NH 8121'], partner:'United', partnerNo:'UA 7838', prices:{e:128000,pe:255000,bc:648000,fc:null} },
   // ── Europe — B777-8 1× daily ─────────────────────────────────────────────
   LHR: { ac:[9], outDeps:[m(7,40)], inArrs:[m(12,30)], dur:790, nos:['NH 8201'], partner:null, prices:{e:152000,pe:305000,bc:768000,fc:1920000} },
-  FRA: { ac:[9], outDeps:[m(15,35)], inArrs:[m(12,5)], dur:780, nos:['NH 8205'], partner:'Lufthansa', partnerNo:'LH 8715', prices:{e:148000,pe:295000,bc:748000,fc:1880000} },
+  FRA: { ac:[9], outDeps:[m(7,40)], inArrs:[m(12,10)], dur:780, nos:['NH 8205'], partner:'Lufthansa', partnerNo:'LH 8715', prices:{e:148000,pe:295000,bc:748000,fc:1880000} },
   // ── Europe — B787-9 1× daily ─────────────────────────────────────────────
-  MUC: { ac:[3], outDeps:[m(15,15)], inArrs:[m(6,25)], dur:780, nos:['NH 8209'], partner:'Lufthansa', partnerNo:'LH 8723', prices:{e:148000,pe:295000,bc:748000,fc:null} },
-  IST: { ac:[3], outDeps:[m(8,25)], inArrs:[m(12,25)], dur:720, nos:['NH 8217'], partner:'Turkish Airlines', partnerNo:'TK 851', prices:{e:145000,pe:290000,bc:738000,fc:null} },
+  MUC: { ac:[3], outDeps:[m(5,10)], inArrs:[m(20,0)], dur:780, nos:['NH 8209'], partner:'Lufthansa', partnerNo:'LH 8723', prices:{e:148000,pe:295000,bc:748000,fc:null} },
+  IST: { ac:[3], outDeps:[m(9,0)], inArrs:[m(12,20)], dur:720, nos:['NH 8217'], partner:'Turkish Airlines', partnerNo:'TK 851', prices:{e:145000,pe:290000,bc:738000,fc:null} },
   // ── Oceania — B787-9 ─────────────────────────────────────────────────────
-  SYD: { ac:[3], outDeps:[m(20,50)], inArrs:[m(18,10)], dur:580, nos:['NH 8891'], partner:'Air New Zealand', partnerNo:'NZ 891', prices:{e:108000,pe:215000,bc:548000,fc:null} },
-  AKL: { ac:[3], outDeps:[m(15,45)], inArrs:[m(18,0)], dur:660, nos:['NH 8893'], partner:'Air New Zealand', partnerNo:'NZ 8091', prices:{e:112000,pe:225000,bc:568000,fc:null}, days:[1,3,5,0] },
+  SYD: { ac:[3], outDeps:[m(20,5)], inArrs:[m(17,25)], dur:580, nos:['NH 8891'], partner:'Air New Zealand', partnerNo:'NZ 891', prices:{e:108000,pe:215000,bc:548000,fc:null} },
+  AKL: { ac:[3], outDeps:[m(16,0)], inArrs:[m(16,0)], dur:660, nos:['NH 8893'], partner:'Air New Zealand', partnerNo:'NZ 8091', prices:{e:112000,pe:225000,bc:568000,fc:null}, days:[1,3,5,0] },
   // ── Asia trunk — B787-10 3× daily ────────────────────────────────────────
-  HKG: { ac:[10,10,10], outDeps:[m(8,45),m(15,5),m(21,0)], inArrs:[m(17,30),m(22,5),m(12,30)], dur:180, nos:['NH 8441','NH 8443','NH 8445'], partner:null, prices:{e:42000, pe:82000, bc:248000,fc:null} },
-  SIN: { ac:[10,10,10], outDeps:[m(5,30),m(8,50),m(15,15)], inArrs:[m(6,10),m(12,50),m(18,5)], dur:390, nos:['NH 8471','NH 8473','NH 8475'], partner:'Singapore Airlines',partnerNo:'SQ 611', prices:{e:52000,pe:102000,bc:308000,fc:null} },
-  BKK: { ac:[10,10,10], outDeps:[m(5,25),m(14,50),m(22,20)], inArrs:[m(17,55),m(5,50),m(10,50)], dur:330, nos:['NH 8481','NH 8483','NH 8485'], partner:'Thai Airways', partnerNo:'TG 8640', prices:{e:45000,pe:88000, bc:265000,fc:null} },
-  ICN: { ac:[10,10,10], outDeps:[m(8,30),m(14,45),m(19,35)], inArrs:[m(12,50),m(19,5),m(23,55)], dur:100, nos:['NH 8401','NH 8403','NH 8405'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
-  TPE: { ac:[10,10,10], outDeps:[m(6,40),m(15,25),m(21,5)], inArrs:[m(12,40),m(5,25),m(19,0)], dur:150, nos:['NH 8421','NH 8423','NH 8425'], partner:'EVA Air', partnerNo:'BR 117', prices:{e:35000, pe:68000, bc:205000,fc:null} },
+  HKG: { ac:[10,10,10], outDeps:[m(5,30),m(10,5),m(14,30)], inArrs:[m(12,40),m(17,5),m(23,45)], dur:180, nos:['NH 8441','NH 8443','NH 8445'], partner:null, prices:{e:42000, pe:82000, bc:248000,fc:null} },
+  SIN: { ac:[10,10,10], outDeps:[m(5,10),m(9,45),m(14,40)], inArrs:[m(20,35),m(5,55),m(12,35)], dur:390, nos:['NH 8471','NH 8473','NH 8475'], partner:'Singapore Airlines',partnerNo:'SQ 611', prices:{e:52000,pe:102000,bc:308000,fc:null} },
+  BKK: { ac:[10,10,10], outDeps:[m(5,5),m(14,35),m(19,25)], inArrs:[m(17,35),m(7,5),m(12,40)], dur:330, nos:['NH 8481','NH 8483','NH 8485'], partner:'Thai Airways', partnerNo:'TG 8640', prices:{e:45000,pe:88000, bc:265000,fc:null} },
+  ICN: { ac:[10,10,10], outDeps:[m(14,35),m(19,5),m(22,35)], inArrs:[m(18,55),m(6,30),m(12,15)], dur:100, nos:['NH 8401','NH 8403','NH 8405'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
+  TPE: { ac:[10,10,10], outDeps:[m(5,30),m(9,35),m(14,20)], inArrs:[m(11,30),m(16,0),m(20,20)], dur:150, nos:['NH 8421','NH 8423','NH 8425'], partner:'EVA Air', partnerNo:'BR 117', prices:{e:35000, pe:68000, bc:205000,fc:null} },
   // ── Asia — B787-8 2× daily (every other city ANA serves from Tokyo with the 787-10) ──
-  PEK: { ac:[5,5], outDeps:[m(5,0),m(15,20)], inArrs:[m(12,0),m(5,40)], dur:180, nos:['NH 8451','NH 8453'], partner:'Air China', partnerNo:'CA 419', prices:{e:38000, pe:75000, bc:225000,fc:null} },
-  PVG: { ac:[5,5], outDeps:[m(6,35),m(13,55)], inArrs:[m(12,35),m(19,55)], dur:150, nos:['NH 8461','NH 8463'], partner:'Air China', partnerNo:'CA 8935', prices:{e:35000, pe:68000, bc:205000,fc:null} },
-  PUS: { ac:[5,5], outDeps:[m(15,5),m(21,50)], inArrs:[m(17,55),m(5,55)], dur:55, nos:['NH 8415','NH 8417'], partner:null, prices:{e:18000, pe:35000, bc:108000,fc:null} },
-  GMP: { ac:[5,5], outDeps:[m(7,50),m(14,30)], inArrs:[m(12,10),m(18,50)], dur:100, nos:['NH 8411','NH 8413'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
-  MNL: { ac:[5,5], outDeps:[m(8,10),m(14,20)], inArrs:[m(17,45),m(23,50)], dur:240, nos:['NH 8491','NH 8493'], partner:null, prices:{e:40000, pe:78000, bc:238000,fc:null} },
-  HAN: { ac:[5,5], outDeps:[m(6,15),m(12,25)], inArrs:[m(17,45),m(23,55)], dur:300, nos:['NH 8511','NH 8513'], partner:null, prices:{e:42000, pe:82000, bc:252000,fc:null} },
-  SGN: { ac:[5,5], outDeps:[m(8,15),m(15,45)], inArrs:[m(12,45),m(5,10)], dur:330, nos:['NH 8521','NH 8523'], partner:null, prices:{e:48000,pe:95000, bc:285000,fc:null} },
-  CGK: { ac:[5,5], outDeps:[m(14,35),m(16,10)], inArrs:[m(12,20),m(18,50)], dur:420, nos:['NH 8531','NH 8533'], partner:null, prices:{e:55000,pe:108000,bc:328000,fc:null} },
-  KUL: { ac:[5,5], outDeps:[m(14,10),m(19,55)], inArrs:[m(5,5),m(10,45)], dur:390, nos:['NH 8501','NH 8503'], partner:null, prices:{e:52000,pe:102000,bc:308000,fc:null} },
-  DEL: { ac:[5,5], outDeps:[m(8,50),m(15,0)], inArrs:[m(5,55),m(12,20)], dur:450, nos:['NH 8541','NH 8543'], partner:'Air India', partnerNo:'AI 9307', prices:{e:62000,pe:122000,bc:375000,fc:null} },
-  HYD: { ac:[5,5], outDeps:[m(8,5),m(15,10)], inArrs:[m(6,5),m(12,10)], dur:570, nos:['NH 8561','NH 8563'], partner:null, prices:{e:62000,pe:118000,bc:322000,fc:null} },
-  BOM: { ac:[5,5], outDeps:[m(14,30),m(21,5)], inArrs:[m(12,0),m(18,5)], dur:570, nos:['NH 8571','NH 8573'], partner:null, prices:{e:64000,pe:125000,bc:330000,fc:null} },
-  BLR: { ac:[5,5], outDeps:[m(8,35),m(15,10)], inArrs:[m(5,5),m(11,40)], dur:555, nos:['NH 8581','NH 8583'], partner:null, prices:{e:63000,pe:122000,bc:325000,fc:null} },
+  PEK: { ac:[5,5], outDeps:[m(9,50),m(22,25)], inArrs:[m(17,20),m(5,25)], dur:180, nos:['NH 8451','NH 8453'], partner:'Air China', partnerNo:'CA 419', prices:{e:38000, pe:75000, bc:225000,fc:null} },
+  PVG: { ac:[5,5], outDeps:[m(6,15),m(14,25)], inArrs:[m(12,25),m(20,25)], dur:150, nos:['NH 8461','NH 8463'], partner:'Air China', partnerNo:'CA 8935', prices:{e:35000, pe:68000, bc:205000,fc:null} },
+  PUS: { ac:[5,5], outDeps:[m(5,15),m(13,55)], inArrs:[m(8,5),m(16,45)], dur:55, nos:['NH 8415','NH 8417'], partner:null, prices:{e:18000, pe:35000, bc:108000,fc:null} },
+  GMP: { ac:[5,5], outDeps:[m(8,5),m(14,25)], inArrs:[m(12,25),m(20,55)], dur:100, nos:['NH 8411','NH 8413'], partner:null, prices:{e:28000, pe:55000, bc:168000,fc:null} },
+  MNL: { ac:[5,5], outDeps:[m(8,15),m(19,10)], inArrs:[m(17,45),m(5,0)], dur:240, nos:['NH 8491','NH 8493'], partner:null, prices:{e:40000, pe:78000, bc:238000,fc:null} },
+  HAN: { ac:[5,5], outDeps:[m(5,40),m(7,10)], inArrs:[m(17,10),m(23,45)], dur:300, nos:['NH 8511','NH 8513'], partner:null, prices:{e:42000, pe:82000, bc:252000,fc:null} },
+  SGN: { ac:[5,5], outDeps:[m(5,15),m(19,0)], inArrs:[m(17,45),m(7,30)], dur:330, nos:['NH 8521','NH 8523'], partner:null, prices:{e:48000,pe:95000, bc:285000,fc:null} },
+  CGK: { ac:[5,5], outDeps:[m(7,15),m(14,40)], inArrs:[m(22,45),m(6,10)], dur:420, nos:['NH 8531','NH 8533'], partner:null, prices:{e:55000,pe:108000,bc:328000,fc:null} },
+  KUL: { ac:[5,5], outDeps:[m(8,35),m(15,10)], inArrs:[m(23,5),m(6,5)], dur:390, nos:['NH 8501','NH 8503'], partner:null, prices:{e:52000,pe:102000,bc:308000,fc:null} },
+  DEL: { ac:[5,5], outDeps:[m(8,40),m(20,0)], inArrs:[m(10,40),m(17,0)], dur:450, nos:['NH 8541','NH 8543'], partner:'Air India', partnerNo:'AI 9307', prices:{e:62000,pe:122000,bc:375000,fc:null} },
 };
 
 // ── KIX Partner ops (partner-operated at KIX) ─────────────────────────────────
@@ -363,6 +360,22 @@ const KIX_PARTNER_OPS = {
   PVG: { name:'Air China',           nos:['CA 8935'], outDeps:[m( 9,30)], inArrs:[m(15,15)], dur:150, acName:'Boeing 737 MAX',   prices:{e:32000, pe:null,bc:192000,fc:null} },
   TPE: { name:'EVA Air',             nos:['BR 117'],  outDeps:[m(11, 0)], inArrs:[m(16,45)], dur:150, acName:'Boeing 787-9',     prices:{e:32000, pe:null,bc:192000,fc:null} },
 };
+
+// ── Fifth-freedom flights ─────────────────────────────────────────────────────
+// Own-metal flights between two foreign airports, flown by aircraft that arrive
+// from Tokyo. `chain` ties each one to the NRT↔via rotation that feeds it: the
+// aircraft lands at `via` from NRT, flies the freedom legs in the listed order,
+// then flies back to NRT — tools/build-schedule.js times the whole cycle.
+// Times follow the schedule convention: minutes on the JST clock, departure from
+// `via` (outDeps) and arrival back at `via` (inArrs).
+const FREEDOM_OPS = {
+  'IAH-GRU': { carrier:'ANA', via:'IAH', dest:'GRU', chainAc:12, chainPos:0, ac:[12], outDeps:[m(12,0)], inArrs:[m(10,20)],  dur:595, nos:['NH 7001'], prices:{e:98000, pe:195000, bc:520000, fc:1280000} },
+  'IAH-EZE': { carrier:'ANA', via:'IAH', dest:'EZE', chainAc:12, chainPos:1, ac:[12], outDeps:[m(12,50)], inArrs:[m(12,30)], dur:635, nos:['NH 7003'], prices:{e:108000, pe:215000, bc:565000, fc:1380000} },
+  'IAH-BSB': { carrier:'ANA', via:'IAH', dest:'BSB', chainAc:3,  chainPos:0, ac:[3],  outDeps:[m(2,5)], inArrs:[m(9,40)], dur:540, nos:['NH 7005'], prices:{e:92000, pe:185000, bc:495000, fc:null} },
+  'IAH-SCL': { carrier:'ANA', via:'IAH', dest:'SCL', chainAc:3,  chainPos:1, ac:[3],  outDeps:[m(12,10)], inArrs:[m(12,55)],dur:580, nos:['NH 7007'], prices:{e:102000, pe:205000, bc:545000, fc:null} },
+  'DFW-GIG': { carrier:'JAL', via:'DFW', dest:'GIG', chainAc:2,  chainPos:0, ac:[2],  outDeps:[m(1,5)], inArrs:[m(4,35)], dur:605, nos:['JL 7001'], prices:{e:105000, pe:210000, bc:560000, fc:1350000} },
+};
+function freedomOps(carrier) { return Object.values(FREEDOM_OPS).filter(o => !carrier || o.carrier === carrier); }
 
 // ── Terminal / Gate helpers ──────────────────────────────────────────────────
 const NA_CODES = new Set([
@@ -855,8 +868,97 @@ function buildFlightsANA(fromCode, toCode) {
 // has JAL service — including routes ANA only reaches via a connection (e.g.
 // HEL, where JAL flies direct and ANA doesn't), since this runs after, not
 // instead of, the full ANA branch logic above.
+// ── Fifth-freedom search ─────────────────────────────────────────────────────
+// via ↔ dest nonstop, and NRT ↔ dest through the via airport on the same carrier.
+function buildFreedom(fromCode, toCode) {
+  const out = [];
+  const MCT = 90, MAX_TRANSIT = 18 * 60;
+  const city = c => AIRPORTS[c]?.city || c;
+  const term = c => `${city(c)} (${c}) — ${worldTerm(c)}`;
+  for (const op of freedomOps()) {
+    const tzV = TZ[op.via] ?? 0, tzD = TZ[op.dest] ?? 0;
+    const acName = ACFT[op.ac[0]].name, cabin = cabinStr(op.ac[0]);
+    const prices = { ...op.prices };
+    if (!ACFT[op.ac[0]].hasPe) prices.pe = null;
+    if (!ACFT[op.ac[0]].hasFc) prices.fc = null;
+    const fwd = fromCode === op.via && toCode === op.dest, rev = fromCode === op.dest && toCode === op.via;
+    if (fwd || rev) {
+      op.outDeps.forEach((d, i) => {
+        // JST clock → local clocks
+        const depJ = fwd ? d : op.inArrs[i] - op.dur, arrJ = depJ + op.dur;
+        const depL = depJ + ((fwd ? tzV : tzD) - 9) * 60, arrL = arrJ + ((fwd ? tzD : tzV) - 9) * 60;
+        const plus = Math.floor(arrL / 1440) - Math.floor(depL / 1440);
+        const no = fwd ? op.nos[i] : inboundNo(op.nos[i]);
+        out.push({
+          tag: 'freedom', _partner: null, direct: true, operator: op.carrier, flightOut: no, flightIn: '—',
+          depLocal: toHHMM(depL), arrHub: '—', hubDep: '—', arrDest: toHHMM(arrL),
+          seg1Time: durStr(op.dur), seg2Time: '—', transitTime: '—', totalTime: durStr(op.dur),
+          aircraft1: acName, aircraft2: acName, cabinOut: cabin, cabinIn: cabin,
+          termOut: term(fromCode), termHub1: '—', termHub2: '—', termDest: term(toCode),
+          transfer: `Fifth-freedom service — ${op.carrier} aircraft continuing from / to Tokyo`, mct: 'Direct flight',
+          note: plus > 0 ? `+${plus} day${plus > 1 ? 's' : ''}` : null, prices,
+          segments: [mkLeg(fromCode, toCode, no, op.carrier, acName, cabin, toHHMM(depL), term(fromCode), toHHMM(arrL), term(toCode), durStr(op.dur))],
+          layovers: [],
+        });
+      });
+      continue;
+    }
+    const hubLeg = (op.carrier === 'JAL' ? JAL_SCHEDULE : SCHEDULE)[op.via];
+    if (!hubLeg) continue;
+    const outbound = fromCode === 'NRT' && toCode === op.dest, inbound = fromCode === op.dest && toCode === 'NRT';
+    if (!outbound && !inbound) continue;
+    const pairs = [];
+    hubLeg.outDeps.forEach((hd, k) => op.outDeps.forEach((fd, j) => {
+      const t = outbound ? ((fd - (hd + hubLeg.dur)) % 1440 + 1440) % 1440        // land at via → freedom dep
+                         : (((hubLeg.inArrs[k] - hubLeg.dur) - op.inArrs[j]) % 1440 + 1440) % 1440; // freedom arr → dep to NRT
+      if (t >= MCT && t <= MAX_TRANSIT) pairs.push({ k, j, t });
+    }));
+    pairs.sort((a, b) => a.t - b.t);
+    const used = new Set();
+    for (const { k, j, t } of pairs) {
+      if (used.has(j) || out.length >= 6) continue; used.add(j);
+      const hubAc = hubLeg.ac[k] ?? hubLeg.ac[0];
+      const no1 = outbound ? hubLeg.nos[k] : inboundNo(op.nos[j]);
+      const no2 = outbound ? op.nos[j] : inboundNo(hubLeg.nos[k]);
+      let legs;
+      if (outbound) {
+        const d1 = hubLeg.outDeps[k], a1 = d1 + hubLeg.dur, d2 = a1 + t, a2 = d2 + op.dur;
+        legs = [['NRT', op.via, no1, ACFT[hubAc].name, cabinStr(hubAc), d1, 9, a1, tzV, hubLeg.dur], [op.via, op.dest, no2, acName, cabin, d2, tzV, a2, tzD, op.dur]];
+      } else {
+        const a1 = op.inArrs[j], d1 = a1 - op.dur, d2 = a1 + t, a2 = d2 + hubLeg.dur;
+        legs = [[op.dest, op.via, no1, acName, cabin, d1, tzD, a1, tzV, op.dur], [op.via, 'NRT', no2, ACFT[hubAc].name, cabinStr(hubAc), d2, tzV, a2, 9, hubLeg.dur]];
+      }
+      const L = x => x[5] + (x[6] - 9) * 60, A = x => x[7] + (x[8] - 9) * 60;
+      const depL = L(legs[0]), arrL = A(legs[1]);
+      const plus = Math.floor((arrL - legs[1][8] * 60) / 1440 + 0) - Math.floor((depL - legs[0][6] * 60) / 1440);
+      const p = connectPrices(hubLeg.prices, op.prices);
+      if (!ACFT[hubAc].hasPe || !ACFT[op.ac[0]].hasPe) p.pe = null;
+      if (!ACFT[hubAc].hasFc || !ACFT[op.ac[0]].hasFc) p.fc = null;
+      out.push({
+        tag: null, _transit: t, direct: false, operator: op.carrier, flightOut: no1, flightIn: no2,
+        depLocal: toHHMM(depL), arrHub: toHHMM(A(legs[0])), hubDep: toHHMM(L(legs[1])), arrDest: toHHMM(arrL),
+        seg1Time: durStr(legs[0][9]), seg2Time: durStr(legs[1][9]), transitTime: durStr(t), totalTime: durStr(legs[0][9] + t + legs[1][9]),
+        aircraft1: legs[0][3], aircraft2: legs[1][3], cabinOut: legs[0][4], cabinIn: legs[1][4],
+        termOut: legs[0][0] === 'NRT' ? 'Tokyo Mega Hub (NRT) — ' + nrtGateOut(op.via) : term(legs[0][0]),
+        termHub1: term(op.via), termHub2: term(op.via),
+        termDest: legs[1][1] === 'NRT' ? 'Tokyo Mega Hub (NRT)' : term(legs[1][1]),
+        transfer: `Same-carrier connection in ${city(op.via)} (${op.via})`, mct: 'Minimum connection time: 90 min',
+        note: t > 8 * 60 ? `Long connection in ${city(op.via)}` : (plus > 0 ? `+${plus} day${plus > 1 ? 's' : ''}` : null),
+        prices: p,
+        segments: legs.map(x => mkLeg(x[0], x[1], x[2], op.carrier, x[3], x[4], toHHMM(L(x)), x[0] === 'NRT' ? 'Tokyo Mega Hub (NRT)' : term(x[0]), toHHMM(A(x)), x[1] === 'NRT' ? 'Tokyo Mega Hub (NRT)' : term(x[1]), durStr(x[9]))),
+        layovers: [mkStop(op.via, durStr(t), `${city(op.via).toUpperCase()} (${op.via})`, `Connect in ${city(op.via)} — same ${op.carrier} aircraft family, fifth-freedom onward leg`, 'Minimum connection time: 90 min', t > 8 * 60)],
+      });
+    }
+  }
+  out.forEach((c, i) => { if (c.tag !== 'freedom') c.tag = i === 0 ? 'recommended' : null; });
+  return out.length ? out : null;
+}
+
 function buildFlights(fromCode, toCode) {
-  const anaCards = buildFlightsANA(fromCode, toCode);
+  const freedom = buildFreedom(fromCode, toCode);
+  if (freedom && freedom.some(c => c.direct)) return freedom;
+  const anaCards0 = buildFlightsANA(fromCode, toCode);
+  const anaCards = freedom ? [...freedom, ...(anaCards0 || [])] : anaCards0;
   const isFromNRT = fromCode === 'NRT', isToNRT = toCode === 'NRT';
   if (!isFromNRT && !isToNRT) return anaCards;
   const code = isFromNRT ? toCode : fromCode;

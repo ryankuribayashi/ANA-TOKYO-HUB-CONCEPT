@@ -17,6 +17,7 @@ const NETWORK = (function () {
     Australia: 'oc', 'New Zealand': 'oc', Fiji: 'oc', Guam: 'oc',
     'South Korea': 'asia', China: 'asia', 'Hong Kong': 'asia', Macau: 'asia', Taiwan: 'asia',
     Singapore: 'asia', Thailand: 'asia', Vietnam: 'asia', Indonesia: 'asia', Malaysia: 'asia',
+    Brazil: 'latam', Argentina: 'latam', Chile: 'latam', Peru: 'latam', Colombia: 'latam',
     Philippines: 'asia', Cambodia: 'asia', Myanmar: 'asia', Laos: 'asia', Mongolia: 'asia',
   };
   // Anything not listed (all of Europe + Turkey) falls through to 'eu'.
@@ -27,6 +28,7 @@ const NETWORK = (function () {
     { key: 'asia', label: 'East & Southeast Asia',  css: 'asia' },
     { key: 'sa',   label: 'South Asia',             css: 'asia' },
     { key: 'oc',   label: 'Oceania & Pacific',      css: 'oc'   },
+    { key: 'latam', label: 'South America (fifth freedom)', css: 'na' },
     { key: 'dom',  label: 'Japan Domestic',         css: 'na'   },
   ];
 
@@ -68,6 +70,17 @@ const NETWORK = (function () {
         });
       });
     });
+    // fifth-freedom legs (via ↔ dest), flown by NRT-based aircraft
+    if (typeof FREEDOM_OPS !== 'undefined') {
+      freedomOps(carrier).forEach(op => {
+        const slots = op.outDeps.length;
+        rows.push({
+          carrier, hub: op.via, base: 'NRT', dest: op.dest, city: cityOf(op.dest), region: regionOf(op.dest),
+          domestic: false, freedom: true, ac: op.ac.slice(0, slots), perDay: slots, days: op.days || null,
+          perWeek: op.days ? op.days.length : 7, weeklyDeps: slots * (op.days ? op.days.length : 7), dur: op.dur,
+        });
+      });
+    }
     return rows;
   }
 
@@ -128,7 +141,7 @@ const NETWORK = (function () {
       REGIONS.forEach(reg => {
         const list = routes.filter(r => r.hub === hub && r.region === reg.key);
         if (!list.length) return;
-        const hubTag = hubs.length > 1 ? ` · from ${hub === 'NRT' ? 'Tokyo (NRT)' : 'Osaka (KIX)'}` : '';
+        const hubTag = hubs.length > 1 ? ` · from ${hub === 'NRT' ? 'Tokyo (NRT)' : hub === 'KIX' ? 'Osaka (KIX)' : cityOf(hub) + ' (' + hub + ')'}` : '';
         html += `<div><div class="${p.block}-region-head ${p.head}-${reg.css}"><span class="rh-line"></span>${reg.label}${hubTag}</div>`;
         html += `<div class="${p.block}-dest-list${list.length > 4 ? ' cols-3' : ''}">`;
         list.forEach(r => {

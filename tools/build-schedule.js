@@ -37,6 +37,8 @@ const SCHEDS = [
   { name: 'JAL_SCHEDULE', carrier: 'JAL', hub: 'NRT', s: G('JAL_SCHEDULE') },
 ];
 const KIX_PARTNER_OPS = G('KIX_PARTNER_OPS');
+const FREEDOM_OPS = G('typeof FREEDOM_OPS !== "undefined" ? FREEDOM_OPS : {}');
+const SIZE_FLEET = process.argv.includes('--size-fleet');
 
 // ── Rules ───────────────────────────────────────────────────────────────────
 const STEP = 5;                       // timetable grid (minutes)
@@ -95,7 +97,23 @@ for (const sc of SCHEDS) {
   }
 }
 const mod = (x, m) => ((x % m) + m) % m;
-const arrOf = sl => sl.dep * STEP + 2 * sl.r.e.dur + sl.minTurn + sl.extra * STEP;     // absolute minutes from dep day 00:00
+// fifth-freedom legs ride on the NRT↔via rotation of the same carrier & aircraft
+for (const [key, op] of Object.entries(FREEDOM_OPS).sort((a, b) => a[1].chainPos - b[1].chainPos)) {
+  const sl = slots.find(x => x.r.sc.carrier === op.carrier && x.r.sc.hub === 'NRT' && x.r.dest === op.via && x.code === op.chainAc);
+  if (!sl) throw new Error(`no ${op.carrier} NRT-${op.via} slot on aircraft ${op.chainAc} to carry ${key}`);
+  const turn = destTurn(op.chainAc, op.dur, false);
+  (sl.chain = sl.chain || []).push({ key, op, tz: TZ[op.dest] ?? 0, turnV: turn, turnD: turn, w: Math.ceil(turn / STEP), e: 0 });
+  sl.extra = 0;
+}
+const chainTime = sl => (sl.chain || []).reduce((t, c) => t + c.w * STEP + 2 * c.op.dur + c.turnD + c.e * STEP, 0);
+const arrOf = sl => sl.dep * STEP + 2 * sl.r.e.dur + sl.minTurn + sl.extra * STEP + chainTime(sl);     // absolute minutes from dep day 00:00
+// leg k of a chain: departure from via (abs JST min) and return arrival at via
+function chainLeg(sl, k) {
+  let t = sl.dep * STEP + sl.r.e.dur;
+  for (let j = 0; j < k; j++) { const c = sl.chain[j]; t += c.w * STEP + 2 * c.op.dur + c.turnD + c.e * STEP; }
+  const c = sl.chain[k], dep = t + c.w * STEP;
+  return { dep, arr: dep + 2 * c.op.dur + c.turnD + c.e * STEP };
+}
 const local = (jst, tz) => mod(jst + (tz - 9) * 60, 1440);
 
 // ── Fleet (aircraft busy, weekly, 15-min resolution) ────────────────────────
@@ -127,6 +145,7 @@ function busyApply(sl, sign) {
 }
 function fleetMax(fl) { let m = 0; for (let i = 0; i < FN; i++) if (fl.busy[i] > m) m = fl.busy[i]; return m; }
 function fleetCost(fl) {
+  if (SIZE_FLEET) return fl.max * Number(process.env.AC_COST || 600);
   if (!fl.f) return 0;
   return Math.max(0, fl.max - fl.f.op) * 4000 + Math.max(0, fl.max - fl.f.rec) * 60000;
 }
@@ -218,11 +237,39 @@ function slotCost(sl) {
   c += Math.min(bankDist(dep, B.dep), 240) * bw + Math.min(bankDist(hubArr, B.arr), 240) * bw;
   // idle time at the outstation
   c += sl.extra * STEP * 0.06;
+  // fifth-freedom legs: passenger-friendly times at the via airport and the far end
+  if (sl.chain) {
+    const tzV = r.tz;
+    sl.chain.forEach((cl, k) => {
+      const { dep: fd, arr: fa } = chainLeg(sl, k);
+      c += (nightPen(local(fd, tzV), 0, 390) + nightPen(local(fd + cl.op.dur, cl.tz), 0, 360)) * 10;
+      c += (nightPen(local(fa - cl.op.dur, cl.tz), 0, 390) + nightPen(local(fa, tzV), 0, 360)) * 10;
+      c += (cl.w * STEP - cl.turnV + cl.e * STEP) * 0.06;
+      // hard: far end 06:00–24:00, via airport 05:00–24:00 (local)
+      const hv = outside(local(fd, tzV), [300, 1439]) + outside(local(fa, tzV), [300, 1439]) +
+                 outside(local(fd + cl.op.dur, cl.tz), [360, 1439]) + outside(local(fa - cl.op.dur, cl.tz), [360, 1439]);
+      if (hv) c += 1e5 + hv * 400;
+    });
+  }
+  return c;
+}
+function throughCost(r) { // NRT ↔ South America passengers connecting at the via airport
+  let c = 0;
+  for (const sl of r.slots) (sl.chain || []).forEach((cl, k) => {
+    const { dep: fd, arr: fa } = chainLeg(sl, k);
+    let bo = 1e9, bi = 1e9;
+    for (const s2 of r.slots) {
+      const t1 = mod(fd - (s2.dep * STEP + r.e.dur), 1440); if (t1 >= 90) bo = Math.min(bo, t1);
+      const t2 = mod((arrOf(s2) - r.e.dur) - fa, 1440); if (t2 >= 90) bi = Math.min(bi, t2);
+    }
+    c += (Math.max(0, bo - 180) + Math.max(0, bi - 180)) * 4;
+  });
   return c;
 }
 function routeCost(r) {
   const n = r.slots.length;
-  if (n < 2) return 0;
+  const tc = r.slots.some(x => x.chain) ? throughCost(r) : 0;
+  if (n < 2) return tc;
   const deps = r.slots.map(s => s.dep * STEP).sort((a, b) => a - b);
   const arrs = r.slots.map(s => mod(arrOf(s), 1440)).sort((a, b) => a - b);
   const ideal = (HUB_CLOSE - HUB_OPEN) / n;
@@ -236,7 +283,7 @@ function routeCost(r) {
       else if (gap < 0.65 * ideal) c += (0.65 * ideal - gap) * 3;
     }
   }
-  return c;
+  return c + tc;
 }
 
 // ── Optimise (simulated annealing) ──────────────────────────────────────────
@@ -261,9 +308,25 @@ const T_END = 0.5, decay = Math.pow(T_END / T, 1 / ITER);
 for (let it = 0; it < ITER; it++, T *= decay) {
   const sl = slots[Math.floor(rnd() * slots.length)];
   const fl = fleets[sl.fleetKey];
-  const old = { dep: sl.dep, extra: sl.extra };
+  const old = { dep: sl.dep, extra: sl.extra, ch: sl.chain ? sl.chain.map(c => [c.w, c.e]) : null };
   const mv = rnd();
-  if (mv < 0.4) sl.dep = mod(sl.dep + (rnd() < 0.5 ? -1 : 1) * ri(1, 24), N);
+  if (sl.chain && rnd() < 0.45) {
+    const k = Math.floor(rnd() * sl.chain.length), cl = sl.chain[k], minW = Math.ceil(cl.turnV / STEP);
+    const dlt = (rnd() < 0.5 ? -1 : 1) * ri(1, 24), field = rnd() < 0.5 ? 'w' : 'e';
+    const lo = field === "w" ? minW : 0, hi = field === "w" ? minW + 432 : 144;
+    const nv = Math.max(lo, Math.min(hi, cl[field] + dlt)), real = nv - cl[field];
+    const how = rnd();
+    if (how < 0.35) cl[field] = nv;                                   // shift everything after
+    else if (how < 0.7) {                                             // keep the return to NRT fixed
+      if (sl.extra - real < 0 || sl.extra - real > 192) continue;
+      cl[field] = nv; sl.extra -= real;
+    } else {                                                          // keep the next leg fixed
+      const nx = sl.chain[k + 1];
+      if (nx) { const nw = nx.w - real; if (nw < Math.ceil(nx.turnV / STEP) || nw > Math.ceil(nx.turnV / STEP) + 432) continue; cl[field] = nv; nx.w = nw; }
+      else { if (sl.extra - real < 0 || sl.extra - real > 192) continue; cl[field] = nv; sl.extra -= real; }
+    }
+  }
+  else if (mv < 0.4) sl.dep = mod(sl.dep + (rnd() < 0.5 ? -1 : 1) * ri(1, 24), N);
   else if (mv < 0.5) sl.dep = ri(0, N - 1);
   else if (mv < 0.75) sl.extra = Math.max(0, Math.min(192, sl.extra + (rnd() < 0.5 ? -1 : 1) * ri(1, 24)));
   else if (mv < 0.8) sl.extra = 0;
@@ -274,14 +337,15 @@ for (let it = 0; it < ITER; it++, T *= decay) {
     sl.dep = mod(sl.dep + s, N); sl.extra = ne;
     if (old.dep + s < 0 || old.dep + s >= N) { sl.dep = old.dep; sl.extra = old.extra; continue; }
   }
-  if (sl.dep === old.dep && sl.extra === old.extra) continue;
-  // delta
-  const nsl = { dep: sl.dep, extra: sl.extra };
-  Object.assign(sl, old);
+  const snap = () => ({ dep: sl.dep, extra: sl.extra, ch: sl.chain ? sl.chain.map(c => [c.w, c.e]) : null });
+  const restore = st => { sl.dep = st.dep; sl.extra = st.extra; if (st.ch) st.ch.forEach(([w, e], k) => { sl.chain[k].w = w; sl.chain[k].e = e; }); };
+  const nsl = snap();
+  if (JSON.stringify(nsl) === JSON.stringify(old)) continue;
+  restore(old);
   const fBefore = fleetCost(fl), rBefore = sl.r._c, sBefore = sl._c;
   const c0 = connOf(sl); connApply(sl, -1);
   busyApply(sl, -1); let d = rwDelta(sl, -1);
-  Object.assign(sl, nsl);
+  restore(nsl);
   busyApply(sl, 1); d += rwDelta(sl, 1);
   connApply(sl, 1); const c1 = connOf(sl);
   d -= CONN_W * (c1 - c0);
@@ -289,7 +353,44 @@ for (let it = 0; it < ITER; it++, T *= decay) {
   const sNew = slotCost(sl), rNew = routeCost(sl.r);
   d += (sNew - sBefore) + (rNew - rBefore) + (fleetCost(fl) - fBefore);
   if (d <= 0 || rnd() < Math.exp(-d / T)) { sl._c = sNew; sl.r._c = rNew; cur += d; }
-  else { busyApply(sl, -1); rwDelta(sl, -1); connApply(sl, -1); Object.assign(sl, old); busyApply(sl, 1); rwDelta(sl, 1); connApply(sl, 1); fl.max = oldMax; }
+  else { busyApply(sl, -1); rwDelta(sl, -1); connApply(sl, -1); restore(old); busyApply(sl, 1); rwDelta(sl, 1); connApply(sl, 1); fl.max = oldMax; }
+}
+
+// ── Polish chained (fifth-freedom) rotations: random restarts + coordinate search ──
+function stateOf(sl) { return { dep: sl.dep, extra: sl.extra, ch: sl.chain ? sl.chain.map(c => [c.w, c.e]) : null }; }
+function setState(sl, st) { sl.dep = st.dep; sl.extra = st.extra; if (st.ch) st.ch.forEach(([w, e], k) => { sl.chain[k].w = w; sl.chain[k].e = e; }); }
+function tryState(sl, st) { // move sl to st if it lowers the total cost; returns delta (≤0 if kept)
+  const fl = fleets[sl.fleetKey], old = stateOf(sl);
+  const fBefore = fleetCost(fl), rBefore = sl.r._c, sBefore = sl._c, c0 = connOf(sl);
+  connApply(sl, -1); busyApply(sl, -1); let d = rwDelta(sl, -1);
+  setState(sl, st);
+  busyApply(sl, 1); d += rwDelta(sl, 1); connApply(sl, 1);
+  d -= CONN_W * (connOf(sl) - c0);
+  const oldMax = fl.max; fl.max = fleetMax(fl);
+  const sNew = slotCost(sl), rNew = routeCost(sl.r);
+  d += (sNew - sBefore) + (rNew - rBefore) + (fleetCost(fl) - fBefore);
+  if (d < 0) { sl._c = sNew; sl.r._c = rNew; return d; }
+  busyApply(sl, -1); rwDelta(sl, -1); connApply(sl, -1); setState(sl, old); busyApply(sl, 1); rwDelta(sl, 1); connApply(sl, 1); fl.max = oldMax;
+  return 0;
+}
+for (const sl of slots.filter(x => x.chain)) {
+  const minW = sl.chain.map(c => Math.ceil(c.turnV / STEP));
+  for (let i = 0; i < 30000; i++) {
+    const st = stateOf(sl);
+    if (rnd() < 0.5) st.dep = ri(0, N - 1);
+    st.extra = ri(0, 192);
+    st.ch = st.ch.map(([w, e], k) => [rnd() < 0.7 ? minW[k] + ri(0, 432) : w, rnd() < 0.7 ? ri(0, 144) : e]);
+    tryState(sl, st);
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    const vars = [['dep', 0, N - 1], ['extra', 0, 192], ...sl.chain.flatMap((c, k) => [[`w${k}`, minW[k], minW[k] + 432], [`e${k}`, 0, 144]])];
+    for (const [v, lo, hi] of vars) for (let x = lo; x <= hi; x++) {
+      const st = stateOf(sl);
+      if (v === 'dep') st.dep = x; else if (v === 'extra') st.extra = x;
+      else { const k = Number(v.slice(1)); st.ch[k][v[0] === 'w' ? 0 : 1] = x; }
+      tryState(sl, st);
+    }
+  }
 }
 
 // ── Report ──────────────────────────────────────────────────────────────────
@@ -308,10 +409,12 @@ console.log(`cost ${Math.round(start)} → ${Math.round(total())} · weighted go
 console.log('\n── Fleet: aircraft needed by the timetable (peak, incl. outstation time) vs Studio fleet ──');
 const fleetReport = [];
 for (const fl of Object.values(fleets).sort((a, b) => a.carrier.localeCompare(b.carrier) || a.group.localeCompare(b.group) || a.code - b.code)) {
-  const ok = !fl.f ? '?' : fl.max <= fl.f.op ? '✓' : fl.max <= fl.f.rec ? '⚠ uses spares' : '✗ short';
+  const lb = slots.filter(x => x.fleetKey === Object.keys(fleets).find(k => fleets[k] === fl))
+    .reduce((t, x) => t + x.r.perWeek / 7 * (2 * x.r.e.dur + x.minTurn + x.hubTurn + (x.chain || []).reduce((a, c) => a + c.turnV + 2 * c.op.dur + c.turnD, 0)), 0) / 1440;
+  const ok = SIZE_FLEET ? `(sized; theoretical min ${lb.toFixed(1)})` : !fl.f ? '?' : fl.max <= fl.f.op ? '✓' : fl.max <= fl.f.rec ? '⚠ uses spares' : '✗ short';
   const line = `  ${fl.carrier} ${(fl.group + (fl.group === 'ANA_DOM' ? ' ' + fl.hub : '')).padEnd(12)} ${ACFT[fl.code].name.padEnd(17)} need ${String(fl.max).padStart(3)}  / ${fl.f ? `${fl.f.op} in service + ${fl.f.rec - fl.f.op} spare` : 'no Studio figure'}  ${ok}`;
   console.log(line); fleetReport.push(line);
-  if (fl.f && fl.max > fl.f.rec) issues.push(`${fl.carrier} ${fl.group} ${ACFT[fl.code].name}: timetable needs ${fl.max} aircraft, Studio fleet is ${fl.f.rec}`);
+  if (!SIZE_FLEET && fl.f && fl.max > fl.f.rec) issues.push(`${fl.carrier} ${fl.group} ${ACFT[fl.code].name}: timetable needs ${fl.max} aircraft, Studio fleet is ${fl.f.rec}`);
 }
 console.log('\n── Departures per hour (peak) ──');
 for (const h of ['NRT', 'KIX']) {
@@ -340,7 +443,33 @@ if (!process.argv.includes('--dry')) {
     const rep = `${m[1]}ac:[${ac.join(',')}], outDeps:[${deps.map(fm).join(',')}], inArrs:[${arrs.map(fm).join(',')}],${m[2]}nos:[${nos.map(n => `'${n}'`).join(',')}]`;
     src = src.slice(0, blockStart) + block.replace(re, rep) + src.slice(blockEnd);
   }
+  for (const sl of slots) (sl.chain || []).forEach((cl, k) => {
+    const { dep: fd, arr: fa } = chainLeg(sl, k);
+    const re = new RegExp(`('${cl.key}': \\{[^\\n]*?)outDeps:\\[[^\\]]*\\],\\s*inArrs:\\[[^\\]]*\\]`);
+    if (!re.test(src)) throw new Error('freedom entry ' + cl.key);
+    src = src.replace(re, `$1outDeps:[${fm(mod(fd, 1440))}], inArrs:[${fm(mod(fa, 1440))}]`);
+  });
   fs.writeFileSync(path.join(root, 'js/flights.js'), src);
+  if (SIZE_FLEET) {
+    // right-size js/fleet-config.js: aircraft the timetable needs + the Studio spare ratio
+    const cfgSrc = read('js/fleet-config.js');
+    const cfg = JSON.parse(cfgSrc.slice(cfgSrc.indexOf('{'), cfgSrc.lastIndexOf('};') + 1));
+    const spare = cfg.spareRatio || 0, need = {};
+    for (const fl of Object.values(fleets)) { const k = `${fl.carrier}|${fl.group}|${fl.code}`; need[k] = (need[k] || 0) + fl.max; }
+    cfg.types = cfg.types.filter(t => need[`${t.carrier}|${t.group}|${t.code}`]);
+    for (const [k, n] of Object.entries(need)) {
+      const [carrier, group, code] = k.split('|');
+      let t = cfg.types.find(x => x.carrier === carrier && x.group === group && x.code === Number(code));
+      if (!t) { t = { group, carrier, code: Number(code), seats: null, design: null, classes: null }; cfg.types.push(t); }
+      t.minFleet = n; t.recFleet = Math.ceil(n * (1 + spare / 100) - 1e-9); t.timetableNeed = n;
+      t.weeklyDeps = slots.filter(s => `${s.r.sc.carrier}|${s.group}|${s.code}` === k).reduce((a, s) => a + s.r.perWeek * (1 + (s.chain ? s.chain.length : 0)), 0);
+    }
+    cfg.sizedFromTimetable = new Date().toISOString();
+    fs.writeFileSync(path.join(root, 'js/fleet-config.js'), cfgSrc.slice(0, cfgSrc.indexOf('const FLEET_CONFIG')) +
+      `const FLEET_CONFIG = ${JSON.stringify(cfg, null, 1)};\nif (typeof module !== 'undefined') module.exports = FLEET_CONFIG;\n`);
+    fs.writeFileSync(path.join(__dirname, 'studio-sync', 'fleet-need.json'), JSON.stringify(need, null, 1));
+    console.log('js/fleet-config.js right-sized to the timetable.');
+  }
   fs.writeFileSync(path.join(__dirname, 'studio-sync', 'schedule-report.txt'), fleetReport.join('\n') + '\n' + (issues.length ? issues.join('\n') : 'no issues') + '\n');
   console.log('\njs/flights.js rewritten.');
 }
