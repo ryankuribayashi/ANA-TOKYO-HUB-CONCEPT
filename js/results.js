@@ -149,9 +149,17 @@ if (routeHeader) {
 // ── Day-of-week operating check ───────────────────────────────────────────────
 const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
+// Days a city is served (0 = Sun), across every carrier/hub that flies it —
+// or only the carrier being searched. null = at least one of them is daily.
 function getRouteDays(code) {
-  const kxDays = typeof KIX_SCHEDULE !== 'undefined' ? KIX_SCHEDULE[code]?.days : null;
-  return SCHEDULE[code]?.days || kxDays || null;
+  const ents = [];
+  if (carrierFilter !== 'JAL') {
+    if (SCHEDULE[code]) ents.push(SCHEDULE[code]);
+    if (typeof KIX_SCHEDULE !== 'undefined' && KIX_SCHEDULE[code]) ents.push(KIX_SCHEDULE[code]);
+  }
+  if (carrierFilter !== 'ANA' && typeof JAL_SCHEDULE !== 'undefined' && JAL_SCHEDULE[code]) ents.push(JAL_SCHEDULE[code]);
+  if (!ents.length || ents.some(e => !e.days)) return null;
+  return [...new Set(ents.flatMap(e => e.days))].sort((a, b) => a - b);
 }
 
 function routeOperatesOn(dateStr, fromC, toC) {

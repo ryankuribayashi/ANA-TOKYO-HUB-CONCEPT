@@ -294,6 +294,7 @@
     <button class="df-btn" data-region="na">North America</button>
     <button class="df-btn" data-region="europe">Europe &amp; Middle East</button>
     <button class="df-btn" data-region="oceania">Oceania</button>
+    <button class="df-btn" data-region="latam">South America (via IAH)</button>
   </div>
 
   <!-- ── Map section ── -->
@@ -382,7 +383,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/airports.js?v=11"></script>
-<script src="js/flights.js?v=15"></script>
+<script src="js/flights.js?v=16"></script>
 <script>
 /* ─── Shared data ─────────────────────────────────────────── */
 // Rebuilt to match the new 51-destination ANA network (Tokyo Mega Hub
@@ -398,10 +399,15 @@ const DEST_REGIONS = {
   na:      ['ORD','LAX','SFO','HNL','IAH','JFK','SEA','YVR','DEN','EWR','YYZ','IAD','MEX','YUL','ATL','DTW','MSP','SLC','BOS'],
   europe:  ['FRA','LHR','CDG','BRU','IST','MUC','GVA','MXP','FCO','WAW','ZRH','ARN','VIE'],
   oceania: ['AKL','SYD'],
+  // fifth-freedom cities flown onward from Houston by the Tokyo aircraft
+  latam:   (typeof freedomOps==='function' ? freedomOps('ANA').map(o=>o.dest) : []),
 };
 const REGION_COLORS = {
-  asia:'#F59E0B',na:'#3B82F6',europe:'#10B981',oceania:'#06B6D4',domestic:'#EC4899',
+  asia:'#F59E0B',na:'#3B82F6',europe:'#10B981',oceania:'#06B6D4',domestic:'#EC4899',latam:'#A855F7',
 };
+// fifth-freedom helpers: local clock at an airport, and an arc between two points
+function foLocal(jst, code) { return toHH(jst + (((typeof TZ!=='undefined' && TZ[code]) ?? 9) - 9) * 60); }
+function freedomFor(code) { return typeof freedomOps==='function' ? freedomOps('ANA').find(o=>o.dest===code) : null; }
 const FLAGS = {
   'Japan':'🇯🇵','USA':'🇺🇸','Canada':'🇨🇦','Mexico':'🇲🇽','Costa Rica':'🇨🇷','Panama':'🇵🇦',
   'China':'🇨🇳','Hong Kong':'🇭🇰','Macau':'🇲🇴','South Korea':'🇰🇷','Taiwan':'🇹🇼',
@@ -414,7 +420,7 @@ const FLAGS = {
   'Ireland':'🇮🇪','Denmark':'🇩🇰','Norway':'🇳🇴','Sweden':'🇸🇪','Finland':'🇫🇮',
   'Poland':'🇵🇱','Greece':'🇬🇷','Hungary':'🇭🇺','Croatia':'🇭🇷','Czech Republic':'🇨🇿','Turkey':'🇹🇷',
   'Qatar':'🇶🇦','UAE':'🇦🇪','Egypt':'🇪🇬','Ethiopia':'🇪🇹','South Africa':'🇿🇦',
-  'Australia':'🇦🇺','New Zealand':'🇳🇿',
+  'Australia':'🇦🇺','New Zealand':'🇳🇿','Brazil':'🇧🇷','Argentina':'🇦🇷','Chile':'🇨🇱',
 };
 // Covers every ACFT code reachable from this page, including the KIX main-trunk
 // variants 9 and 10 — these were missing before, which left 15 Osaka rows blank.
@@ -502,6 +508,7 @@ function showDestInfo(code, color) {
   const ap=AIRPORTS[code];
   const s=SCHEDULE?SCHEDULE[code]:null;
   const v=VIA_CONNECTIONS?VIA_CONNECTIONS[code]:null;
+  const fo=s?null:freedomFor(code);
   const flag=FLAGS[ap.country]||'🌍';
   document.getElementById('dpFlag').textContent=flag;
   document.getElementById('dpCode').textContent=code;
@@ -534,6 +541,16 @@ function showDestInfo(code, color) {
     html+=`<div class="dp-section"><div class="dp-section-label">Return Arrivals at NRT</div><div class="dp-banks">`;
     s.inArrs.forEach(arr=>{html+=`<span class="dp-bank-chip" style="background:#F9FAFB;color:#374151;border-color:#E5E7EB;">${toHH(arr)} JST</span>`;});
     html+=`</div></div>`;
+  } else if(fo){
+    const viaAp=AIRPORTS[fo.via], vs=SCHEDULE[fo.via], no=fo.nos[0], back=no.replace(/\d+$/,n=>String(+n+1));
+    html+=`<div class="dp-section"><div class="dp-section-label">Service Type</div><div class="dp-via-badge">✦ FIFTH-FREEDOM FLIGHT</div></div>`;
+    html+=`<div class="dp-section"><div class="dp-section-label">Routing</div><div class="dp-section-val">Tokyo → ${viaAp.city} (${fo.via}) → ${ap.city}</div></div>`;
+    html+=`<div class="dp-section"><div class="dp-section-label">How it works</div><div class="dp-section-val" style="font-size:12px;font-weight:400;">The same ANA ${ACFT_NAME[fo.ac[0]]} that flies in from Tokyo continues to ${ap.city}, comes back to ${fo.via}, then flies home to Tokyo.</div></div>`;
+    html+=`<div class="dp-section"><div class="dp-section-label">${no} · ${fo.via} → ${code} (daily)</div><div class="dp-banks"><span class="dp-bank-chip">dep ${foLocal(fo.outDeps[0],fo.via)}</span><span class="dp-bank-chip">arr ${foLocal(fo.outDeps[0]+fo.dur,code)}</span></div></div>`;
+    html+=`<div class="dp-section"><div class="dp-section-label">${back} · ${code} → ${fo.via}</div><div class="dp-banks"><span class="dp-bank-chip">dep ${foLocal(fo.inArrs[0]-fo.dur,code)}</span><span class="dp-bank-chip">arr ${foLocal(fo.inArrs[0],fo.via)}</span></div></div>`;
+    html+=`<div class="dp-section"><div class="dp-section-label">Aircraft</div><div class="dp-ac-chips"><span class="dp-ac-chip">${ACFT_NAME[fo.ac[0]]}</span></div></div>`;
+    if(fo.prices?.e) html+=`<div class="dp-section"><div class="dp-section-label">Economy from (Tokyo)</div><div class="dp-section-val gold">¥${fo.prices.e.toLocaleString()}</div></div>`;
+    if(fo.prices?.bc) html+=`<div class="dp-section"><div class="dp-section-label">Business from (Tokyo)</div><div class="dp-section-val gold" style="font-size:15px;">¥${fo.prices.bc.toLocaleString()}</div></div>`;
   } else if(v){
     const viaAp=AIRPORTS[v.viaCode];
     html+=`<div class="dp-section"><div class="dp-section-label">Service Type</div><div class="dp-via-badge">✦ ${v.note.toUpperCase()}</div></div>`;
@@ -580,8 +597,13 @@ function showDestInfo(code, color) {
   if(diff<-180) toLng+=360;
   const pts=[],n=80,arcH=Math.abs(toLng-HUBlng)*0.12;
   for(let i=0;i<=n;i++){const t=i/n;pts.push([HUBlat+(ap.lat-HUBlat)*t+Math.sin(Math.PI*t)*arcH,HUBlng+(toLng-HUBlng)*t]);}
-  const line=L.polyline(pts,{color,weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(dMap);
-  activeRouteLine=[line];
+  activeRouteLine=[];
+  if(fo){
+    // Tokyo → via, then via → South America
+    const va=AIRPORTS[fo.via], arc=(la1,ln1,la2,ln2)=>{const p=[],h=Math.abs(ln2-ln1)*0.12;for(let i=0;i<=n;i++){const t=i/n;p.push([la1+(la2-la1)*t+Math.sin(Math.PI*t)*h,ln1+(ln2-ln1)*t]);}return p;};
+    activeRouteLine.push(L.polyline(arc(HUBlat,HUBlng,va.lat,pacificLng(va.lng)),{color:'#3B82F6',weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(dMap));
+    activeRouteLine.push(L.polyline(arc(va.lat,pacificLng(va.lng),ap.lat,pacificLng(ap.lng)),{color,weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(dMap));
+  } else activeRouteLine.push(L.polyline(pts,{color,weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(dMap));
   if(ks||kpo){
     const KIXlat=34.4347,KIXlng=135.2440;
     let kLng=pacificLng(ap.lng);
@@ -610,7 +632,7 @@ document.querySelectorAll('.df-btn').forEach(btn=>{
       else{dMap.removeLayer(info.marker);}
     }
     document.getElementById('dsbTotal').textContent=visible;
-    const views={domestic:[[33,136],5],kix:[[30,162],2.5],asia:[[15,118],3],na:[[42,262],3],europe:[[52,15],3],me:[[24,50],4],africa:[[0,25],3],oceania:[[-25,150],3],all:[[18,152],2.5]};
+    const views={domestic:[[33,136],5],kix:[[30,162],2.5],asia:[[15,118],3],na:[[42,262],3],europe:[[52,15],3],me:[[24,50],4],africa:[[0,25],3],oceania:[[-25,150],3],latam:[[12,228],2.5],all:[[18,152],2.5]};
     const[center,zoom]=views[region]||views.all;
     dMap.flyTo(center,zoom,{duration:1.2});
     document.getElementById('destPanel').classList.remove('open');
@@ -641,6 +663,7 @@ const RT_CATEGORIES = [
   { id:'na',        label:'North America',            color:'#3B82F6', codes:['ORD','LAX','SFO','HNL','IAH','JFK','SEA','YVR','DEN','EWR','YYZ','IAD','MEX','YUL','ATL','DTW','MSP','SLC','BOS'] },
   { id:'europe',    label:'Europe & Middle East',      color:'#10B981', codes:['FRA','LHR','CDG','BRU','IST','MUC','GVA','MXP','FCO','WAW','ZRH','ARN','VIE'] },
   { id:'oceania',   label:'Oceania',                  color:'#06B6D4', codes:['AKL','SYD'] },
+  { id:'latam',     label:'South America (fifth freedom via Houston)', color:'#A855F7', codes:DEST_REGIONS.latam },
 ];
 
 function freqLabel(s, code) {
@@ -741,6 +764,22 @@ function buildRouteRow(code, catColor) {
         <td class="rt-c-partner">${kPartner}</td>
       </tr>`;
     }
+
+  } else if (freedomFor(code)) {
+    /* ── Fifth-freedom: Tokyo aircraft continues from the via airport ── */
+    const fo = freedomFor(code), viaAp = AIRPORTS[fo.via];
+    rows += `<tr class="rt-row" onclick="showDestInfo('${code}','${catColor}')">
+      <td class="rt-c-dest">${destCell('<span class="rt-via-badge">5TH</span>')}</td>
+      <td class="rt-c-hub"><span class="hub-tag hub-nrt">${fo.via}</span></td>
+      <td class="rt-c-flight">${fo.nos[0]}</td>
+      <td><span class="rt-acft-c">${ACFT_SHORT[fo.ac[0]]}</span></td>
+      <td><span class="rt-dur-c">${durStr(fo.dur)}</span><span class="rt-via-note">from ${viaAp.city}</span></td>
+      <td class="rt-c-freq"><span class="rt-freq-c">Daily</span></td>
+      <td class="rt-c-deps"><span class="rt-tc">${foLocal(fo.outDeps[0],fo.via)} local</span></td>
+      <td>${priceCell(fo.prices?.e)}<span style="font-size:9px;color:#9CA3AF;display:block;">from Tokyo</span></td>
+      <td class="rt-c-biz">${priceCell(fo.prices?.bc)}<span style="font-size:9px;color:#9CA3AF;display:block;">from Tokyo</span></td>
+      <td class="rt-c-partner"><span class="rt-freedom">Fifth Freedom</span><span class="rt-pno">Tokyo aircraft via ${viaAp.city}</span></td>
+    </tr>`;
 
   } else if (v) {
     /* ── Freedom / Via connection ── */

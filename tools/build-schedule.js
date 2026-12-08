@@ -65,6 +65,9 @@ const BANKS = {
   ANA: { arr: [[330, 450], [660, 780], [960, 1080]], dep: [[510, 630], [840, 960], [1140, 1320]] },
 };
 BANKS.JAL = { arr: BANKS.ANA.arr.map(([a, b]) => [a + 45, b + 45]), dep: BANKS.ANA.dep.map(([a, b]) => [a + 45, Math.min(b + 45, 1435)]) };
+const JAL_NA_WAVES = [[720, 810], [975, 1065]]; // arrivals: midday 12:00–13:30, main 16:15–17:45 JST
+const JAL_WAVE_W = Number(process.env.JAL_WAVE_W || 10);
+const JAL_WAVE_DEP = [[900, 960], [1155, 1275]]; // departures: midday 15:00–16:00, main 19:15–21:15 JST
 // runway slots per 5 minutes
 const CAP = { carrier: 2, NRT: 5, KIX: 3 };
 
@@ -234,6 +237,16 @@ function slotCost(sl) {
   // banks at the hub
   const bw = r.domestic ? 0.5 : 1.5;
   const B = BANKS[r.sc.carrier];
+  if (r.sc.carrier === 'JAL' && (r.region === 'na' || (r.region === 'asia' && r.slots.length <= 2)) && !r.domestic) {
+    // JAL transpacific: two waves. North America arrives 11:45–13:45 / 16:45–18:45 and Asia
+    // leaves 14:45–16:45 / 19:45–22:45 (and the reverse for Asia → North America);
+    // a 2×-daily route puts one flight in each wave
+    // single-daily cities all use the main (evening) wave so they meet each other;
+    // a 2×-daily route adds its second flight in the midday wave
+    const pick = W => r.slots.length >= 2 ? [W[sl.i % 2]] : [W[1]];
+    c += Math.min(bankDist(dep, r.region === "asia" ? pick(JAL_WAVE_DEP) : JAL_WAVE_DEP), 300) * JAL_WAVE_W +
+         Math.min(bankDist(hubArr, r.region === "na" ? pick(JAL_NA_WAVES) : JAL_NA_WAVES), 300) * JAL_WAVE_W;
+  } else
   c += Math.min(bankDist(dep, B.dep), 240) * bw + Math.min(bankDist(hubArr, B.arr), 240) * bw;
   // idle time at the outstation
   c += sl.extra * STEP * 0.06;
@@ -393,6 +406,12 @@ for (const sl of slots.filter(x => x.chain)) {
   }
 }
 
+// JAL transpacific waves: moving a day-return to an evening departure also needs a night-stop
+// at the outstation, so try departure time + ground time together
+for (let pass = 0; pass < 2; pass++)
+  for (const sl of slots.filter(x => x.r.sc.carrier === 'JAL' && !x.chain && !x.r.domestic && (x.r.region === 'na' || x.r.region === 'asia')))
+    for (let i = 0; i < 4000; i++) { const st = stateOf(sl); st.dep = ri(0, N - 1); st.extra = ri(0, 192); tryState(sl, st); }
+
 // ── Report ──────────────────────────────────────────────────────────────────
 const hhmm = t => `${String(Math.floor(mod(t, 1440) / 60)).padStart(2, '0')}:${String(mod(t, 1440) % 60).padStart(2, '0')}`;
 const issues = [];
@@ -423,6 +442,22 @@ for (const h of ['NRT', 'KIX']) {
     const hours = Array.from({ length: 24 }, (_, i) => A.slice(i * 12, i * 12 + 12).reduce((a, b) => a + b, 0));
     console.log(`  ${h} ${c} deps/h: ${hours.map((v, i) => v ? `${i}h:${v}` : '').filter(Boolean).join(' ')}`);
   }
+}
+console.log('\n── Fifth-freedom aircraft rotations (local times; +n = days after leaving Tokyo) ──');
+const tl = (abs, tz) => { const L = abs + (tz - 9) * 60; return `${String(Math.floor(mod(L, 1440) / 60)).padStart(2, '0')}:${String(mod(L, 60)).padStart(2, '0')}${Math.floor(L / 1440) ? ' +' + Math.floor(L / 1440) : ''}`; };
+for (const sl of slots.filter(x => x.chain)) {
+  const r = sl.r, d0 = sl.dep * STEP, tzV = r.tz;
+  const steps = [`NRT ${tl(d0, 9)} → ${r.dest} ${tl(d0 + r.e.dur, tzV)}`];
+  let prevArr = d0 + r.e.dur;
+  sl.chain.forEach((cl, k) => {
+    const { dep: fd, arr: fa } = chainLeg(sl, k), v = cl.op.via, ds = cl.op.dest;
+    steps.push(`[${Math.round((fd - prevArr) / 6) / 10}h ground] ${v} ${tl(fd, tzV)} → ${ds} ${tl(fd + cl.op.dur, cl.tz)}`);
+    steps.push(`[${Math.round((fa - cl.op.dur - fd - cl.op.dur) / 6) / 10}h] ${ds} ${tl(fa - cl.op.dur, cl.tz)} → ${v} ${tl(fa, tzV)}`);
+    prevArr = fa;
+  });
+  const a = arrOf(sl);
+  steps.push(`[${Math.round((a - r.e.dur - prevArr) / 6) / 10}h ground] ${r.dest} ${tl(a - r.e.dur, tzV)} → NRT ${tl(a, 9)}`);
+  console.log(`  ${r.sc.carrier} ${ACFT[sl.code].name} (${r.e.nos[sl.i] || ''}):\n    ` + steps.join('\n    '));
 }
 console.log(issues.length ? `\n── ${issues.length} issue(s) ──\n  ` + issues.slice(0, 40).join('\n  ') : '\n✓ No curfew, hub-hours, spacing, runway or fleet violations.');
 

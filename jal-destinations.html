@@ -186,6 +186,7 @@ body { background: var(--off-white, #FAF9F5); }
     <button class="jdf-btn" data-region="europe">Europe</button>
     <button class="jdf-btn" data-region="me">Middle East</button>
     <button class="jdf-btn" data-region="oceania">Oceania</button>
+    <button class="jdf-btn" data-region="latam">South America (via DFW)</button>
   </div>
 
   <section class="jd-map-section">
@@ -249,7 +250,7 @@ body { background: var(--off-white, #FAF9F5); }
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/airports.js?v=1"></script>
-<script src="js/flights.js?v=15"></script>
+<script src="js/flights.js?v=16"></script>
 <script>
 /* ─── JAL region buckets (JAL flies no domestic or KIX routes in this model) ── */
 // Rebuilt to match the new 53-destination JAL network (Tokyo Mega Hub
@@ -264,14 +265,18 @@ const JD_REGIONS = {
   europe:  ['LHR','CDG','HEL','MAD','BCN','FRA','AMS','CPH'],
   me:      ['DOH'],
   oceania: ['SYD','MEL','AKL','BNE','PER','NAN','DRW'],
+  // fifth-freedom cities flown onward from Dallas by the Tokyo aircraft
+  latam:   (typeof freedomOps==='function' ? freedomOps('JAL').map(o=>o.dest) : []),
 };
-const JD_REGION_COLORS = { asia:'#F59E0B', na:'#3B82F6', europe:'#10B981', me:'#8B5CF6', oceania:'#06B6D4' };
+const JD_REGION_COLORS = { asia:'#F59E0B', na:'#3B82F6', europe:'#10B981', me:'#8B5CF6', oceania:'#06B6D4', latam:'#A855F7' };
+function jdFreedomFor(code) { return typeof freedomOps==='function' ? freedomOps('JAL').find(o=>o.dest===code) : null; }
+function jdLocal(jst, code) { return jdToHH(jst + (((typeof TZ!=='undefined' && TZ[code]) ?? 9) - 9) * 60); }
 const JD_FLAGS = {
   'USA':'🇺🇸','Canada':'🇨🇦','Mexico':'🇲🇽','China':'🇨🇳','Hong Kong':'🇭🇰','Macau':'🇲🇴','South Korea':'🇰🇷','Taiwan':'🇹🇼',
   'Singapore':'🇸🇬','Thailand':'🇹🇭','Philippines':'🇵🇭','Indonesia':'🇮🇩','Malaysia':'🇲🇾','Vietnam':'🇻🇳','India':'🇮🇳','Sri Lanka':'🇱🇰',
   'UK':'🇬🇧','France':'🇫🇷','Germany':'🇩🇪','Finland':'🇫🇮','Spain':'🇪🇸','Qatar':'🇶🇦','Australia':'🇦🇺','New Zealand':'🇳🇿','Fiji':'🇫🇯',
   'Netherlands':'🇳🇱','Denmark':'🇩🇰',
-  'Cambodia':'🇰🇭','Myanmar':'🇲🇲','Pakistan':'🇵🇰',
+  'Cambodia':'🇰🇭','Myanmar':'🇲🇲','Pakistan':'🇵🇰','Brazil':'🇧🇷',
 };
 const JD_ACFT_NAME = {2:'Airbus A350-1000',3:'Boeing 787-9',4:'Airbus A350-900',5:'Boeing 787-8',11:'Airbus A321XLR'};
 const JD_ACFT_SHORT = {2:'A350-1000',3:'B787-9',4:'A350-900',5:'B787-8',11:'A321XLR'};
@@ -350,6 +355,15 @@ function jdShowInfo(code, color) {
     html += `<div class="jdp-section"><div class="jdp-section-label">Return Arrivals at NRT</div><div class="jdp-banks">`;
     s.inArrs.forEach(arr => { html += `<span class="jdp-bank-chip" style="background:#F9FAFB;color:#374151;border-color:#E5E7EB;">${jdToHH(arr)} JST</span>`; });
     html += `</div></div>`;
+  } else if (jdFreedomFor(code)) {
+    const fo = jdFreedomFor(code), va = AIRPORTS[fo.via], no = fo.nos[0], back = no.replace(/\d+$/, n => String(+n + 1));
+    html += `<div class="jdp-section"><div class="jdp-section-label">Service Type</div><div class="jdp-section-val">✦ Fifth-freedom flight</div></div>`;
+    html += `<div class="jdp-section"><div class="jdp-section-label">Routing</div><div class="jdp-section-val">Tokyo → ${va.city} (${fo.via}) → ${ap.city}</div></div>`;
+    html += `<div class="jdp-section"><div class="jdp-section-label">How it works</div><div class="jdp-section-val" style="font-size:12px;font-weight:400;">The same JAL ${JD_ACFT_NAME[fo.ac[0]]} that flies in from Tokyo continues to ${ap.city}, returns to ${fo.via}, then flies home.</div></div>`;
+    html += `<div class="jdp-section"><div class="jdp-section-label">${no} · ${fo.via} → ${code} (daily)</div><div class="jdp-banks"><span class="jdp-bank-chip">dep ${jdLocal(fo.outDeps[0], fo.via)}</span><span class="jdp-bank-chip">arr ${jdLocal(fo.outDeps[0] + fo.dur, code)}</span></div></div>`;
+    html += `<div class="jdp-section"><div class="jdp-section-label">${back} · ${code} → ${fo.via}</div><div class="jdp-banks"><span class="jdp-bank-chip">dep ${jdLocal(fo.inArrs[0] - fo.dur, code)}</span><span class="jdp-bank-chip">arr ${jdLocal(fo.inArrs[0], fo.via)}</span></div></div>`;
+    if (fo.prices?.e) html += `<div class="jdp-section"><div class="jdp-section-label">Economy from (Tokyo)</div><div class="jdp-section-val red">¥${fo.prices.e.toLocaleString()}</div></div>`;
+    if (fo.prices?.bc) html += `<div class="jdp-section"><div class="jdp-section-label">Business from (Tokyo)</div><div class="jdp-section-val red" style="font-size:15px;">¥${fo.prices.bc.toLocaleString()}</div></div>`;
   } else {
     html += `<div class="jdp-section"><div class="jdp-section-label">Service</div><div class="jdp-section-val">Not served by JAL — see the full ANA network for this destination</div></div>`;
   }
@@ -363,7 +377,15 @@ function jdShowInfo(code, color) {
   if (diff > 180) toLng -= 360; if (diff < -180) toLng += 360;
   const pts=[], n=80, arcH=Math.abs(toLng-HUBlng)*0.12;
   for (let i=0;i<=n;i++){ const t=i/n; pts.push([HUBlat+(ap.lat-HUBlat)*t+Math.sin(Math.PI*t)*arcH, HUBlng+(toLng-HUBlng)*t]); }
-  jdActiveLine = L.polyline(pts,{color,weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(jdMap);
+  const fo = s ? null : jdFreedomFor(code);
+  if (fo) {
+    // Tokyo → via, then via → South America
+    const va = AIRPORTS[fo.via], arc = (la1,ln1,la2,ln2) => { const p=[], h=Math.abs(ln2-ln1)*0.12; for (let i=0;i<=n;i++){ const t=i/n; p.push([la1+(la2-la1)*t+Math.sin(Math.PI*t)*h, ln1+(ln2-ln1)*t]); } return p; };
+    jdActiveLine = L.featureGroup([
+      L.polyline(arc(HUBlat,HUBlng,va.lat,jdPacificLng(va.lng)),{color:'#3B82F6',weight:2.5,opacity:0.9,dashArray:'8 5'}),
+      L.polyline(arc(va.lat,jdPacificLng(va.lng),ap.lat,jdPacificLng(ap.lng)),{color,weight:2.5,opacity:0.9,dashArray:'8 5'}),
+    ]).addTo(jdMap);
+  } else jdActiveLine = L.polyline(pts,{color,weight:2.5,opacity:0.9,dashArray:'8 5'}).addTo(jdMap);
 }
 
 document.querySelectorAll('.jdf-btn').forEach(btn=>{
@@ -377,7 +399,7 @@ document.querySelectorAll('.jdf-btn').forEach(btn=>{
       if (show) { info.marker.addTo(jdMap); visible++; } else { jdMap.removeLayer(info.marker); }
     }
     document.getElementById('jdsbTotal').textContent = visible;
-    const views = {asia:[[15,118],3], na:[[42,262],3], europe:[[52,15],3], me:[[24,50],4], oceania:[[-25,150],3], all:[[18,152],2.5]};
+    const views = {asia:[[15,118],3], na:[[42,262],3], europe:[[52,15],3], me:[[24,50],4], oceania:[[-25,150],3], latam:[[12,228],2.5], all:[[18,152],2.5]};
     const [center,zoom] = views[region] || views.all;
     jdMap.flyTo(center,zoom,{duration:1.2});
     document.getElementById('jdPanel').classList.remove('open');
@@ -400,6 +422,7 @@ const JDT_CATEGORIES = [
   { id:'na',        label:'North America',         color:'#3B82F6', codes:JD_REGIONS.na },
   { id:'europe',    label:'Europe & Middle East',  color:'#10B981', codes:[...JD_REGIONS.europe, ...JD_REGIONS.me] },
   { id:'oceania',   label:'Oceania',               color:'#06B6D4', codes:JD_REGIONS.oceania },
+  { id:'latam',     label:'South America (fifth freedom via Dallas)', color:'#A855F7', codes:JD_REGIONS.latam },
 ];
 
 function jdFreqLabel(s) {
@@ -416,8 +439,20 @@ function jdPriceCell(p) {
 }
 function jdBuildRow(code, catColor) {
   const ap = AIRPORTS[code]; if (!ap) return '';
-  const s = JAL_SCHEDULE[code]; if (!s) return '';
   const flag = JD_FLAGS[ap.country] || '🌍';
+  const fo = JAL_SCHEDULE[code] ? null : jdFreedomFor(code);
+  if (fo) return `<tr class="jd-row" onclick="jdShowInfo('${code}','${catColor}')">
+    <td class="jd-c-dest"><div class="jd-dc"><span class="jd-flag-c">${flag}</span><div class="jd-di"><span class="jd-iata">${code}</span><span class="jd-cname">${ap.city}</span></div></div></td>
+    <td class="jd-c-flight">${fo.nos[0]}</td>
+    <td><span class="jd-acft-c">${JD_ACFT_SHORT[fo.ac[0]]}</span></td>
+    <td><span class="jd-dur-c">${durStr(fo.dur)}</span></td>
+    <td><span class="jd-freq-c">Daily</span></td>
+    <td class="jd-c-deps"><span class="jd-tc">${jdLocal(fo.outDeps[0], fo.via)} ${fo.via}</span></td>
+    <td>${jdPriceCell(fo.prices?.e)}</td>
+    <td>${jdPriceCell(fo.prices?.bc)}</td>
+    <td><span class="jd-share-badge">5th freedom via ${AIRPORTS[fo.via].city}</span></td>
+  </tr>`;
+  const s = JAL_SCHEDULE[code]; if (!s) return '';
   const acUniq = [...new Set(s.ac)];
   const acHtml = acUniq.map(a => JD_ACFT_SHORT[a]).join('<br>');
   const sharesTpe = acUniq.length > 1 ? `<span class="jd-share-badge">Split: ${acUniq.map(a => JD_ACFT_SHORT[a]).join('/')}</span>` : `<span class="jd-null">—</span>`;
