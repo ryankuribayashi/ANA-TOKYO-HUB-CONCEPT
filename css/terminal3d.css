@@ -41,6 +41,7 @@
 }
 .t3d-zone-label:hover, .t3d-zone-label.active { background: var(--t3d-accent-strong); border-color: transparent; }
 .t3d-gate-label { font: 700 9px/1 Inter, sans-serif; color: #fff; background: rgba(10,22,40,0.75); padding: 2px 4px; border-radius: 3px; pointer-events: none; }
+.t3d-mover-label { font: 700 10px/1 Inter, sans-serif; color: #e0f2fe; background: rgba(3,105,161,0.82); padding: 3px 6px; border-radius: 10px; pointer-events: none; white-space: nowrap; transform: translateY(-14px); }
 .t3d-gate-label.remote { background: rgba(120,80,0,0.8); }
 
 /* overlay controls */

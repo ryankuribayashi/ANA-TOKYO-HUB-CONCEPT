@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/terminal3d.css?v=1">
+<link rel="stylesheet" href="css/terminal3d.css?v=2">
 <style>.term-page { background: var(--off-white); min-height: 100vh; }</style>
 </head>
 <body>
@@ -74,7 +74,7 @@
     <div class="t3d-hero-inner">
       <div class="t3d-hero-tag">TOKYO MEGA HUB · LIVE 3D</div>
       <h1>Terminal Map</h1>
-      <p>Long, curved glass terminals under one wave-shaped roof. A single people-mover line connects the T1 complex to T4, T5 and T6. Live aircraft from the ANA and JAL timetable sit at their gates, and the sun, sky and weather follow the real local time at Narita.</p>
+      <p>Long, curved glass terminals under one wave-shaped roof. An underground people mover links the Main Hall, the T1/T2 domestic building and the T3 satellite to T4, T5 and T6. Live aircraft from the ANA and JAL timetable sit at their gates, and the sun, sky and weather follow the real local time at Narita.</p>
     </div>
   </div>
 
@@ -84,7 +84,7 @@
       <div class="t3d-stat"><b id="statGates">—</b><span>Contact Gates</span></div>
       <div class="t3d-stat"><b id="statRemote">—</b><span>Remote Stands</span></div>
       <div class="t3d-stat"><b id="statRunways">—</b><span>Runways</span></div>
-      <div class="t3d-stat"><b id="statTerminals">—</b><span>Terminal Buildings</span></div>
+      <div class="t3d-stat"><b id="statTerminals">—</b><span>Terminals</span></div>
       <div class="t3d-stat"><b>1 min</b><span>People Mover Frequency</span></div>
       <div class="t3d-stat"><b id="statTight">—</b><span>Zones Near Capacity</span></div>
     </div>
@@ -92,7 +92,7 @@
 
   <div class="t3d-section">
     <h2 class="t3d-section-title">Interactive 3D Airport</h2>
-    <p class="t3d-section-sub">West is on the left with T6, then the T4/T5 horseshoes and the two north–south runways. The T1 complex is on the right. Choose a view or click any terminal.</p>
+    <p class="t3d-section-sub">From west to east: T6, the T4/T5 horseshoes, the north–south runway pair, the T3 satellite with its curved piers, the domestic building (T2 · ANA north, T1 · JAL south) and the Main Hall. Choose a view or click any terminal.</p>
 
     <div class="t3d-viewer" id="t3dViewer" data-theme="ana" data-zone="t4"></div>
 
@@ -107,7 +107,7 @@
     <div class="term-info-panel" id="termInfoPanel"></div>
 
     <div class="term-connect-note">
-      <strong>People mover:</strong> one line every minute. It runs T6 ↔ T4/T5 junction ↔ T1 Asia ↔ T1 Domestic ↔ T1 Main, passing in a tunnel under the two north–south runways. A short spur from the junction serves T4 (south) and T5 (north). T4 and T5 have gates only: check-in, security and customs for them are in T1 Main, while T6 has its own landside hall.
+      <strong>People mover:</strong> one underground line every minute: T6 ↔ T4/T5 ↔ T3 ↔ T1 · T2 ↔ Main Hall. A short spur from the T4/T5 station serves both horseshoes, and the line runs beneath the runways and aprons so no aircraft has to cross it. Check-in, security and customs for T1–T5 are in the Main Hall. T6 has its own landside hall.
     </div>
 
     <div class="t3d-gallery">
@@ -122,11 +122,11 @@
 window.addEventListener('scroll', function () { var nav = document.getElementById('navbar'); if (nav) nav.classList.toggle('scrolled', window.scrollY > 10); });
 </script>
 <script src="js/airports.js?v=12"></script>
-<script src="js/flights.js?v=17"></script>
+<script src="js/flights.js?v=18"></script>
 <script src="js/network.js?v=5"></script>
-<script src="js/airport-layout.js?v=1"></script>
+<script src="js/airport-layout.js?v=2"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/terminal-page.js?v=1"></script>
+<script type="module" src="js/terminal-page.js?v=2"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

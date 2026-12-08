@@ -257,9 +257,9 @@ function jalGateLabel(raw, code) {
   // JAL parks at its own oneworld gates (see js/airport-layout.js POOLS), not ANA's numbers
   if (code) {
     const r = region(code), h = hashN(code);
-    if (r === 'DOMESTIC') return `JAL Domestic, Gate ${37 + h % 37} (JAL)`;
+    if (r === 'DOMESTIC') return `T1 Domestic, Gate ${1 + h % 37} (JAL)`;
     if (r === 'NA')   return `T4, Gate ${148 + h % 10} (JAL)`;
-    if (r === 'ASIA') return `T1 Asia, Gate ${100 + h % 12} (JAL)`;
+    if (r === 'ASIA') return `T3, Gate ${100 + h % 14} (JAL)`;
     return `T5, Gate ${186 + h % 10} (JAL)`;
   }
   return raw.replace(/\(ANA\)$/, '(JAL)').replace(/\(Star Alliance\)$/, '(JAL)');
@@ -412,7 +412,7 @@ function hashN(code) {
 }
 
 const GATE_IN_TABLE = {
-  OKA:1,  FUK:5,  ITM:9,  NGO:13, CTS:17,
+  OKA:38, FUK:42, ITM:46, NGO:50, CTS:54,
   JFK:130,LAX:131,SFO:132,ORD:133,SEA:134,HNL:135,BOS:136,IAH:137,YVR:138,YYZ:139,
   IAD:130,DTW:131,MSP:132,ATL:133,DFW:134,DEN:135,SAN:136,YYC:137,YUL:138,MEX:139,
   PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
@@ -429,7 +429,7 @@ const GATE_IN_TABLE = {
 };
 
 const GATE_OUT_TABLE = {
-  OKA:1,  FUK:5,  ITM:9,  NGO:13, CTS:17,
+  OKA:38, FUK:42, ITM:46, NGO:50, CTS:54,
   JFK:130,LAX:131,SFO:132,ORD:133,SEA:134,HNL:135,BOS:136,IAH:137,YVR:138,YYZ:139,
   IAD:130,DTW:131,MSP:132,ATL:133,DFW:134,DEN:135,SAN:136,YYC:137,YUL:138,MEX:139,
   PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
@@ -456,27 +456,27 @@ function nrtGateIn(code, isPartner) {
   const r = region(code);
   if (r === 'DOMESTIC') {
     const g = GATE_IN_TABLE[code];
-    return g ? `T1 Domestic, Gate ${g} (ANA)` : `T1 Domestic, Gate ${1 + hashN(code) % 34} (ANA)`;
+    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${38 + hashN(code) % 36} (ANA)`;
   }
   if (isPartner) {
     const g = GATE_PARTNER_TABLE[code];
     if (g) {
       if (r === 'NA')   return `T4, Gate ${g} (Star Alliance Partner)`;
-      if (r === 'ASIA') return `T1 Asia, Gate ${g}`;
+      if (r === 'ASIA') return `T3, Gate ${g}`;
       return `T5, Gate ${g} (Star Alliance Partner)`;
     }
     if (r === 'NA')   return `T4, Gate ${140 + hashN(code) % 8} (Star Alliance Partner)`;
-    if (r === 'ASIA') return `T1 Asia, Gate ${88 + hashN(code) % 12}`;
+    if (r === 'ASIA') return `T3, Gate ${88 + hashN(code) % 12}`;
     return `T5, Gate ${177 + hashN(code) % 7} (Star Alliance Partner)`;
   }
   const g = GATE_IN_TABLE[code];
   if (g) {
     if (r === 'NA')   return `T4, Gate ${g} (ANA)`;
-    if (r === 'ASIA') return `T1 Asia, Gate ${g} (ANA)`;
+    if (r === 'ASIA') return `T3, Gate ${g} (ANA)`;
     return `T5, Gate ${g} (Star Alliance)`;
   }
   if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T1 Asia, Gate ${74 + hashN(code) % 22} (ANA)`;
+  if (r === 'ASIA') return `T3, Gate ${74 + hashN(code) % 22} (ANA)`;
   return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
 }
 
@@ -484,27 +484,27 @@ function nrtGateOut(code) {
   const r = region(code);
   if (r === 'DOMESTIC') {
     const g = GATE_OUT_TABLE[code];
-    return g ? `T1 Domestic, Gate ${g} (ANA)` : `T1 Domestic, Gate ${1 + hashN(code) % 34} (ANA)`;
+    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${38 + hashN(code) % 36} (ANA)`;
   }
   const g = GATE_OUT_TABLE[code];
   if (g) {
     if (r === 'NA')   return `T4, Gate ${g} (ANA)`;
-    if (r === 'ASIA') return `T1 Asia, Gate ${g} (ANA)`;
+    if (r === 'ASIA') return `T3, Gate ${g} (ANA)`;
     return `T5, Gate ${g} (Star Alliance)`;
   }
   if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T1 Asia, Gate ${74 + hashN(code) % 22} (ANA)`;
+  if (r === 'ASIA') return `T3, Gate ${74 + hashN(code) % 22} (ANA)`;
   return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
 }
 
 function transferPath(fromCode, toCode) {
   const r1 = region(fromCode), r2 = region(toCode);
   if (r1 === 'DOMESTIC' || r2 === 'DOMESTIC') {
-    if (r1 === r2) return 'T1 Domestic → same concourse (~5 min walk)';
-    return 'People Mover: T1 Domestic → other Terminal (~12 min)';
+    if (r1 === r2) return 'Same domestic terminal (~5 min walk)';
+    return 'People Mover: T1/T2 domestic → international terminal (~12 min)';
   }
   if (r1 === r2) {
-    if (r1 === 'ASIA') return 'T1 Asia → same concourse (~5 min walk)';
+    if (r1 === 'ASIA') return 'T3 → same satellite (~5 min walk)';
     if (r1 === 'NA')   return 'T4 → same terminal (~4 min walk)';
     return 'T5 → same terminal (~4 min walk)';
   }

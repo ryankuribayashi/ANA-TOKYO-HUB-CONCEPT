@@ -18,7 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const L = AIRPORT_LAYOUT;
 const G = name => { try { return (0, eval)(name); } catch (e) { return undefined; } };   // classic-script consts
 const NRT = { lat: 35.772, lon: 140.393 };
-const W = (x, y) => new THREE.Vector3(x - 640, 0, y - 380);       // plan → world
+const W = (x, y) => new THREE.Vector3(x - L.CENTER[0], 0, y - L.CENTER[1]);   // plan → world
 const DEG = Math.PI / 180;
 
 // ── Aircraft specs (units of 4 m) ───────────────────────────────────────────
@@ -100,12 +100,12 @@ export function createTerminal3D(container, opts = {}) {
   const scene = new THREE.Scene();
   window.__scene = scene;
   scene.fog = new THREE.FogExp2(0xc9d6e3, 0.00045);
-  const camera = new THREE.PerspectiveCamera(42, 1, 1, 30000);
-  camera.position.set(-180, 620, 760);
+  const camera = new THREE.PerspectiveCamera(42, 1, 4, 30000);
+  camera.position.set(-330, 980, 1180);
   const controls = new OrbitControls(camera, labelRenderer.domElement);
   controls.target.set(0, 0, 0);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
-  controls.maxPolarAngle = 86 * DEG; controls.minDistance = 25; controls.maxDistance = 2600;
+  controls.maxPolarAngle = 86 * DEG; controls.minDistance = 25; controls.maxDistance = 3800;
   controls.screenSpacePanning = false;
 
   // sky (one instance drawn, one used to light reflections)
@@ -120,7 +120,7 @@ export function createTerminal3D(container, opts = {}) {
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -720, right: 720, top: 460, bottom: -460, near: 10, far: 4000 });
+  Object.assign(sun.shadow.camera, { left: -980, right: 980, top: 760, bottom: -760, near: 10, far: 5000 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
   scene.add(sun); scene.add(sun.target);
 
@@ -201,17 +201,29 @@ export function createTerminal3D(container, opts = {}) {
     if (repeat) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeat[0], uv.getY(i) * repeat[1]); }
     const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = rotY; m.receiveShadow = true; world.add(m); return m;
   };
-  flat(9000, 9000, mats.grass, 0, 0, -0.05, 0, [180, 180]);
-  L.APRONS.forEach(a => { const c = W((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2); flat(a.x2 - a.x1, a.y2 - a.y1, mats.apron, c.x, c.z, 0.02, 0, [(a.x2 - a.x1) / 40, (a.y2 - a.y1) / 40]); });
+  flat(9000, 9000, mats.grass, 0, 0, -0.6, 0, [180, 180]);
+  L.APRONS.forEach(a => { const c = W((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2); flat(a.x2 - a.x1, a.y2 - a.y1, mats.apron, c.x, c.z, 0, 0, [(a.x2 - a.x1) / 40, (a.y2 - a.y1) / 40]); });
   const strip = (p1, p2, width, mat, y, texLen) => {
     const a = W(...p1), b = W(...p2), len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5);
     const m = flat(width, len, mat, mid.x, mid.z, y, Math.atan2(b.x - a.x, b.z - a.z), [1, len / texLen]);
     return m;
   };
-  L.TAXIWAYS.forEach(([p1, p2]) => strip(p1, p2, 6, mats.taxiway, 0.035, 24));
+  L.TAXIWAYS.forEach(([p1, p2]) => strip(p1, p2, 6, mats.taxiway, 0.08, 24));
+  // apron taxilanes: painted yellow centrelines (with faint edge lines) the aircraft follow
+  (function () {
+    const geos = [];
+    (L.TAXILANES || []).forEach(([p1, p2]) => {
+      const a = W(...p1), b = W(...p2), len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
+      [[0, 0.45], [-3.4, 0.18], [3.4, 0.18]].forEach(([off, w]) => {
+        const g = new THREE.PlaneGeometry(w, len); g.rotateX(-Math.PI / 2); g.translate(off, 0.12, 0); g.rotateY(ang);
+        g.translate((a.x + b.x) / 2, 0, (a.z + b.z) / 2); geos.push(g);
+      });
+    });
+    if (geos.length) world.add(new THREE.Mesh(mergeGeometries(geos), mats.marking));
+  })();
   const rwGroup = new THREE.Group(); world.add(rwGroup);
   L.RUNWAYS.forEach(r => {
-    const m = strip([r.x1, r.y1], [r.x2, r.y2], 15, mats.runway, 0.05, 60);
+    const m = strip([r.x1, r.y1], [r.x2, r.y2], 15, mats.runway, 0.16, 60);
     if (r.proposed) { m.material = mats.runway.clone(); m.material.transparent = true; m.material.opacity = 0.55; }
     // threshold piano keys + designators at both ends
     const [d2, d1] = r.id.split('/');
@@ -224,7 +236,7 @@ export function createTerminal3D(container, opts = {}) {
       const dir = new THREE.Vector2(ox - x, oy - y).normalize();
       const p = W(x + dir.x * 14, y + dir.y * 14);
       const mm = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: r.proposed ? 0.5 : 0.95 });
-      flat(15, 15, mm, p.x, p.z, 0.07, Math.atan2(-dir.x, -dir.y));
+      flat(15, 15, mm, p.x, p.z, 0.22, Math.atan2(-dir.x, -dir.y));
     });
   });
 
@@ -234,9 +246,9 @@ export function createTerminal3D(container, opts = {}) {
     [...L.GATES, ...L.REMOTE].forEach(g => {
       const a = W(g.x + g.nx * 1, g.y + g.ny * 1), len = 26;
       const line = new THREE.PlaneGeometry(0.35, len); line.rotateX(-Math.PI / 2);
-      line.translate(0, 0, len / 2); line.rotateY(Math.atan2(g.nx, g.ny)); line.translate(a.x, 0.08, a.z);
+      line.translate(0, 0, len / 2); line.rotateY(Math.atan2(g.nx, g.ny)); line.translate(a.x, 0.12, a.z);
       const bar = new THREE.PlaneGeometry(3, 0.35); bar.rotateX(-Math.PI / 2); bar.translate(0, 0, 3.2);
-      bar.rotateY(Math.atan2(g.nx, g.ny)); bar.translate(a.x, 0.08, a.z);
+      bar.rotateY(Math.atan2(g.nx, g.ny)); bar.translate(a.x, 0.12, a.z);
       geos.push(line, bar);
     });
     const m = new THREE.Mesh(mergeGeometries(geos), mats.marking); world.add(m);
@@ -369,46 +381,37 @@ export function createTerminal3D(container, opts = {}) {
 
   // control tower + landside roads/parking
   (function () {
-    const p = W(718, 600);
+    const LS = L.LANDSIDE, p = W(...LS.tower);
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 20, 16), mats.concrete); shaft.position.set(p.x, 10, p.z);
     const cab = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.2, 3, 16), glassMatBase.clone()); cab.position.set(p.x, 21.5, p.z);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.6, 16), roofMatBase); cap.position.set(p.x, 23.3, p.z);
     [shaft, cab, cap].forEach(m => { m.castShadow = true; world.add(m); });
-    strip([-30, 120], [-30, 560], 9, mats.road, 0.04, 40);
-    strip([1252, 150], [1252, 550], 9, mats.road, 0.04, 40);
-    [[-75, 250], [-75, 430], [1300, 270], [1300, 430]].forEach(([x, y]) => {
+    LS.roads.forEach(([a, b]) => strip(a, b, 9, mats.road, 0.08, 40));
+    LS.parking.forEach(([x, y]) => {
       const g = new THREE.Mesh(new THREE.BoxGeometry(36, 5, 60), mats.concrete); const q = W(x, y); g.position.set(q.x, 2.5, q.z); g.castShadow = true; g.receiveShadow = true; world.add(g);
     });
   })();
 
-  // people mover — elevated guideway, underground beneath the runways
-  const MOVER_Y = 7.5;
-  const mover = { trains: [] };
+  // people mover — runs underground, so it's drawn as a glowing map overlay with live trains
+  const mover = { trains: [], group: new THREE.Group() };
+  world.add(mover.group);
   (function () {
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
     const geos = [];
     L.MOVER.lines.forEach(([p1, p2]) => {
-      const pieces = [];
-      if (p1[1] === p2[1] && L.MOVER.tunnel) {          // split around the tunnel
-        const [t0, t1] = L.MOVER.tunnel;
-        pieces.push([p1, [t0, p1[1]]], [[t1, p1[1]], p2]);
-      } else pieces.push([p1, p2]);
-      pieces.forEach(([a0, b0]) => {
-        const a = W(...a0), b = W(...b0), len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
-        const beam = new THREE.BoxGeometry(2.0, 0.7, len); beam.rotateY(ang); beam.translate((a.x + b.x) / 2, MOVER_Y, (a.z + b.z) / 2);
-        geos.push(beam.toNonIndexed());
-        for (let d = 0; d <= len; d += 18) {
-          const q = a.clone().lerp(b, d / len), col = new THREE.CylinderGeometry(0.35, 0.45, MOVER_Y, 8);
-          col.translate(q.x, MOVER_Y / 2, q.z); geos.push(col.toNonIndexed());
-        }
-      });
+      const a = W(...p1), b = W(...p2), len = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z);
+      const g = new THREE.PlaneGeometry(2.4, len); g.rotateX(-Math.PI / 2); g.rotateY(ang); g.translate((a.x + b.x) / 2, 0.26, (a.z + b.z) / 2); geos.push(g);
     });
-    L.MOVER.stations.forEach(s => {
-      const q = W(s.x, s.y), st = new THREE.BoxGeometry(6, 2.2, 6); st.translate(q.x, MOVER_Y + 0.8, q.z); geos.push(st.toNonIndexed());
-    });
-    const m = new THREE.Mesh(mergeGeometries(geos), mats.guideway); m.castShadow = true; m.receiveShadow = true; world.add(m);
+    L.MOVER.stations.forEach(st => { const q = W(st.x, st.y), g = new THREE.CircleGeometry(4.5, 24); g.rotateX(-Math.PI / 2); g.translate(q.x, 0.28, q.z); geos.push(g); });
+    const m = new THREE.Mesh(mergeGeometries(geos.map(g => g.toNonIndexed())), lineMat); m.renderOrder = 2; mover.group.add(m);
+    const trainMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, fog: false });
     L.MOVER.lines.forEach(([p1, p2], i) => {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 9), mats.train); t.castShadow = true; world.add(t);
-      mover.trains.push({ mesh: t, a: W(...p1), b: W(...p2), period: i ? 3 : 8, phase: i * 0.37 });
+      const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 12), trainMat); mover.group.add(t);
+      mover.trains.push({ mesh: t, a: W(...p1), b: W(...p2), period: i ? 3 : 9, phase: i * 0.37 });
+    });
+    L.MOVER.stations.filter(st => !st.inBuilding).forEach(st => {
+      const el = document.createElement('div'); el.className = 't3d-mover-label'; el.textContent = '🚇 ' + st.name;
+      const o = new CSS2DObject(el), q = W(st.x, st.y); o.position.set(q.x, 1, q.z); mover.group.add(o);
     });
   })();
 
@@ -672,7 +675,7 @@ export function createTerminal3D(container, opts = {}) {
       u.mieCoefficient.value = 0.004 + cc * 0.01; u.mieDirectionalG.value = 0.82;
     });
     const day = THREE.MathUtils.clamp((el + 6) / 16, 0, 1);         // 0 = night, 1 = full day
-    sun.position.copy(dir.clone().multiplyScalar(1800)); sun.target.position.set(0, 0, 0);
+    sun.position.copy(dir.clone().multiplyScalar(2400)); sun.target.position.set(0, 0, 0);
     sun.intensity = Math.max(0, day) * (2.4 - cc * 1.5);
     sun.color.setHSL(0.09, 0.6 - day * 0.45, 0.62 + day * 0.3);
     sun.castShadow = el > 1;
@@ -685,14 +688,13 @@ export function createTerminal3D(container, opts = {}) {
       m.emissive.setHex(night > 0.35 ? 0xffffff : 0x000000);
       m.emissiveIntensity = night * (m.map === tex.glass ? 1.6 : 0.7);
     });
-    mats.train.emissive.setHex(night > 0.35 ? 0x333333 : 0x000000);
-    lights.children.forEach(p => { p.visible = night > 0.3; });
+        lights.children.forEach(p => { p.visible = night > 0.3; });
     lights.userData.stars.visible = night > 0.6 && cc < 0.85;
     const fogCol = new THREE.Color().setHSL(0.58, 0.25 - cc * 0.15, 0.08 + day * (0.7 - cc * 0.2));
     scene.fog.color.copy(fogCol);
     const vis = state.weather?.visibility ?? 25000;
     scene.fog.density = THREE.MathUtils.clamp(0.35 / (vis / L.M_PER_UNIT), 0.00004, 0.004);   // vis 7 km ≈ light haze, 500 m ≈ thick fog
-    clouds.material.opacity = cc * 0.75 * (0.4 + day * 0.6);
+    clouds.userData.base = cc * 0.75 * (0.4 + day * 0.6);
     clouds.material.color.setScalar(0.25 + day * 0.75);
     // re-light reflections when the sky changes noticeably
     const key = Math.round(el) + '|' + Math.round(az / 5) + '|' + Math.round(cc * 10);
@@ -787,8 +789,8 @@ export function createTerminal3D(container, opts = {}) {
   let flight = null;
   function flyTo(pos, target, ms = 1300) { flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), ms }; }
   const VIEWS = {
-    overview: () => flyTo(new THREE.Vector3(-180, 620, 760), new THREE.Vector3(0, 0, 0)),
-    plan: () => flyTo(new THREE.Vector3(0, 1350, 40), new THREE.Vector3(0, 0, 0)),
+    overview: () => flyTo(new THREE.Vector3(-330, 980, 1180), new THREE.Vector3(0, 0, 0)),
+    plan: () => flyTo(new THREE.Vector3(0, 2500, 60), new THREE.Vector3(0, 0, 0)),
   };
   function zoneBox(zone) {
     const box = new THREE.Box3(); (zoneMeshes[zone] || []).forEach(m => box.expandByObject(m)); return box;
@@ -817,17 +819,16 @@ export function createTerminal3D(container, opts = {}) {
       camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e);
       if (k >= 1) flight = null;
     }
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -900, 900); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -600, 600); controls.target.y = 0;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1100, 1100); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -800, 800); controls.target.y = 0;
     controls.update();
     if (now - lastTraffic > (state.speed > 1 && !state.live ? 50 : 250)) { lastTraffic = now; refreshTraffic(); }
     if (now - lastSky > 2000 || (!state.live && state.speed > 1 && now - lastSky > 300)) { lastSky = now; updateSky(); }
-    // people mover trains (ping-pong; hidden in the runway tunnel)
+    // people mover trains (ping-pong between the end stations)
     const tmin = state.simTime / 60000;
     mover.trains.forEach(t => {
       const ph = ((tmin / t.period + t.phase) % 2 + 2) % 2, k = ph < 1 ? ph : 2 - ph;
       const p = t.a.clone().lerp(t.b, THREE.MathUtils.smootherstep(k, 0, 1));
-      const planX = p.x + 640, under = L.MOVER.tunnel && Math.abs(t.a.z - t.b.z) < 1 && planX > L.MOVER.tunnel[0] && planX < L.MOVER.tunnel[1];
-      t.mesh.position.set(p.x, under ? -6 : MOVER_Y + 1.1, p.z); t.mesh.rotation.y = Math.atan2(t.b.x - t.a.x, t.b.z - t.a.z);
+      t.mesh.position.set(p.x, 0.5, p.z); t.mesh.rotation.y = Math.atan2(t.b.x - t.a.x, t.b.z - t.a.z);
     });
     if (precip.visible) {
       const a = precip.geometry.attributes.position, sp = (precip.userData.speed || 120) * dt;
@@ -836,6 +837,10 @@ export function createTerminal3D(container, opts = {}) {
     }
     cloudTex.offset.x += dt * 0.0006 * (state.weather?.windKt || 6);
     const dist = camera.position.distanceTo(controls.target);
+    // the cloud deck fades out as the camera climbs toward it, so plan view stays clear
+    clouds.material.opacity = (clouds.userData.base || 0) * THREE.MathUtils.clamp((420 - camera.position.y) / 220, 0, 1);
+    const ml = mover.group.visible && dist < 750;
+    if (ml !== mover.labelsOn) { mover.labelsOn = ml; mover.group.children.forEach(o => { if (o.isCSS2DObject) o.visible = ml; }); }
     const gl = state.gateLabels && dist < 700;
     if (gl !== gateLabels.userData.on) { gateLabels.userData.on = gl; gateLabels.children.forEach(o => { o.visible = gl; }); }
     renderer.render(scene, camera); labelRenderer.render(scene, camera);
@@ -852,6 +857,7 @@ export function createTerminal3D(container, opts = {}) {
     selectZone: (z, fly = true) => selectZone(z, fly),
     setFilter: f => { state.filter = f; refreshTraffic(); },
     setGateLabels: on => { state.gateLabels = on; },
+    setMover: on => { mover.group.visible = on; mover.labelsOn = null; },
     setLive: () => { state.live = true; state.speed = 1; updateSky(); refreshTraffic(); },
     setSpeed: s => { if (state.live) { state.live = false; } state.speed = s; },
     setMinute: m => {                         // jump to a JST minute of the current sim day
