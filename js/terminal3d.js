@@ -43,6 +43,11 @@ const SPECS = {
   '339': { L: 15.9, S: 16.2, r: 0.7, eng: 0.55, name: 'Airbus A330-900neo' },
   '763': { L: 13.7, S: 11.9, r: 0.62, eng: 0.48, name: 'Boeing 767-300ER' },
   '7M8': { L: 9.9, S: 9.0, r: 0.5, eng: 0.36, name: 'Boeing 737 MAX 8' },
+  '738': { L: 9.9, S: 8.6, r: 0.5, eng: 0.34, name: 'Boeing 737-800' },
+  '739': { L: 10.5, S: 8.6, r: 0.5, eng: 0.34, name: 'Boeing 737-900' },
+  '321': { L: 11.1, S: 9.0, r: 0.5, eng: 0.36, name: 'Airbus A321neo' },
+  '32N': { L: 9.4, S: 9.0, r: 0.5, eng: 0.36, name: 'Airbus A320neo' },
+  '223': { L: 9.7, S: 8.8, r: 0.46, eng: 0.34, name: 'Airbus A220-300' },
 };
 const ACFT_SPEC = { 1: '779', 8: '779', 12: '778', 9: '778', 13: '78J', 10: '78J', 6: '78J', 3: '789', 5: '788', 7: '788', 2: '35K', 4: '359', 11: '32Q' };
 
@@ -726,9 +731,14 @@ export function createTerminal3D(container, opts = {}) {
     // foreign carriers from the real timetable (js/partners.js), parked in their alliance's area:
     // Star → ANA side, oneworld → JAL side, SkyTeam / unaligned → their own gates; T4 = Americas, T5 = EMEA + Oceania
     const toMin = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
-    (G('PARTNERS') || []).forEach(p => {
+    // Asian carriers + LCCs (js/partners-asia.js): Japanese LCC domestic flights sit with their parent
+    // (Peach → T2 with ANA, Jetstar Japan / Spring Japan → T1 with JAL); international LCCs → T6
+    const ASIA = G('PARTNERS_ASIA') || [];
+    [...(G('PARTNERS') || []), ...ASIA].forEach(p => {
       if (!SPECS[p.ac]) return;
-      const pool = ({ star: 'ANA', oneworld: 'JAL', skyteam: 'skyteam' }[p.alliance] || 'other') + '|' + p.region;
+      const pool = p.domestic ? (p.parent === 'JAL' ? 'JAL' : 'ANA') + '|dom'
+        : p.lcc ? 'lcc'
+        : ({ star: 'ANA', oneworld: 'JAL', skyteam: 'skyteam' }[p.alliance] || 'other') + '|' + (p.region || 'asia');
       const arr = toMin(p.arr), dep = toMin(p.dep), days = p.arrDays || [0, 1, 2, 3, 4, 5, 6];
       const base = { carrier: p.al, livery: p.tail || '#6b7280', spec: p.ac, pool, dest: p.from, city: p.city, acName: p.acName || SPECS[p.ac].name,
         airline: p.airline, alliance: p.alliance, partner: true, pairKey: p.al + p.inNo };
@@ -744,10 +754,10 @@ export function createTerminal3D(container, opts = {}) {
       }
     };
     // Asian partners aren't in partners.js yet; long-haul / Americas partner gates now come from the real timetable
-    const hasP = (G('PARTNERS') || []).length > 0, regs = hasP ? ['asia'] : ['asia', 'na', 'long'];
+    const hasP = (G('PARTNERS') || []).length > 0, regs = ASIA.length ? [] : hasP ? ['asia'] : ['asia', 'na', 'long'];
     regs.forEach(r => { synth('skyteam|' + r, 14, ['77W', '333', '359'], PARTNER_TAILS, 'SkyTeam carrier (illustrative)'); synth('other|' + r, 10, ['77W', '333'], PARTNER_TAILS, 'Independent carrier (illustrative)'); });
     regs.forEach(r => { synth('ANA|' + r, 8, ['77W', '333'], PARTNER_TAILS, 'Star Alliance partner (illustrative)'); synth('JAL|' + r, 6, ['77W', '333'], PARTNER_TAILS, 'oneworld partner (illustrative)'); });
-    synth('lcc', 95, ['320', '320', '32Q'], LCC_TAILS, 'Low-cost carrier (illustrative)');
+    if (!ASIA.length) synth('lcc', 95, ['320', '320', '32Q'], LCC_TAILS, 'Low-cost carrier (illustrative)');
     // turnarounds: pair each arrival with the next departure of the same carrier/type from the same
     // gate pool. Quick turns (≤ 3 h) stay on the gate; longer stays are towed to a remote stand
     // after arrival and towed back 95 min before departure, so contact gates are free for the banks.
