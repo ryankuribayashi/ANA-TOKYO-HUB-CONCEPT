@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=9';
+import { createTerminal3D } from './terminal3d.js?v=13';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -27,10 +27,12 @@ function airlinesHTML(a, split) {
       <div class="term-info-group-label">${g}${split && split[g] ? ` <span class="term-info-group-gates">· ${split[g]}</span>` : ''}</div>
       <div>${list.map(x => `<span class="term-info-tag ${TAG[g] || ''}">${x}</span>`).join('')}</div></div>`).join('');
 }
+let lastZone = firstZone;
 function showZone(id) {
   const z = L.ZONES[id], panel = document.getElementById('termInfoPanel');
   if (!z || !panel) return;
-  const st = z.status === 'ok' ? 'Comfortable' : z.status === 'tight' ? 'Near Capacity' : 'Over Capacity';
+  lastZone = id;
+  const st = z.status === 'ok' ? 'Comfortable' : z.status === 'tight' ? 'Near Capacity' : 'Full';
   panel.innerHTML = `
     <div class="term-info-head"><div class="term-info-name">${z.name}</div><div class="term-info-status ${z.status}">${st}</div></div>
     <div class="term-info-desc">${z.desc}</div>
@@ -90,6 +92,29 @@ if (!webglOK()) {
     theme,
     initialZone: firstZone,
     onSelectZone: id => showZone(id),
+    // live capacity read: status, peak and airline list come from the simulated day's timetable
+    onZoneStats: (stats, date) => {
+      const day = date.toUTCString().slice(0, 3), hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      const ORDER = ['Domestic', 'Star Alliance', 'Oneworld', 'SkyTeam', 'Independent', 'LCC'];
+      Object.entries(stats).forEach(([id, s]) => {
+        const z = L.ZONES[id]; if (!z) return;
+        z.status = s.status;
+        const remTxt = s.remoteAtPeak ? ` + ${s.remoteAtPeak} boarding at remote stands` : '';
+        z.peak = `${s.peak} of ${s.gates} gates in use at ${hm(s.peakAt)}${remTxt} · ${s.flights} flights (${day})`;
+        const pct = Math.round(100 * s.peak / Math.max(1, s.gates));
+        z.capacity = s.status === 'over'
+          ? `Full: at the busiest moment (${hm(s.peakAt)}) ${pct}% of the contact gates are taken and up to ${s.remotePeak} flights at once have to board or arrive at remote stands. More gates or remote stands would be needed to grow.`
+          : s.status === 'tight'
+          ? `Near capacity: the busiest moment (${hm(s.peakAt)}) uses ${pct}% of the contact gates` + (s.remotePeak ? `, and up to ${s.remotePeak} flights at once board or arrive at remote stands.` : '.')
+          : `Comfortable: even at the busiest moment (${hm(s.peakAt)}) only ${pct}% of the contact gates are in use` + (s.remotePeak ? `, with up to ${s.remotePeak} flights at once boarding at remote stands.` : ', with no remote parking needed.');
+        const groups = Object.keys(s.airlines).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+        if (groups.length === 1 && (groups[0] === 'LCC' || groups[0] === 'Domestic')) z.airlines = s.airlines[groups[0]];
+        else if (groups.length) { z.airlines = {}; groups.forEach(g => { z.airlines[g === 'LCC' ? 'Low-cost' : g] = s.airlines[g]; }); }
+      });
+      const tight = document.getElementById('statTight'); if (tight) tight.textContent = Object.values(L.ZONES).filter(z => z.status !== 'ok').length;
+      if (viewer && viewer.state.selectedZone && L.ZONES[viewer.state.selectedZone]) showZone(viewer.state.selectedZone);
+      else showZone(lastZone);
+    },
     onSelectFlight: f => {
       const card = $('t3dCard');
       if (!f) { card.classList.remove('show'); return; }

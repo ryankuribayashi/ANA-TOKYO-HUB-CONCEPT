@@ -260,14 +260,14 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
   <div class="jf-hero-inner">
     <div class="jf-hero-tag">JAL FLEET</div>
     <h1 class="jf-hero-title">Three Aircraft.<br>One Clear Strategy.</h1>
-    <p class="jf-hero-sub">JAL runs a breadth-first fleet across five aircraft types — no 777-9 flagship, but a narrowbody tier ANA's all-widebody doctrine has no answer for. Each type has its own job: trunk long-haul, secondary/Asia 2nd bank, flagship Asia, thin regional Asia, or thin long-range breadth.</p>
+    <p class="jf-hero-sub">JAL runs a breadth-first international fleet across five aircraft types — no 777-9 flagship, but a narrowbody tier ANA's all-widebody doctrine has no answer for — plus two domestic widebodies on the Haneda trunk routes. Each type has its own job: trunk long-haul, secondary/Asia 2nd bank, flagship Asia, thin regional Asia, thin long-range breadth, or high-capacity domestic.</p>
   </div>
 </div>
 
 <!-- Stats -->
 <div class="jf-stats-bar">
   <div class="jf-stats-inner">
-    <div class="jf-stat"><div class="jf-stat-num">5</div><div class="jf-stat-label">Aircraft Types</div></div>
+    <div class="jf-stat"><div class="jf-stat-num">7</div><div class="jf-stat-label">Aircraft Types</div></div>
     <div class="jf-stat"><div class="jf-stat-num" id="statSeats">1,040</div><div class="jf-stat-label">Seats Across Fleet (per rotation)</div></div>
     <div class="jf-stat"><div class="jf-stat-num" id="statRoutes">71</div><div class="jf-stat-label" id="statRoutesLbl">Routes Served</div></div>
     <div class="jf-stat"><div class="jf-stat-num" id="statNb">19</div><div class="jf-stat-label">Narrowbody-Only Cities</div></div>
@@ -334,6 +334,30 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
       <div class="jfw-name">Airbus A321XLR</div>
       <div class="jfw-role">19 secondary cities, 4&times; weekly, zero overlap with ANA's network</div>
       <div class="jfw-pill">166 seats</div>
+    </div>
+  </div>
+
+  <div class="jf-widget ac-a359j" data-aircraft="a359-dom" role="button" tabindex="0" aria-label="Airbus A350-900 Domestic, click to expand">
+    <img class="jfw-photo" src="assets/fleet-jal-a359.jpg" alt="JAL Airbus A350-900 Domestic" style="object-position:center 55%;">
+    <div class="jfw-overlay"></div>
+    <div class="jfw-type">MAIN DOMESTIC</div>
+    <div class="jfw-explore">Explore →</div>
+    <div class="jfw-bottom">
+      <div class="jfw-name">Airbus A350-900 Domestic</div>
+      <div class="jfw-role">Haneda trunk routes · Sapporo, Fukuoka, Okinawa &amp; Osaka · 5 routes</div>
+      <div class="jfw-pill">435 seats</div>
+    </div>
+  </div>
+
+  <div class="jf-widget ac-788j" data-aircraft="788-dom" role="button" tabindex="0" aria-label="Boeing 787-8 Domestic, click to expand">
+    <img class="jfw-photo" src="assets/fleet-jal-788.jpg" alt="JAL Boeing 787-8 Domestic" style="object-position:center 50%;">
+    <div class="jfw-overlay"></div>
+    <div class="jfw-type">SUB DOMESTIC</div>
+    <div class="jfw-explore">Explore →</div>
+    <div class="jfw-bottom">
+      <div class="jfw-name">Boeing 787-8 Domestic</div>
+      <div class="jfw-role">Trunk frequency &amp; Osaka / Nagoya shuttles · 5 routes</div>
+      <div class="jfw-pill">372 seats</div>
     </div>
   </div>
 
@@ -607,6 +631,46 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
     </div>
   </div>
 
+  <div id="jf-detail-a359-dom">
+    <div class="jfmi-seats">Total: <strong>435 seats</strong> · Twin-engine widebody · <em>Domestic</em></div>
+    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">JAL's high-capacity domestic flagship on the Haneda trunk routes (5 routes): the busiest Sapporo, Fukuoka and Okinawa departures, with lie-flat First Class up front and a dense 3-3-3 Economy cabin behind.</p>
+    <div class="jfmi-label">Cabin Configuration</div>
+    <div class="jf-cabins">
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-bc"></div><span class="jf-cabin-label">First Class (domestic)</span><span class="jf-cabin-config">1-2-1 · Reverse Herringbone · 48" pitch</span><span class="jf-cabin-seats">20</span></div>
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-pe"></div><span class="jf-cabin-label">Class J</span><span class="jf-cabin-config">2-3-2 · 40" pitch</span><span class="jf-cabin-seats">28</span></div>
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-eco"></div><span class="jf-cabin-label">Economy</span><span class="jf-cabin-config">3-3-3 · 32–33" pitch</span><span class="jf-cabin-seats">387</span></div>
+    </div>
+    <div class="jf-routes-section">
+      <div class="jf-routes-title">Routes &amp; Destinations</div>
+      <div class="jf-regions"></div>
+      <div class="jf-specs-inline">
+        <div class="jf-spec"><span class="jf-spec-val">15,000 km</span><span class="jf-spec-lbl">Max Range</span></div>
+        <div class="jf-spec"><span class="jf-spec-val">903 km/h</span><span class="jf-spec-lbl">Cruise Speed</span></div>
+        <div class="jf-spec"><span class="jf-spec-val">435</span><span class="jf-spec-lbl">Total Seats</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="jf-detail-788-dom">
+    <div class="jfmi-seats">Total: <strong>372 seats</strong> · Twin-engine widebody · <em>Domestic</em></div>
+    <p style="font-size:13px;color:#6B7280;margin:-6px 0 14px;">The smaller domestic widebody (5 routes): it adds frequency on the trunk routes and flies most of the Osaka Itami and Nagoya shuttles, where the A350-900 would be too big.</p>
+    <div class="jfmi-label">Cabin Configuration</div>
+    <div class="jf-cabins">
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-bc"></div><span class="jf-cabin-label">First Class (domestic)</span><span class="jf-cabin-config">1-2-1 · Reverse Herringbone · 48" pitch</span><span class="jf-cabin-seats">20</span></div>
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-pe"></div><span class="jf-cabin-label">Class J</span><span class="jf-cabin-config">2-3-2 · 38" pitch</span><span class="jf-cabin-seats">28</span></div>
+      <div class="jf-cabin-row"><div class="jf-cabin-dot jf-cabin-eco"></div><span class="jf-cabin-label">Economy</span><span class="jf-cabin-config">3-3-3 · 32" pitch</span><span class="jf-cabin-seats">324</span></div>
+    </div>
+    <div class="jf-routes-section">
+      <div class="jf-routes-title">Routes &amp; Destinations</div>
+      <div class="jf-regions"></div>
+      <div class="jf-specs-inline">
+        <div class="jf-spec"><span class="jf-spec-val">13,620 km</span><span class="jf-spec-lbl">Max Range</span></div>
+        <div class="jf-spec"><span class="jf-spec-val">903 km/h</span><span class="jf-spec-lbl">Cruise Speed</span></div>
+        <div class="jf-spec"><span class="jf-spec-val">372</span><span class="jf-spec-lbl">Total Seats</span></div>
+      </div>
+    </div>
+  </div>
+
 </div><!-- /jf-detail-store -->
 
 <!-- Modal -->
@@ -640,6 +704,8 @@ const JF_DATA = {
   '787-8': { codes:[5], studio:'787-8', type:'SECONDARY ASIA',     name:'Boeing 787-8',     role:'Second Daily Bank, Thin Asia · 19 routes behind the A350-900\'s first bank', img:'assets/fleet-jal-788.jpg', imgPos:'center 50%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines,_Boeing_787-8,_JA827J_-_NRT.jpg" target="_blank" rel="noopener">JAL Boeing 787-8 JA827J</a> — photo by Masakatsu Ukon, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a>', bg:'ac-788j', detail:'jf-detail-787-8' },
   'a359':  { codes:[4], studio:'a350-900', type:'FLAGSHIP ASIA',      name:'Airbus A350-900',  role:'First Daily Bank, Flagship Asia · Hong Kong, Bangkok, Singapore & Seoul', img:'assets/fleet-jal-a359.jpg', imgPos:'center 55%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA13XJ_A350-941_RJFF.jpg" target="_blank" rel="noopener">JAL Airbus A350-900 JA13XJ</a> — photo by F.M. Chang, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>', bg:'ac-a359j', detail:'jf-detail-a359' },
   'a321':  { codes:[11], studio:'a321xlr', type:'NARROWBODY BREADTH', name:'Airbus A321XLR',   role:'19 secondary cities, 4× weekly, zero overlap with ANA\'s network', img:'assets/fleet-jal-a321xlr.jpg', imgPos:'center 55%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Airbus_A321XLR_-_Airbus_Family_Day_2024_Toulouse_05.jpg" target="_blank" rel="noopener">Airbus A321XLR demonstrator — stand-in for the JAL A321XLR concept</a> — photo by Duch, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a>', bg:'ac-a321j', detail:'jf-detail-a321' },
+  'a359-dom': { codes:[14], studio:'a350-900', type:'MAIN DOMESTIC', name:'Airbus A350-900 Domestic', role:'Haneda trunk routes · Sapporo, Fukuoka, Okinawa & Osaka · 5 routes', img:'assets/fleet-jal-a359.jpg', imgPos:'center 55%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA13XJ_A350-941_RJFF.jpg" target="_blank" rel="noopener">JAL Airbus A350-900 JA13XJ</a> — photo by F.M. Chang, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>', bg:'ac-a359j', detail:'jf-detail-a359-dom' },
+  '788-dom':  { codes:[15], studio:'787-8', type:'SUB DOMESTIC', name:'Boeing 787-8 Domestic', role:'Trunk frequency & Osaka / Nagoya shuttles · 5 routes', img:'assets/fleet-jal-788.jpg', imgPos:'center 50%', credit:'<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines,_Boeing_787-8,_JA827J_-_NRT.jpg" target="_blank" rel="noopener">JAL Boeing 787-8 JA827J</a> — photo by Masakatsu Ukon, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a>', bg:'ac-788j', detail:'jf-detail-788-dom' },
 };
 
 function jfOpenModal(id) {
@@ -672,15 +738,15 @@ document.getElementById('jfModalBg').addEventListener('click', jfCloseModal);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') jfCloseModal(); });
 </script>
 <script src="js/airports.js?v=12"></script>
-<script src="js/flights.js?v=19"></script>
-<script src="js/network.js?v=5"></script>
-<script src="js/fleet-config.js?v=5"></script>
+<script src="js/flights.js?v=21"></script>
+<script src="js/network.js?v=6"></script>
+<script src="js/fleet-config.js?v=6"></script>
 <script>
 // ── Live network sync — route lists, route counts and stats come from
 // flights.js (JAL_SCHEDULE) via js/network.js, so this page always matches search.
 function applyFleetInfo(d, info, ac) {
   // seat config from the Studio design chosen for this type (when exported), fleet size always
-  var domestic = /domestic/i.test(ac.type || '');
+  var domestic = /domestic/i.test(ac.type || '') ? 'JAL' : false;
   if (info.classes && info.classes.length) {
     var box = d.querySelector('.jf-cabins');
     if (box) box.innerHTML = NETWORK.renderCabinRowsHTML(info.classes, {"row": "jf-cabin-row", "dot": "jf-cabin-dot", "label": "jf-cabin-label", "config": "jf-cabin-config", "seats": "jf-cabin-seats", "dotPrefix": "jf-cabin-"}, domestic);

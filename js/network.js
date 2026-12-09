@@ -196,7 +196,9 @@ const NETWORK = (function () {
     merged.forEach(c => { c.abreast = c.abreasts.join(' / '); c.product = c.products.filter(Boolean).join(' / '); c.pitchIn = c.pitches.filter(Boolean).join('–'); });
     return merged.map(c => {
       let label = CLASS_LABEL[c.cls] || c.cls;
-      if (domestic && (c.cls === 'business' || c.cls === 'premium')) label = 'ANA Premium Class';
+      // domestic cabins use the airlines' own names: JAL First Class / Class J, ANA Premium Class
+      if (domestic === 'JAL') label = c.cls === 'business' || c.cls === 'first' ? 'First Class (domestic)' : c.cls === 'premium' ? 'Class J' : label;
+      else if (domestic && c.cls === 'business') label = 'ANA Premium Class';
       const conf = [c.abreast, c.product, c.pitchIn ? c.pitchIn + '" pitch' : ''].filter(Boolean).map(esc).join(' · ');
       return `<div class="${p.row}"><div class="${p.dot} ${p.dotPrefix}${CLASS_DOT[c.cls] || 'eco'}"></div><span class="${p.label}">${label}</span><span class="${p.config}">${conf}</span><span class="${p.seats}">${Number(c.seats) || 0}</span></div>`;
     }).join('');

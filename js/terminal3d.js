@@ -48,8 +48,15 @@ const SPECS = {
   '321': { L: 11.1, S: 9.0, r: 0.5, eng: 0.36, name: 'Airbus A321neo' },
   '32N': { L: 9.4, S: 9.0, r: 0.5, eng: 0.36, name: 'Airbus A320neo' },
   '223': { L: 9.7, S: 8.8, r: 0.46, eng: 0.34, name: 'Airbus A220-300' },
+  // ANA / JAL domestic types (js/domestic.js)
+  '773': { L: 18.5, S: 15.2, r: 0.77, eng: 0.6, name: 'Boeing 777-300' },
+  'E90': { L: 9.1, S: 7.2, r: 0.42, eng: 0.3, name: 'Embraer E190' },
+  'E70': { L: 7.9, S: 6.5, r: 0.42, eng: 0.28, name: 'Embraer E170' },
+  'DH4': { L: 8.2, S: 7.1, r: 0.4, eng: 0.3, name: 'De Havilland Dash 8-400' },
+  'AT4': { L: 5.7, S: 6.2, r: 0.38, eng: 0.26, name: 'ATR 42-600' },
+  'AT7': { L: 6.8, S: 6.8, r: 0.38, eng: 0.26, name: 'ATR 72-600' },
 };
-const ACFT_SPEC = { 1: '779', 8: '779', 12: '778', 9: '778', 13: '78J', 10: '78J', 6: '78J', 3: '789', 5: '788', 7: '788', 2: '35K', 4: '359', 11: '32Q' };
+const ACFT_SPEC = { 1: '779', 8: '779', 12: '778', 9: '778', 13: '78J', 10: '78J', 6: '78J', 3: '789', 5: '788', 7: '788', 2: '35K', 4: '359', 11: '32Q', 14: '359', 15: '788' };
 
 // ── Small utilities ─────────────────────────────────────────────────────────
 function canvasTex(w, h, draw, repeat) {
@@ -747,6 +754,14 @@ export function createTerminal3D(container, opts = {}) {
       if (days.includes(dow)) items.push({ ...base, id: p.inNo + 'A', kind: 'arr', no: p.inNo, t: arr, s: arr, e: arr + 40 });
       if (days.includes(((dow - (p.depNextDay ? 1 : 0)) % 7 + 7) % 7)) items.push({ ...base, id: p.outNo + 'D', kind: 'dep', no: p.outNo, t: dep, s: dep - 95, e: dep });
     });
+    // ANA / JAL's real Haneda domestic network (js/domestic.js): ANA → T2, JAL → T1. Arrivals and departures
+    // are paired below by carrier + aircraft type, so an aircraft can come in from one city and leave for another.
+    (G('DOMESTIC') || []).forEach((f, k) => {
+      if (!SPECS[f.ac]) return;
+      const t = toMin(f.time), base = { carrier: f.carrier, livery: f.carrier, spec: f.ac, pool: f.carrier + '|dom', no: f.no, dest: f.dest, city: f.city,
+        acName: f.acName || SPECS[f.ac].name, airline: f.op || f.carrier, id: f.no + (f.kind === 'dep' ? 'D' : 'A') + k };
+      items.push(f.kind === 'dep' ? { ...base, kind: 'dep', t, s: t - 50, e: t } : { ...base, kind: 'arr', t, s: t, e: t + 40 });
+    });
     // illustrative traffic (deterministic per day) so the remaining gates aren't empty
     const R = rng(hash('day' + jstDate.toISOString().slice(0, 10)));
     const synth = (pool, n, specs, tails, label) => {
@@ -862,6 +877,47 @@ export function createTerminal3D(container, opts = {}) {
     return { items: items.filter(i => i.gate != null), moves };
   }
 
+  // ── Terminal capacity read, computed from the day's plan ─────────────────
+  // peak contact-gate occupancy (sampled every 5 min), remote stands used by that terminal's flights,
+  // flights per day, and which airlines actually use the terminal, grouped by alliance
+  const HOME_ZONE = pool => pool.endsWith('|dom') ? (pool.startsWith('JAL') ? 't1' : 't2')
+    : pool === 'lcc' ? 't6' : pool.endsWith('|na') ? 't4' : pool.endsWith('|long') ? 't5' : 't3';
+  const ALLIANCE_LABEL = { star: 'Star Alliance', oneworld: 'Oneworld', skyteam: 'SkyTeam' };
+  function zoneStats(plan) {
+    const out = {}, zoneOfGate = {};
+    L.GATES.forEach(g => { zoneOfGate[g.num] = g.zone; });
+    Object.keys(L.ZONES).forEach(z => { out[z] = { gates: L.GATES.filter(g => g.zone === z && !g.restricted).length, peak: 0, peakAt: 0, remoteAtPeak: 0, remotePeak: 0, flights: 0, airlines: {} }; });
+    plan.items.forEach(it => {
+      const z = typeof it.gate === 'number' ? zoneOfGate[it.gate] : HOME_ZONE(it.pool), o = out[z]; if (!o) return;
+      if (it.kind !== 'stay') o.flights += it.turn ? 2 : 1;
+      const name = it.airline || (it.carrier === 'ANA' ? 'ANA' : it.carrier === 'JAL' ? 'JAL' : null); if (!name) return;
+      const grp = it.lcc || z === 't6' ? 'LCC' : (z === 't1' || z === 't2') ? 'Domestic' : (it.carrier === 'ANA' ? 'Star Alliance' : it.carrier === 'JAL' ? 'Oneworld' : ALLIANCE_LABEL[it.alliance] || 'Independent');
+      (o.airlines[grp] = o.airlines[grp] || new Set()).add(name);
+    });
+    // operating hours only: aircraft parked overnight on remote stands are normal and don't make a terminal 'full'
+    for (let t = 300; t < 1380; t += 5) {
+      const used = {}, rem = {};
+      plan.items.forEach(it => {
+        if (!inWin(t, it.s, it.e)) return;
+        if (typeof it.gate === 'number') { const z = zoneOfGate[it.gate]; used[z] = (used[z] || 0) + 1; }
+        // aircraft just parked between flights (towed stays) on remote stands are normal; count only flights
+        // that board or arrive at a remote stand because no contact gate was free
+        else if (it.kind !== 'stay') { const z = HOME_ZONE(it.pool); rem[z] = (rem[z] || 0) + 1; }
+      });
+      Object.entries(out).forEach(([z, o]) => {
+        const u = used[z] || 0, r = rem[z] || 0;
+        if (u > o.peak || (u === o.peak && r > o.remoteAtPeak)) { o.peak = u; o.peakAt = t; o.remoteAtPeak = r; }
+        o.remotePeak = Math.max(o.remotePeak, r);
+      });
+    }
+    Object.values(out).forEach(o => {
+      const ratio = o.peak / Math.max(1, o.gates);
+      o.status = ratio >= 0.97 && o.remotePeak > 0 ? 'over' : ratio >= 0.8 || o.remotePeak > 0 ? 'tight' : 'ok';
+      Object.keys(o.airlines).forEach(k => { o.airlines[k] = [...o.airlines[k]].sort((a, b) => (a === 'ANA' || a === 'JAL' ? -1 : b === 'ANA' || b === 'JAL' ? 1 : a.localeCompare(b))); });
+    });
+    return out;
+  }
+
   // runway geometry for movements: [departure runways], [arrival runways], each with flow direction
   function runwayFor(phase, idx) {
     const r = phase === 'takeoff' ? (idx ? L.RUNWAYS[3] : L.RUNWAYS[0]) : (idx ? L.RUNWAYS[2] : L.RUNWAYS[1]);
@@ -906,7 +962,7 @@ export function createTerminal3D(container, opts = {}) {
   function refreshTraffic() {
     const { min, date } = nowMinutesJST();
     const dayKey = date.toISOString().slice(0, 10);
-    if (dayKey !== state.dayKey) { state.dayKey = dayKey; state.plan = buildPlan(date); active.forEach(a => aircraftGroup.remove(a.obj)); active.clear(); }
+    if (dayKey !== state.dayKey) { state.dayKey = dayKey; state.plan = buildPlan(date); state.zoneStats = zoneStats(state.plan); opts.onZoneStats && opts.onZoneStats(state.zoneStats, date); active.forEach(a => aircraftGroup.remove(a.obj)); active.clear(); }
     const want = new Map();
     state.plan.items.forEach(it => { if (inWin(min, it.s, it.e) && visibleCarrier(it)) want.set(it.id, it); });
     state.plan.moves.forEach(it => { if (inWin(min, it.s, it.e) && visibleCarrier(it)) want.set(it.id, it); });

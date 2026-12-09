@@ -27,12 +27,13 @@ const GROUPS = [
   { key: 'ANA_NRT', carrier: 'ANA', filter: r => !r.domestic && (r.base || r.hub) === 'NRT', types: [1, 8, 12, 13, 3, 5] },
   { key: 'ANA_KIX', carrier: 'ANA', filter: r => !r.domestic && (r.base || r.hub) === 'KIX', types: [9, 10, 3, 5] },
   { key: 'ANA_DOM', carrier: 'ANA', filter: r => r.domestic, types: [6, 7] },
-  { key: 'JAL', carrier: 'JAL', filter: () => true, types: [2, 3, 4, 5, 11] },
+  { key: 'JAL', carrier: 'JAL', filter: r => !r.domestic, types: [2, 3, 4, 5, 11] },
+  { key: 'JAL_DOM', carrier: 'JAL', filter: r => r.domestic, types: [14, 15] },
 ];
 // same defaults as the Studio's FLEET_DEFAULT_PROFILE
 const PROFILE = {
   1: { turn: 150, util: 15.5 }, 8: { turn: 150, util: 15.5 }, 12: { turn: 150, util: 15.5 }, 9: { turn: 150, util: 15.5 },
-  13: { turn: 90, util: 11.5 }, 10: { turn: 90, util: 11.5 }, 6: { turn: 40, util: 9 }, 7: { turn: 40, util: 9 },
+  13: { turn: 90, util: 11.5 }, 10: { turn: 90, util: 11.5 }, 6: { turn: 40, util: 9 }, 7: { turn: 40, util: 9 }, 14: { turn: 40, util: 9 }, 15: { turn: 40, util: 9 },
   3: { turn: 110, util: 13 }, 5: { turn: 70, util: 11 },
   2: { turn: 150, util: 15.5 }, 4: { turn: 90, util: 11.5 }, 11: { turn: 60, util: 12.5 },
 };

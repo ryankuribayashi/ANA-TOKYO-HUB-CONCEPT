@@ -45,7 +45,7 @@ const STEP = 5;                       // timetable grid (minutes)
 const N = 1440 / STEP;                // grid points per day
 const HUB_OPEN = 5 * 60, HUB_CLOSE = 24 * 60;     // hub runway hours (dep & arr)
 // turnaround before the aircraft's next departure from the hub
-const HUB_TURN = { 1: 120, 8: 120, 12: 120, 9: 120, 2: 120, 13: 90, 10: 90, 4: 90, 3: 90, 5: 75, 11: 50, 6: 45, 7: 45 };
+const HUB_TURN = { 1: 120, 8: 120, 12: 120, 9: 120, 2: 120, 13: 90, 10: 90, 4: 90, 3: 90, 5: 75, 11: 50, 6: 45, 7: 45, 14: 45, 15: 45 };
 function destTurn(code, dur, domestic) {
   if (domestic) return 40;
   if (code === 11) return dur >= 240 ? 60 : 45;
@@ -90,7 +90,7 @@ for (const sc of SCHEDS) {
     routes.push(r);
     e.outDeps.forEach((dep, i) => {
       const code = e.ac[i] ?? e.ac[0];
-      const group = sc.carrier === 'JAL' ? 'JAL' : domestic ? 'ANA_DOM' : sc.hub === 'NRT' ? 'ANA_NRT' : 'ANA_KIX';
+      const group = sc.carrier === 'JAL' ? (domestic ? 'JAL_DOM' : 'JAL') : domestic ? 'ANA_DOM' : sc.hub === 'NRT' ? 'ANA_NRT' : 'ANA_KIX';
       const minTurn = destTurn(code, e.dur, domestic);
       const raw = ((e.inArrs[i] - dep - 2 * e.dur - minTurn) % 1440 + 1440) % 1440;
       const sl = { r, i, code, group, fleetKey: `${sc.carrier}|${group}|${code}|${group === 'ANA_DOM' ? sc.hub : ''}`,

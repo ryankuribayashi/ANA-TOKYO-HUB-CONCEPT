@@ -1,7 +1,7 @@
 {
  "studioExport": 1,
- "exportedAt": "2026-12-08T04:54:54.444Z",
- "network": "2026-12-08 12:55:51 JST",
+ "exportedAt": "2026-12-09T16:30:05.835Z",
+ "network": "2026-12-10 01:14:35 JST",
  "spareRatio": 13,
  "types": [
   {
@@ -60,8 +60,8 @@
      "pitchIn": 32
     }
    ],
-   "minFleet": 9,
-   "recFleet": 11,
+   "minFleet": 10,
+   "recFleet": 12,
    "weeklyDeps": 42
   },
   {
@@ -284,8 +284,8 @@
      "pitchIn": 33
     }
    ],
-   "minFleet": 31,
-   "recFleet": 36,
+   "minFleet": 32,
+   "recFleet": 37,
    "weeklyDeps": 143
   },
   {
@@ -336,8 +336,8 @@
      "pitchIn": 32
     }
    ],
-   "minFleet": 20,
-   "recFleet": 23,
+   "minFleet": 21,
+   "recFleet": 24,
    "weeklyDeps": 210
   },
   {
@@ -347,8 +347,8 @@
    "seats": 325,
    "design": null,
    "classes": null,
-   "minFleet": 10,
-   "recFleet": 12,
+   "minFleet": 8,
+   "recFleet": 10,
    "weeklyDeps": 35
   },
   {
@@ -454,31 +454,113 @@
      "pitchIn": 32
     }
    ],
-   "minFleet": 14,
-   "recFleet": 16,
+   "minFleet": 16,
+   "recFleet": 19,
    "weeklyDeps": 140
   },
   {
    "group": "ANA_DOM",
    "carrier": "ANA",
    "code": 6,
-   "seats": 330,
-   "design": null,
-   "classes": null,
-   "minFleet": 16,
-   "recFleet": 19,
-   "weeklyDeps": 196
+   "seats": 462,
+   "design": "787-10 — ANA Main domestic",
+   "classes": [
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 5,
+     "seats": 20,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 48
+    },
+    {
+     "cls": "premium",
+     "abreast": "2-3-2",
+     "rows": 4,
+     "seats": 28,
+     "product": "Premium Economy",
+     "pitchIn": 38
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 16,
+     "seats": 144,
+     "product": "Standard Economy",
+     "pitchIn": 32
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 14,
+     "seats": 126,
+     "product": "Standard Economy",
+     "pitchIn": 32
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 16,
+     "seats": 144,
+     "product": "Standard Economy",
+     "pitchIn": 32
+    }
+   ],
+   "minFleet": 20,
+   "recFleet": 23,
+   "weeklyDeps": 210
   },
   {
    "group": "ANA_DOM",
    "carrier": "ANA",
    "code": 7,
-   "seats": 278,
-   "design": null,
-   "classes": null,
+   "seats": 388,
+   "design": "787-8 — ANA Sub domestic",
+   "classes": [
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 1,
+     "seats": 4,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 46
+    },
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 3,
+     "seats": 12,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 46
+    },
+    {
+     "cls": "premium",
+     "abreast": "2-3-2",
+     "rows": 3,
+     "seats": 21,
+     "product": "Premium Economy",
+     "pitchIn": 38
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 14,
+     "seats": 126,
+     "product": "High-Density Economy",
+     "pitchIn": 32
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 25,
+     "seats": 225,
+     "product": "High-Density Economy",
+     "pitchIn": 32
+    }
+   ],
    "minFleet": 21,
    "recFleet": 24,
-   "weeklyDeps": 266
+   "weeklyDeps": 259
   },
   {
    "group": "JAL",
@@ -536,8 +618,8 @@
      "pitchIn": 33
     }
    ],
-   "minFleet": 28,
-   "recFleet": 32,
+   "minFleet": 29,
+   "recFleet": 33,
    "weeklyDeps": 140
   },
   {
@@ -656,8 +738,8 @@
      "pitchIn": 33
     }
    ],
-   "minFleet": 18,
-   "recFleet": 21,
+   "minFleet": 21,
+   "recFleet": 24,
    "weeklyDeps": 161
   },
   {
@@ -708,8 +790,8 @@
      "pitchIn": 33
     }
    ],
-   "minFleet": 23,
-   "recFleet": 26,
+   "minFleet": 27,
+   "recFleet": 31,
    "weeklyDeps": 219
   },
   {
@@ -760,9 +842,113 @@
      "pitchIn": 32
     }
    ],
-   "minFleet": 8,
-   "recFleet": 10,
+   "minFleet": 9,
+   "recFleet": 11,
    "weeklyDeps": 63
+  },
+  {
+   "group": "JAL_DOM",
+   "carrier": "JAL",
+   "code": 14,
+   "seats": 435,
+   "design": "A350-900 — Jal Main Domestic",
+   "classes": [
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 5,
+     "seats": 20,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 48
+    },
+    {
+     "cls": "premium",
+     "abreast": "2-3-2",
+     "rows": 4,
+     "seats": 28,
+     "product": "Premium Economy",
+     "pitchIn": 40
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 6,
+     "seats": 54,
+     "product": "Standard Economy",
+     "pitchIn": 33
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 18,
+     "seats": 162,
+     "product": "Standard Economy",
+     "pitchIn": 32
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 19,
+     "seats": 171,
+     "product": "Standard Economy",
+     "pitchIn": 32
+    }
+   ],
+   "minFleet": 13,
+   "recFleet": 15,
+   "weeklyDeps": 175
+  },
+  {
+   "group": "JAL_DOM",
+   "carrier": "JAL",
+   "code": 15,
+   "seats": 372,
+   "design": "787-8 — Jal Sub domestic",
+   "classes": [
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 1,
+     "seats": 4,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 48
+    },
+    {
+     "cls": "business",
+     "abreast": "1-2-1",
+     "rows": 4,
+     "seats": 16,
+     "product": "Reverse Herringbone 1-2-1",
+     "pitchIn": 48
+    },
+    {
+     "cls": "premium",
+     "abreast": "2-3-2",
+     "rows": 4,
+     "seats": 28,
+     "product": "Premium Economy",
+     "pitchIn": 38
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 11,
+     "seats": 99,
+     "product": "High-Density Economy",
+     "pitchIn": 32
+    },
+    {
+     "cls": "economy",
+     "abreast": "3-3-3",
+     "rows": 25,
+     "seats": 225,
+     "product": "High-Density Economy",
+     "pitchIn": 32
+    }
+   ],
+   "minFleet": 13,
+   "recFleet": 15,
+   "weeklyDeps": 161
   }
  ]
 }
