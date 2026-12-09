@@ -49,6 +49,10 @@ const AIRPORT_LAYOUT = (function () {
     [[1255, -5], [1255, 705]],               // T3 ↔ T1/T2 taxilane (under the people-mover tunnel)
     [[1470, -5], [1470, 292]], [[1470, 408], [1470, 705]],   // domestic courtyards
     [[975, 350], [1080, 350]],               // T3 west pocket
+    [[540, 570], [635, 570]], [[540, 130], [635, 130]],       // T4 / T5 pocket between the east piers
+    [[300, 672], [635, 672]], [[300, 28], [635, 28]],         // south of T4 / north of T5
+    [[590, 360], [590, 520]], [[590, 180], [590, 340]],       // east of the horseshoe arms
+    [[200, 350], [290, 350]],                                 // T6 centre lane
     [[40, 705], [1625, 705]], [[40, -5], [1625, -5]],         // apron service roads / stand fronts
   ];
   // apron (asphalt) areas — everything else is grass
@@ -239,7 +243,13 @@ const AIRPORT_LAYOUT = (function () {
   const REMOTE = [];
   let rn = 1;
   const stand = (area, x, y, ny) => REMOTE.push({ num: 'R' + rn++, zone: 'remote', area, x, y, nx: 0, ny, remote: true });
-  for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) stand('west', 48 + i * 24, row ? 653 : 615, 1);
+  for (let row = 0; row < 2; row++) for (let i = 1; i < 8; i++) stand('west', 48 + i * 24, row ? 653 : 615, 1);   // beside T6 (outermost pair removed)
+  // T3: a common-use row between the two curved piers, noses toward the satellite, entered from the apron-edge lane
+  for (let y = 250; y <= 450; y += 25) if (Math.abs(y - 350) > 15) stand('satellite', 1040, y, 0); // n set below
+  REMOTE.filter(r => r.area === 'satellite').forEach(r => { r.nx = -1; r.ny = 0; });
+  // T1 / T2: the empty concrete north and south of the check-in hall — two rows tail-to-tail each side
+  [[8, 1], [88, -1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
+  [[692, -1], [612, 1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   const apronRows = (area, x0, x1, skip) => {
     for (let x = x0; x <= x1; x += 25) {
       if (skip.some(k => Math.abs(x - k) < 18)) continue;
@@ -249,8 +259,14 @@ const AIRPORT_LAYOUT = (function () {
   apronRows('west', 185, 610, [420]);
   apronRows('east', 990, 1435, [1190]);
   APRONS.push({ x1: 165, y1: 755, x2: 630, y2: 878 }, { x1: 975, y1: 755, x2: 1450, y2: 878 });
-  TAXILANES.push([[165, 812], [630, 812]], [[975, 812], [1450, 812]]);
-  const remoteRange = area => { const r = REMOTE.filter(x => x.area === area); return r[0].num + '–' + r[r.length - 1].num; };
+  TAXILANES.push([[165, 812], [630, 812]], [[975, 812], [1450, 812]],
+    [[1062, 215], [1062, 485]],                          // T3 pocket: pushback lane in front of the west-face gates
+    [[1478, 48], [1625, 48]], [[1478, 652], [1625, 652]], // T1/T2 remote rows (shared tail lane)
+    [[1478, 106], [1625, 106]], [[1478, 594], [1625, 594]]);   // in front of the hall cap gates
+  // number the stands area by area: west (T6 + south of T4) → T3 pocket → T1/T2 → east apron
+  const AREA_ORDER = ['west', 'satellite', 'dom', 'east'];
+  REMOTE.sort((p, q) => AREA_ORDER.indexOf(p.area) - AREA_ORDER.indexOf(q.area)).forEach((r, i) => { r.num = 'R' + (i + 1); });
+  const remoteRange = area => { const r = REMOTE.filter(x => x.area === area); return r.length ? r[0].num + '–' + r[r.length - 1].num : '—'; };
 
   // ── People mover (underground the whole way; shown on the map as an overlay) ──
   const MOVER = {
@@ -303,7 +319,7 @@ const AIRPORT_LAYOUT = (function () {
     t3: {
       name: 'T3 — Asia Satellite', status: 'ok', short: 'T3',
       desc: 'A free-standing satellite in the middle of the airfield, linked to T1/T2 and T4–T6 by the underground people mover. Its 2.4 km glass concourse keeps its old position. Two thinner curved piers leave the west face halfway along each half of the concourse and sweep toward the runways, mirrored north and south. The wall where the old connector to the domestic building used to join is now lined with gates.',
-      gates: '74–129 · 56 contact gates', remote: 'East remote apron (' + remoteRange('east') + ')', region: 'East & Southeast Asia, South Asia',
+      gates: '74–129 · 56 contact gates', remote: 'Between the curved piers (' + remoteRange('satellite') + ') + east remote apron (' + remoteRange('east') + ')', region: 'East & Southeast Asia, South Asia',
       peak: '≈45 ANA + JAL aircraft — JAL evening bank', capacity: 'Comfortable with towing. ANA (around 13:00) and JAL (around 19:00) peak at different times, so each airline has a home half and borrows the other half when it is free. Aircraft staying more than 3 hours are towed to the east remote apron.',
       airlines: { 'Star Alliance': ['ANA', 'Air China', 'Singapore Airlines', 'EVA Air', 'Thai Airways', 'Air India'], 'Oneworld': ['JAL', 'Cathay Pacific', 'Malaysia Airlines'], 'SkyTeam': ['China Eastern', 'China Southern', 'Korean Air', 'Vietnam Airlines', 'Garuda Indonesia'], 'Independent': ['China Airlines', 'Philippine Airlines'] },
       gateSplit: { 'Star Alliance': 'home side: north half 74–101', 'Oneworld': 'home side: south half 102–129', 'SkyTeam': 'common use, any free gate', 'Independent': 'common use, any free gate' },
@@ -311,12 +327,12 @@ const AIRPORT_LAYOUT = (function () {
     t2: {
       name: 'T2 — ANA Domestic', status: 'ok', short: 'T2',
       desc: 'The north half of the shared domestic building: ANA\'s domestic pier, its half of the connecting concourse, and its half of the landside check-in hall at the east end. T1 (JAL) is the mirror-image south half. ANA\'s international check-in for T3–T5 is in this hall too, with the people mover running airside to every gate.',
-      gates: '38–73 · 36 gates', remote: 'East remote apron (' + remoteRange('east') + ')', region: 'Domestic Japan', peak: '14 aircraft — midday', capacity: 'Comfortable.', airlines: ['ANA'],
+      gates: '38–73 · 36 gates', remote: 'Beside the check-in hall (' + remoteRange('dom') + ') + east remote apron', region: 'Domestic Japan', peak: '14 aircraft — midday', capacity: 'Comfortable.', airlines: ['ANA'],
     },
     t1: {
       name: 'T1 — JAL Domestic', status: 'ok', short: 'T1',
       desc: 'The south half of the shared domestic building: JAL\'s domestic pier, its half of the connecting concourse, and its half of the landside check-in hall at the east end. T2 (ANA) is the mirror-image north half. JAL\'s international check-in for T3–T5 is in this hall too, with the people mover running airside to every gate.',
-      gates: '1–37 · 37 gates', remote: 'East remote apron (' + remoteRange('east') + ')', region: 'Domestic Japan', peak: 'No JAL domestic schedule yet', capacity: 'Comfortable.', airlines: ['JAL'],
+      gates: '1–37 · 37 gates', remote: 'Beside the check-in hall (' + remoteRange('dom') + ') + east remote apron', region: 'Domestic Japan', peak: 'No JAL domestic schedule yet', capacity: 'Comfortable.', airlines: ['JAL'],
     },
   };
 
