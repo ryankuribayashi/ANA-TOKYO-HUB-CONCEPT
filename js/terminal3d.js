@@ -741,7 +741,9 @@ export function createTerminal3D(container, opts = {}) {
         : ({ star: 'ANA', oneworld: 'JAL', skyteam: 'skyteam' }[p.alliance] || 'other') + '|' + (p.region || 'asia');
       const arr = toMin(p.arr), dep = toMin(p.dep), days = p.arrDays || [0, 1, 2, 3, 4, 5, 6];
       const base = { carrier: p.al, livery: p.tail || '#6b7280', spec: p.ac, pool, dest: p.from, city: p.city, acName: p.acName || SPECS[p.ac].name,
-        airline: p.airline, alliance: p.alliance, partner: true, pairKey: p.al + p.inNo };
+        airline: p.airline, alliance: p.alliance, partner: true,
+        // ZIPAIR's 787s rotate across its network: pair with the next ZIPAIR departure to anywhere (fleet pairing)
+        pairKey: p.al === 'ZG' ? undefined : p.al + p.inNo };
       if (days.includes(dow)) items.push({ ...base, id: p.inNo + 'A', kind: 'arr', no: p.inNo, t: arr, s: arr, e: arr + 40 });
       if (days.includes(((dow - (p.depNextDay ? 1 : 0)) % 7 + 7) % 7)) items.push({ ...base, id: p.outNo + 'D', kind: 'dep', no: p.outNo, t: dep, s: dep - 95, e: dep });
     });
