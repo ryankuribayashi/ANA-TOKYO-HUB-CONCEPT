@@ -34,6 +34,15 @@ const SPECS = {
   '77W': { L: 18.5, S: 16.1, r: 0.77, eng: 0.6, name: 'Widebody (partner)' },
   '333': { L: 15.9, S: 15.1, r: 0.7, eng: 0.5, name: 'Widebody (partner)' },
   '320': { L: 9.4, S: 9.0, r: 0.5, eng: 0.34, name: 'Narrowbody (LCC)' },
+  // partner types (1 unit = 4 m)
+  '772': { L: 15.9, S: 15.2, r: 0.77, eng: 0.6, name: 'Boeing 777-200ER' },
+  '77L': { L: 15.9, S: 16.2, r: 0.77, eng: 0.6, name: 'Boeing 777-200LR' },
+  '748': { L: 19.1, S: 17.1, r: 0.8, eng: 0.5, name: 'Boeing 747-8' },
+  '388': { L: 18.2, S: 19.9, r: 0.95, eng: 0.55, name: 'Airbus A380' },
+  '332': { L: 14.7, S: 15.1, r: 0.7, eng: 0.5, name: 'Airbus A330-200' },
+  '339': { L: 15.9, S: 16.2, r: 0.7, eng: 0.55, name: 'Airbus A330-900neo' },
+  '763': { L: 13.7, S: 11.9, r: 0.62, eng: 0.48, name: 'Boeing 767-300ER' },
+  '7M8': { L: 9.9, S: 9.0, r: 0.5, eng: 0.36, name: 'Boeing 737 MAX 8' },
 };
 const ACFT_SPEC = { 1: '779', 8: '779', 12: '778', 9: '778', 13: '78J', 10: '78J', 6: '78J', 3: '789', 5: '788', 7: '788', 2: '35K', 4: '359', 11: '32Q' };
 
@@ -631,7 +640,7 @@ export function createTerminal3D(container, opts = {}) {
   }
   function aircraftGeometry(key) {
     if (geoCache[key]) return geoCache[key];
-    const sp = SPECS[key], { L: len, S, r } = sp, nb = S < 10;
+    const sp = SPECS[key], { L: len, S } = sp, r = sp.r * 1.3, nb = S < 10;   // fuselage a little fatter so it reads from afar
     const body = len * 0.68, nose = len * 0.1, tail = len * 0.22;
     const white = [], tailG = [], grey = [];
     const cyl = new THREE.CylinderGeometry(r, r, body, 20, 1, true); cyl.rotateX(Math.PI / 2); cyl.translate(0, 0, len / 2 - nose - body / 2);
@@ -683,6 +692,7 @@ export function createTerminal3D(container, opts = {}) {
     const mesh = new THREE.Mesh(geo, [mats.acWhite, tailMaterial(livery, key), mats.acGrey]);
     mesh.castShadow = true;
     const g = new THREE.Group(); g.add(mesh); mesh.position.y = geo.userData.gearY;
+    g.scale.setScalar(acScale);
     return g;
   }
 
@@ -713,7 +723,19 @@ export function createTerminal3D(container, opts = {}) {
         if (!e.days || e.days.includes(depDow)) items.push({ id: inNo + 'A', kind: 'arr', carrier, livery: carrier, spec, pool, no: inNo, dest, city, acName: AC[ac]?.name || SPECS[spec].name, t: arr, s: arr, e: arr + 40 });
       });
     }));
-    // illustrative partner / LCC traffic (deterministic per day) so other gates aren't empty
+    // foreign carriers from the real timetable (js/partners.js), parked in their alliance's area:
+    // Star → ANA side, oneworld → JAL side, SkyTeam / unaligned → their own gates; T4 = Americas, T5 = EMEA + Oceania
+    const toMin = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+    (G('PARTNERS') || []).forEach(p => {
+      if (!SPECS[p.ac]) return;
+      const pool = ({ star: 'ANA', oneworld: 'JAL', skyteam: 'skyteam' }[p.alliance] || 'other') + '|' + p.region;
+      const arr = toMin(p.arr), dep = toMin(p.dep), days = p.arrDays || [0, 1, 2, 3, 4, 5, 6];
+      const base = { carrier: p.al, livery: p.tail || '#6b7280', spec: p.ac, pool, dest: p.from, city: p.city, acName: p.acName || SPECS[p.ac].name,
+        airline: p.airline, alliance: p.alliance, partner: true, pairKey: p.al + p.inNo };
+      if (days.includes(dow)) items.push({ ...base, id: p.inNo + 'A', kind: 'arr', no: p.inNo, t: arr, s: arr, e: arr + 40 });
+      if (days.includes(((dow - (p.depNextDay ? 1 : 0)) % 7 + 7) % 7)) items.push({ ...base, id: p.outNo + 'D', kind: 'dep', no: p.outNo, t: dep, s: dep - 95, e: dep });
+    });
+    // illustrative traffic (deterministic per day) so the remaining gates aren't empty
     const R = rng(hash('day' + jstDate.toISOString().slice(0, 10)));
     const synth = (pool, n, specs, tails, label) => {
       for (let k = 0; k < n; k++) {
@@ -721,8 +743,10 @@ export function createTerminal3D(container, opts = {}) {
         items.push({ id: pool + k, kind: 'other', carrier: 'other', livery: tails[Math.floor(R() * tails.length)], spec, pool, no: label, dest: '', city: '', acName: SPECS[spec].name, t, s: t, e: t + dur, synthetic: true });
       }
     };
-    ['asia', 'na', 'long'].forEach(r => { synth('skyteam|' + r, 14, ['77W', '333', '359'], PARTNER_TAILS, 'SkyTeam carrier (illustrative)'); synth('other|' + r, 10, ['77W', '333'], PARTNER_TAILS, 'Independent carrier (illustrative)'); });
-    ['asia', 'na', 'long'].forEach(r => { synth('ANA|' + r, 8, ['77W', '333'], PARTNER_TAILS, 'Star Alliance partner (illustrative)'); synth('JAL|' + r, 6, ['77W', '333'], PARTNER_TAILS, 'oneworld partner (illustrative)'); });
+    // Asian partners aren't in partners.js yet; long-haul / Americas partner gates now come from the real timetable
+    const hasP = (G('PARTNERS') || []).length > 0, regs = hasP ? ['asia'] : ['asia', 'na', 'long'];
+    regs.forEach(r => { synth('skyteam|' + r, 14, ['77W', '333', '359'], PARTNER_TAILS, 'SkyTeam carrier (illustrative)'); synth('other|' + r, 10, ['77W', '333'], PARTNER_TAILS, 'Independent carrier (illustrative)'); });
+    regs.forEach(r => { synth('ANA|' + r, 8, ['77W', '333'], PARTNER_TAILS, 'Star Alliance partner (illustrative)'); synth('JAL|' + r, 6, ['77W', '333'], PARTNER_TAILS, 'oneworld partner (illustrative)'); });
     synth('lcc', 95, ['320', '320', '32Q'], LCC_TAILS, 'Low-cost carrier (illustrative)');
     // turnarounds: pair each arrival with the next departure of the same carrier/type from the same
     // gate pool. Quick turns (≤ 3 h) stay on the gate; longer stays are towed to a remote stand
@@ -732,6 +756,10 @@ export function createTerminal3D(container, opts = {}) {
     items.filter(i => i.kind === 'arr').sort((x, y) => x.t - y.t).forEach(arr => {
       let best = null, bestGap = 1e9;
       deps.forEach(d => {
+        if (arr.pairKey) {             // partner rotations: the published return flight, however long the stay
+          if (!used.has(d) && d.pairKey === arr.pairKey) { const gap = cyc(d.t - arr.t); if (gap >= 45 && gap < bestGap) { best = d; bestGap = gap; } }
+          return;
+        }
         if (used.has(d) || d.carrier !== arr.carrier || d.spec !== arr.spec || d.pool !== arr.pool) return;
         const gap = cyc(d.t - arr.t);
         if (gap >= (arr.pool.endsWith('|dom') ? 40 : 75) && gap <= 780 && gap < bestGap) { best = d; bestGap = gap; }
@@ -753,9 +781,9 @@ export function createTerminal3D(container, opts = {}) {
     };
     const take = (it, gate) => { it.gate = gate; (occ[gate] = occ[gate] || []).push(it); };
     // nearest remote stands first: T3 → its pocket; domestic → beside the T1/T2 hall; then the east apron
-    const REMOTE_ORDER = { asia: ['satellite', 'east', 'dom'], dom: ['dom', 'east', 'satellite'] };
+    const REMOTE_ORDER = { asia: ['satellite', 'east', 'dom'], dom: ['dom', 'east', 'satellite'], na: ['west', 't56'], long: ['t56', 'west'], lcc: ['t56', 'west'] };
     const remoteFor = it => {
-      const order = REMOTE_ORDER[it.pool.split('|')[1]] || ['west'];
+      const k = it.pool.split('|')[1] || it.pool; const order = REMOTE_ORDER[k] || REMOTE_ORDER[it.pool] || ['west', 't56'];
       return order.flatMap(area => L.REMOTE.filter(r => r.area === area));
     };
     const tryList = (it, list, spread) => {
@@ -763,14 +791,14 @@ export function createTerminal3D(container, opts = {}) {
       for (let k = 0; k < list.length; k++) { const gn = list[(start + k) % list.length]; if (free(gn, it)) return gn; }
       return null;
     };
-    const real = items.filter(i => !i.synthetic).sort((a, b) => a.s - b.s);
+    const real = items.filter(i => !i.synthetic).sort((a, b) => (a.partner ? 1 : 0) - (b.partner ? 1 : 0) || a.s - b.s);   // ANA/JAL first
     real.forEach(it => {
       const home = L.POOLS[it.pool] || [];
       let gate = null;
       // the gate the booking pages show for this flight (js/flights.js), if it's free
       const gOut = G('nrtGateOut'), gIn = G('nrtGateIn'), gJal = G('jalGateLabel');
       let label = '';
-      try { label = it.carrier === 'JAL' ? gJal('', it.dest) : it.kind === 'dep' ? gOut(it.dest) : gIn(it.dest, false); } catch (e) { /* older flights.js */ }
+      try { if (!it.partner) label = it.carrier === 'JAL' ? gJal('', it.dest) : it.kind === 'dep' ? gOut(it.dest) : gIn(it.dest, false); } catch (e) { /* older flights.js */ }
       const pref = +((label || '').match(/Gate (\d+)/) || [])[1];
       if (pref && home.includes(pref) && free(pref, it)) gate = pref;
       if (gate == null) gate = tryList(it, home, true);
@@ -809,6 +837,8 @@ export function createTerminal3D(container, opts = {}) {
   }
 
   const aircraftGroup = new THREE.Group(); world.add(aircraftGroup);
+  // aircraft are drawn larger than life (×1.3) and grow a little more as the camera pulls back
+  let acScale = 1.3;
   const active = new Map();        // id → { obj, it }
   function nowMinutesJST() { const d = new Date(state.simTime + 9 * 3600000); return { min: d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, date: d }; }
   function visibleCarrier(it) { return state.filter === 'all' || it.carrier === state.filter; }
@@ -818,7 +848,7 @@ export function createTerminal3D(container, opts = {}) {
     let back = 0;
     const depT = it.kind === 'dep' ? it.t : it.turn ? it.turn.t : null;
     if (depT != null && cyc(depT - min) < 4) back = (1 - cyc(depT - min) / 4) * 22;      // pushback in the last 4 min
-    const d = 3 + sp.L / 2 + back, p = W(g.x + g.nx * d, g.y + g.ny * d);
+    const d = 3 + sp.L * acScale / 2 + back, p = W(g.x + g.nx * d, g.y + g.ny * d);
     obj.position.set(p.x, 0, p.z);
     obj.rotation.set(0, Math.atan2(-g.nx, -g.ny), 0);                                        // nose toward the building
   }
@@ -958,7 +988,7 @@ export function createTerminal3D(container, opts = {}) {
     const g = gateByNum[it.gate];
     if (it.kind === 'stay') {
       const d = it.turn;
-      return { no: it.no.replace(/\d+$/, n => n) + ' → ' + d.no, carrier: it.carrier, synthetic: false, aircraft: it.acName,
+      return { no: it.no.replace(/\d+$/, n => n) + ' → ' + d.no, carrier: it.carrier, synthetic: false, aircraft: it.acName, airline: it.airline, alliance: it.alliance, tail: it.partner ? it.livery : '',
         route: `Between flights: arrived from ${it.city} (${it.dest}), next ${d.city} (${d.dest})`,
         time: `Departs ${hhmm(d.t)} JST · back on a contact gate from ${hhmm(d.t - 95)}`,
         where: (g && g.remote ? 'Towed to remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || '')) , next: '' };
@@ -966,7 +996,7 @@ export function createTerminal3D(container, opts = {}) {
     const where = it.phase ? (it.phase === 'takeoff' ? 'Taking off · runway ' : 'On approach · runway ') + runwayFor(it.phase, it.rwy).id.split('/')[state.flowNorth ? 1 : 0]
       : (g && g.remote ? 'Remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || ''));
     return {
-      no: it.no, carrier: it.carrier, synthetic: !!it.synthetic, aircraft: it.acName,
+      no: it.no, carrier: it.carrier, synthetic: !!it.synthetic, aircraft: it.acName, airline: it.airline, alliance: it.alliance, tail: it.partner ? it.livery : '',
       route: it.synthetic ? '' : it.kind === 'dep' || it.phase === 'takeoff' ? `Tokyo → ${it.city} (${it.dest})` : `${it.city} (${it.dest}) → Tokyo`,
       time: it.synthetic ? '' : (it.kind === 'dep' || it.phase === 'takeoff' ? 'Departs ' : 'Arrives ') + hhmm(it.t) + ' JST',
       where,
@@ -1041,6 +1071,8 @@ export function createTerminal3D(container, opts = {}) {
     const dist = camera.position.distanceTo(controls.target);
     // the cloud deck fades out as the camera climbs toward it, so plan view stays clear
     clouds.material.opacity = (clouds.userData.base || 0) * THREE.MathUtils.clamp((420 - camera.position.y) / 220, 0, 1);
+    const sc = 1.3 * THREE.MathUtils.clamp(1 + (dist - 450) / 1400, 1, 1.55);
+    if (Math.abs(sc - acScale) > 0.01) { acScale = sc; active.forEach(({ obj }) => obj.scale.setScalar(acScale)); }
     const ml = mover.group.visible && dist < 750;
     if (ml !== mover.labelsOn) { mover.labelsOn = ml; mover.group.children.forEach(o => { if (o.isCSS2DObject) o.visible = ml; }); }
     const gl = state.gateLabels && dist < 700;

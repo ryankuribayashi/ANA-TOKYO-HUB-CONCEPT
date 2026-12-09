@@ -243,7 +243,7 @@ const AIRPORT_LAYOUT = (function () {
   const REMOTE = [];
   let rn = 1;
   const stand = (area, x, y, ny) => REMOTE.push({ num: 'R' + rn++, zone: 'remote', area, x, y, nx: 0, ny, remote: true });
-  for (let row = 0; row < 2; row++) for (let i = 1; i < 8; i++) stand('west', 48 + i * 24, row ? 653 : 615, 1);   // beside T6 (outermost pair removed)
+  for (let row = 0; row < 2; row++) for (let i = 1; i < 8; i++) stand('t56', 48 + i * 24, row ? 653 : 615, 1);   // beside T6 — shared by T5 + T6 (outermost pair removed)
   // T3: a common-use row between the two curved piers, noses toward the satellite, entered from the apron-edge lane
   for (let y = 250; y <= 450; y += 25) if (Math.abs(y - 350) > 15) stand('satellite', 1040, y, 0); // n set below
   REMOTE.filter(r => r.area === 'satellite').forEach(r => { r.nx = -1; r.ny = 0; });
@@ -264,7 +264,7 @@ const AIRPORT_LAYOUT = (function () {
     [[1478, 48], [1625, 48]], [[1478, 652], [1625, 652]], // T1/T2 remote rows (shared tail lane)
     [[1478, 106], [1625, 106]], [[1478, 594], [1625, 594]]);   // in front of the hall cap gates
   // number the stands area by area: west (T6 + south of T4) → T3 pocket → T1/T2 → east apron
-  const AREA_ORDER = ['west', 'satellite', 'dom', 'east'];
+  const AREA_ORDER = ['t56', 'west', 'satellite', 'dom', 'east'];
   REMOTE.sort((p, q) => AREA_ORDER.indexOf(p.area) - AREA_ORDER.indexOf(q.area)).forEach((r, i) => { r.num = 'R' + (i + 1); });
   const remoteRange = area => { const r = REMOTE.filter(x => x.area === area); return r.length ? r[0].num + '–' + r[r.length - 1].num : '—'; };
 
@@ -304,7 +304,7 @@ const AIRPORT_LAYOUT = (function () {
     t5: {
       name: 'T5 — Europe, Middle East & Oceania', status: 'ok', short: 'T5',
       desc: 'Mirror image of T4 north of the people-mover line, with its horseshoe opening south toward T4. It handles Europe, the Middle East, Africa and Oceania. Two piers reach east and one west, plus courtyard gates for overnight widebodies.',
-      gates: '168–205 · 38 contact gates', remote: 'West remote apron (' + remoteRange('west') + ')', region: 'Europe / Middle East / Africa / Oceania',
+      gates: '168–205 · 38 contact gates', remote: 'Beside T6, shared with T6 (' + remoteRange('t56') + ') + west remote apron (' + remoteRange('west') + ')', region: 'Europe / Middle East / Africa / Oceania',
       peak: '≈23 departures — late-night bank', capacity: 'Comfortable: 38 contact gates against a peak of about 23 departures, leaving room for codeshare hubs (IST, FRA, DOH) to grow.',
       airlines: { 'Star Alliance': ['ANA', 'Lufthansa', 'Swiss', 'Austrian Airlines', 'LOT Polish Airlines', 'Turkish Airlines', 'Ethiopian Airlines', 'Air New Zealand'], 'Oneworld': ['JAL', 'British Airways', 'Iberia', 'Qantas', 'Finnair', 'Qatar Airways'], 'SkyTeam': ['Air France', 'KLM'], 'Independent': ['Emirates', 'Etihad Airways'] },
       gateSplit: { 'Star Alliance': '168–185 · 18 gates', 'Oneworld': '186–195 · 10 gates', 'SkyTeam': '196–200 · 5 gates', 'Independent': '201–205 · 5 gates' },
@@ -312,7 +312,7 @@ const AIRPORT_LAYOUT = (function () {
     t6: {
       name: 'T6 — International Low-Cost', status: 'ok', short: 'T6',
       desc: 'The westernmost building: a semicircular glass hall with its flat landside edge facing west and the curved airside edge facing east. Four radial piers along the curve add gates without making the hall itself any bigger. It has its own check-in, security and customs, plus a people-mover station on the main line.',
-      gates: '206–239 · 34 contact gates', remote: '—', region: 'International LCC (Asia / Pacific)',
+      gates: '206–239 · 34 contact gates', remote: 'Beside T6, shared with T5 (' + remoteRange('t56') + ')', region: 'International LCC (Asia / Pacific)',
       peak: '—', capacity: 'LCC-only zone, outside the ANA/JAL banks. Its 34 gates are sized for quick narrowbody turns.',
       airlines: ['Zip Air', 'Peach', 'Scoot', 'AirAsia X', 'Cebu Pacific', 'VietJet', 'Jetstar', 'HK Express', 'IndiGo', 'flydubai', 'Batik Air Malaysia', 'Jin Air', 'Jeju Air', "T'way Air"],
     },

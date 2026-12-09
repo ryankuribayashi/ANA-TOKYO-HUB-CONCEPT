@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=4';
+import { createTerminal3D } from './terminal3d.js?v=5';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -96,8 +96,9 @@ if (!webglOK()) {
       $('t3dCardBody').innerHTML = f.synthetic
         ? `<div class="t3d-card-no">${f.no.replace(' (illustrative)', '')}<i>Illustrative</i></div>
            <div class="t3d-card-row">${f.aircraft}</div><div class="t3d-card-row">${f.where}</div>
-           <div class="t3d-card-row" style="opacity:.6">Partner and LCC traffic is shown so the other gates aren't empty. Only ANA and JAL flights come from the real timetable.</div>`
-        : `<div class="t3d-card-no">${f.no}<i style="background:${f.carrier === 'JAL' ? '#C8102E' : '#0B3D91'}">${f.carrier}</i></div>
+           <div class="t3d-card-row" style="opacity:.6">Low-cost and Asian partner traffic is illustrative, so those gates aren't empty. ANA, JAL and the long-haul foreign carriers come from the real timetable.</div>`
+        : `<div class="t3d-card-no">${f.no}<i style="background:${f.tail || (f.carrier === 'JAL' ? '#C8102E' : '#0B3D91')}">${f.carrier}</i></div>
+           ${f.airline ? `<div class="t3d-card-row" style="opacity:.8">${f.airline} · ${({ star: 'Star Alliance', oneworld: 'oneworld', skyteam: 'SkyTeam' })[f.alliance] || 'No alliance'}</div>` : ''}
            <div class="t3d-card-row"><b>${f.route}</b></div><div class="t3d-card-row">${f.time}</div>
            <div class="t3d-card-row">${f.aircraft}</div><div class="t3d-card-row">${f.where}</div>${f.next ? `<div class="t3d-card-row" style="opacity:.75">${f.next}</div>` : ''}`;
       card.classList.add('show');
