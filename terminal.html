@@ -74,7 +74,7 @@
     <div class="t3d-hero-inner">
       <div class="t3d-hero-tag">TOKYO MEGA HUB · LIVE 3D</div>
       <h1>Terminal Map</h1>
-      <p>Long, curved glass terminals under one wave-shaped roof. An underground people mover links the Main Hall, the T1/T2 domestic building and the T3 satellite to T4, T5 and T6. Live aircraft from the ANA and JAL timetable sit at their gates, and the sun, sky and weather follow the real local time at Narita.</p>
+      <p>Long, curved glass terminals under one wave-shaped roof. An underground people mover links the T1/T2 domestic building and the T3 satellite to T4, T5 and T6. Live aircraft from the ANA and JAL timetable sit at their gates, and the sun, sky and weather follow the real local time at Narita.</p>
     </div>
   </div>
 
@@ -92,7 +92,7 @@
 
   <div class="t3d-section">
     <h2 class="t3d-section-title">Interactive 3D Airport</h2>
-    <p class="t3d-section-sub">From west to east: T6, the T4/T5 horseshoes, the north–south runway pair, the T3 satellite with its curved piers, the domestic building (T2 · ANA north, T1 · JAL south) and the Main Hall. Choose a view or click any terminal.</p>
+    <p class="t3d-section-sub">From west to east: T6, the T4/T5 horseshoes, the north–south runway pair, the T3 satellite with its curved piers, and the domestic building with its check-in hall, split down the middle into T2 (ANA, north) and T1 (JAL, south). Choose a view or click any terminal.</p>
 
     <div class="t3d-viewer" id="t3dViewer" data-theme="ana" data-zone="t4"></div>
 
@@ -107,7 +107,7 @@
     <div class="term-info-panel" id="termInfoPanel"></div>
 
     <div class="term-connect-note">
-      <strong>People mover:</strong> one underground line every minute: T6 ↔ T4/T5 ↔ T3 ↔ T1 · T2 ↔ Main Hall. A short spur from the T4/T5 station serves both horseshoes, and the line runs beneath the runways and aprons so no aircraft has to cross it. Check-in, security and customs for T1–T5 are in the Main Hall. T6 has its own landside hall.
+      <strong>People mover:</strong> one underground line every minute: T6 ↔ T4/T5 ↔ T3 ↔ T1 · T2 piers ↔ T1 · T2 check-in hall. A short spur from the T4/T5 station serves both horseshoes, and the line runs beneath the runways and aprons so no aircraft has to cross it. ANA checks in at T2's hall and JAL at T1's, for domestic and for international flights from T3–T5. T6 has its own landside hall.
     </div>
 
     <div class="t3d-gallery">
@@ -122,11 +122,11 @@
 window.addEventListener('scroll', function () { var nav = document.getElementById('navbar'); if (nav) nav.classList.toggle('scrolled', window.scrollY > 10); });
 </script>
 <script src="js/airports.js?v=12"></script>
-<script src="js/flights.js?v=18"></script>
+<script src="js/flights.js?v=19"></script>
 <script src="js/network.js?v=5"></script>
-<script src="js/airport-layout.js?v=2"></script>
+<script src="js/airport-layout.js?v=3"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/terminal-page.js?v=2"></script>
+<script type="module" src="js/terminal-page.js?v=3"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

@@ -259,7 +259,7 @@ function jalGateLabel(raw, code) {
     const r = region(code), h = hashN(code);
     if (r === 'DOMESTIC') return `T1 Domestic, Gate ${1 + h % 37} (JAL)`;
     if (r === 'NA')   return `T4, Gate ${148 + h % 10} (JAL)`;
-    if (r === 'ASIA') return `T3, Gate ${100 + h % 14} (JAL)`;
+    if (r === 'ASIA') return `T3, Gate ${102 + h % 28} (JAL)`;
     return `T5, Gate ${186 + h % 10} (JAL)`;
   }
   return raw.replace(/\(ANA\)$/, '(JAL)').replace(/\(Star Alliance\)$/, '(JAL)');

@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=2';
+import { createTerminal3D } from './terminal3d.js?v=3';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -48,7 +48,7 @@ function showZone(id) {
 // ── Overlay UI ────────────────────────────────────────────────────────────
 const ui = document.createElement('div');
 ui.className = 't3d-ui';
-const VIEW_BTNS = [['overview', 'Overview'], ['main', 'Main Hall'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
+const VIEW_BTNS = [['overview', 'Overview'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
   ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['plan', 'Plan view']];
 ui.innerHTML = `
   <div class="t3d-views t3d-glass">${VIEW_BTNS.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}</div>

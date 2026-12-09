@@ -279,7 +279,7 @@ export function createTerminal3D(container, opts = {}) {
     });
     const hw = b.w / 2, H = b.h;
     const roofY = (u, s) => {               // u: -eave..w+eave across, s: 0..total along
-      const taper = straight && !b.pier ? 0.72 + 0.28 * Math.sin(Math.PI * s / total) : 1;
+      const taper = straight && !b.pier && !b.noTaper ? 0.72 + 0.28 * Math.sin(Math.PI * s / total) : 1;
       const k = u / b.w;
       if (k < 0 || k > 1) return H - 0.25;
       return H + b.crest * taper * Math.pow(Math.sin(Math.PI * k), 0.62) * (1.12 - 0.24 * k);
@@ -557,47 +557,70 @@ export function createTerminal3D(container, opts = {}) {
     ['asia', 'na', 'long'].forEach(r => { synth('skyteam|' + r, 14, ['77W', '333', '359'], PARTNER_TAILS, 'SkyTeam carrier (illustrative)'); synth('other|' + r, 10, ['77W', '333'], PARTNER_TAILS, 'Independent carrier (illustrative)'); });
     ['asia', 'na', 'long'].forEach(r => { synth('ANA|' + r, 8, ['77W', '333'], PARTNER_TAILS, 'Star Alliance partner (illustrative)'); synth('JAL|' + r, 6, ['77W', '333'], PARTNER_TAILS, 'oneworld partner (illustrative)'); });
     synth('lcc', 95, ['320', '320', '32Q'], LCC_TAILS, 'Low-cost carrier (illustrative)');
-    // turnarounds: an arriving aircraft stays at its gate until the next departure of the same
-    // carrier/type from the same gate pool (within 7 h, or overnight for late-evening arrivals) — one gate visit instead of two
-    const deps = items.filter(i => i.kind === 'dep').sort((x, y) => x.t - y.t), used = new Set();
+    // turnarounds: pair each arrival with the next departure of the same carrier/type from the same
+    // gate pool. Quick turns (≤ 3 h) stay on the gate; longer stays are towed to a remote stand
+    // after arrival and towed back 95 min before departure, so contact gates are free for the banks.
+    const TOW_AFTER = 180;
+    const deps = items.filter(i => i.kind === 'dep').sort((x, y) => x.t - y.t), used = new Set(), stays = [];
     items.filter(i => i.kind === 'arr').sort((x, y) => x.t - y.t).forEach(arr => {
       let best = null, bestGap = 1e9;
       deps.forEach(d => {
         if (used.has(d) || d.carrier !== arr.carrier || d.spec !== arr.spec || d.pool !== arr.pool) return;
         const gap = cyc(d.t - arr.t);
-        if (gap >= (arr.pool.endsWith('|dom') ? 40 : 75) && gap <= (cyc(arr.t - 1140) < 480 ? 780 : 420) && gap < bestGap) { best = d; bestGap = gap; }
+        if (gap >= (arr.pool.endsWith('|dom') ? 40 : 75) && gap <= 780 && gap < bestGap) { best = d; bestGap = gap; }
       });
-      if (best) { used.add(best); arr.e = arr.t + bestGap; arr.turn = best; best.merged = true; }
+      if (!best) return;
+      used.add(best); arr.turn = best;
+      if (bestGap <= TOW_AFTER) { arr.e = arr.t + bestGap; best.merged = true; }
+      else stays.push({ ...arr, id: arr.id + 'S', kind: 'stay', s: arr.t + 40, e: arr.t + bestGap - 95, arrItem: arr });
     });
     for (let i = items.length - 1; i >= 0; i--) if (items[i].merged) items.splice(i, 1);
-    // gate assignment: greedy by start time; neighbouring-gate conflicts respected; overflow → remote
-    items.sort((a, b) => a.s - b.s);
+    // gate assignment, in priority order: (1) ANA/JAL flights at their home side, spilling to the rest
+    // of the terminal, then the remote apron nearest that terminal; (2) long stays keep their
+    // arrival gate, or move to another gate free for the whole stay, else are towed remote; (3) illustrative partner traffic fills what's left
     const occ = {};                                   // gate → [intervals]
     const free = (gate, it) => {
       const g = gateByNum[gate]; if (!g || g.restricted) return false;
       if ((occ[gate] || []).some(o => winOverlap(o, it))) return false;
       return !(L.GATE_CONFLICTS[gate] || []).some(n2 => (occ[n2] || []).some(o => winOverlap(o, it)));
     };
-    items.forEach(it => {
-      const pool = L.POOLS[it.pool] || [];
-      const start = hash(it.dest || it.id) % Math.max(1, pool.length);       // spread routes along the pool
+    const take = (it, gate) => { it.gate = gate; (occ[gate] = occ[gate] || []).push(it); };
+    const remoteFor = it => L.REMOTE.filter(r => r.area === (/\|(asia|dom)$/.test(it.pool) ? 'east' : 'west'));
+    const tryList = (it, list, spread) => {
+      const start = spread ? hash(it.dest || it.id) % Math.max(1, list.length) : 0;
+      for (let k = 0; k < list.length; k++) { const gn = list[(start + k) % list.length]; if (free(gn, it)) return gn; }
+      return null;
+    };
+    const real = items.filter(i => !i.synthetic).sort((a, b) => a.s - b.s);
+    real.forEach(it => {
+      const home = L.POOLS[it.pool] || [];
       let gate = null;
       // the gate the booking pages show for this flight (js/flights.js), if it's free
-      if (!it.synthetic) {
-        const gOut = G('nrtGateOut'), gIn = G('nrtGateIn'), gJal = G('jalGateLabel');
-        let label = '';
-        try { label = it.carrier === 'JAL' ? gJal('', it.dest) : it.kind === 'dep' ? gOut(it.dest) : gIn(it.dest, false); } catch (e) { /* older flights.js */ }
-        const pref = +((label || '').match(/Gate (\d+)/) || [])[1];
-        if (pref && pool.includes(pref) && free(pref, it)) gate = pref;
-      }
-      for (let k = 0; k < pool.length && gate == null; k++) { const gn = pool[(start + k) % pool.length]; if (free(gn, it)) gate = gn; }
-      if (gate == null && !it.synthetic) for (const r of L.REMOTE) if (free(r.num, it)) { gate = r.num; break; }
-      if (gate != null) { it.gate = gate; (occ[gate] = occ[gate] || []).push(it); }
+      const gOut = G('nrtGateOut'), gIn = G('nrtGateIn'), gJal = G('jalGateLabel');
+      let label = '';
+      try { label = it.carrier === 'JAL' ? gJal('', it.dest) : it.kind === 'dep' ? gOut(it.dest) : gIn(it.dest, false); } catch (e) { /* older flights.js */ }
+      const pref = +((label || '').match(/Gate (\d+)/) || [])[1];
+      if (pref && home.includes(pref) && free(pref, it)) gate = pref;
+      if (gate == null) gate = tryList(it, home, true);
+      if (gate == null) gate = tryList(it, (L.SPILL || {})[it.pool] || [], false);
+      if (gate == null) gate = tryList(it, remoteFor(it).map(r => r.num), false);
+      if (gate != null) take(it, gate);
+    });
+    stays.sort((a, b) => a.s - b.s).forEach(st => {
+      const g0 = st.arrItem.gate;
+      let gate = (g0 != null && !gateByNum[g0].remote && free(g0, st)) ? g0 : null;
+      if (gate == null) gate = tryList(st, [...(L.POOLS[st.pool] || []), ...((L.SPILL || {})[st.pool] || [])], false);   // any gate free for the whole stay
+      if (gate == null) gate = tryList(st, remoteFor(st).map(r => r.num), false);
+      if (gate != null) { take(st, gate); st.towed = gate !== g0; items.push(st); }
+    });
+    items.filter(i => i.synthetic).sort((a, b) => a.s - b.s).forEach(it => {
+      const gate = tryList(it, [...(L.POOLS[it.pool] || []), ...((L.SPILL || {})[it.pool] || [])], true);
+      if (gate != null) take(it, gate);
     });
     // runway movements for the real ANA/JAL flights
     const moves = [];
     items.forEach(it => {
-      if (it.synthetic) return;
+      if (it.synthetic || it.kind === 'stay') return;
       const rwy = hash(it.no) % 2;
       if (it.kind === 'dep') moves.push({ ...it, id: it.id + 'R', phase: 'takeoff', s: it.t + 10, e: it.t + 13.5, rwy });
       if (it.kind === 'arr') moves.push({ ...it, id: it.id + 'R', phase: 'landing', s: it.t - 10, e: it.t - 6.5, rwy });
@@ -761,6 +784,13 @@ export function createTerminal3D(container, opts = {}) {
   });
   function describe(it) {
     const g = gateByNum[it.gate];
+    if (it.kind === 'stay') {
+      const d = it.turn;
+      return { no: it.no.replace(/\d+$/, n => n) + ' → ' + d.no, carrier: it.carrier, synthetic: false, aircraft: it.acName,
+        route: `Between flights: arrived from ${it.city} (${it.dest}), next ${d.city} (${d.dest})`,
+        time: `Departs ${hhmm(d.t)} JST · back on a contact gate from ${hhmm(d.t - 95)}`,
+        where: (g && g.remote ? 'Towed to remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || '')) , next: '' };
+    }
     const where = it.phase ? (it.phase === 'takeoff' ? 'Taking off · runway ' : 'On approach · runway ') + runwayFor(it.phase, it.rwy).id.split('/')[state.flowNorth ? 1 : 0]
       : (g && g.remote ? 'Remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || ''));
     return {
@@ -774,8 +804,8 @@ export function createTerminal3D(container, opts = {}) {
   function setHighlight(zone) {
     Object.entries(zoneMats).forEach(([k, m]) => {
       const z = k.split('|')[0];
-      m.color.setHex(z === zone ? (k.endsWith('roof') ? ACCENT : 0xffffff) : 0xffffff);
-      if (z === zone && k.endsWith('roof')) m.color.lerp(new THREE.Color(0xffffff), 0.45);
+      m.color.setHex(z === zone ? (k.endsWith('roof') ? ACCENT : 0xcfe3ff) : 0xffffff);   // selected: tinted roof + bluer glass
+      if (z === zone && k.endsWith('roof')) m.color.lerp(new THREE.Color(0xffffff), 0.12);
     });
     zoneLabels.forEach(o => o.element.classList.toggle('active', o.element.dataset.zone === zone));
   }
