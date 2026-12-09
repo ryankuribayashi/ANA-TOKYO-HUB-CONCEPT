@@ -781,9 +781,12 @@ export function createTerminal3D(container, opts = {}) {
     };
     const take = (it, gate) => { it.gate = gate; (occ[gate] = occ[gate] || []).push(it); };
     // nearest remote stands first: T3 → its pocket; domestic → beside the T1/T2 hall; then the east apron
-    const REMOTE_ORDER = { asia: ['satellite', 'east', 'dom'], dom: ['dom', 'east', 'satellite'], na: ['west', 't56'], long: ['t56', 'west'], lcc: ['t56', 'west'] };
+    // closest first: T4/T5/T6 → beside T6, then the west apron; T3 → between its piers, then outside them
+    // (own side first), then the east apron; domestic → beside the T1/T2 hall
+    const REMOTE_ORDER = { asia: ['satellite', 't3n', 't3s', 'east', 'dom'], 'JAL|asia': ['satellite', 't3s', 't3n', 'east', 'dom'],
+      dom: ['dom', 'east', 'satellite'], na: ['t56', 'west'], long: ['t56', 'west'], lcc: ['t56', 'west'] };
     const remoteFor = it => {
-      const k = it.pool.split('|')[1] || it.pool; const order = REMOTE_ORDER[k] || REMOTE_ORDER[it.pool] || ['west', 't56'];
+      const k = it.pool.split('|')[1] || it.pool; const order = REMOTE_ORDER[it.pool] || REMOTE_ORDER[k] || ['t56', 'west'];
       return order.flatMap(area => L.REMOTE.filter(r => r.area === area));
     };
     const tryList = (it, list, spread) => {
@@ -806,12 +809,31 @@ export function createTerminal3D(container, opts = {}) {
       if (gate == null) gate = tryList(it, remoteFor(it).map(r => r.num), false);
       if (gate != null) take(it, gate);
     });
+    // long stays: stay on the arrival gate until another flight needs it, then tow (10 min before) to
+    // another contact gate free for the rest of the stay, else the nearest remote stand
+    const needAt = (gate, st) => {                     // minutes into the stay when this gate is next needed
+      let first = st.e - st.s;
+      [gate, ...(L.GATE_CONFLICTS[gate] || [])].forEach(gn => (occ[gn] || []).forEach(o => {
+        if (o === st.arrItem || o.arrItem === st.arrItem) return;
+        if (inWin(st.s, o.s, o.e)) first = 0;
+        else { const d = cyc(o.s - st.s); if (d < first) first = d; }
+      }));
+      return first;
+    };
     stays.sort((a, b) => a.s - b.s).forEach(st => {
-      const g0 = st.arrItem.gate;
-      let gate = (g0 != null && !gateByNum[g0].remote && free(g0, st)) ? g0 : null;
-      if (gate == null) gate = tryList(st, [...(L.POOLS[st.pool] || []), ...((L.SPILL || {})[st.pool] || [])], false);   // any gate free for the whole stay
-      if (gate == null) gate = tryList(st, remoteFor(st).map(r => r.num), false);
-      if (gate != null) { take(st, gate); st.towed = gate !== g0; items.push(st); }
+      const g0 = st.arrItem.gate, len = st.e - st.s;
+      let keep = (g0 != null && !gateByNum[g0].remote) ? needAt(g0, st) - 10 : 0;
+      if (keep >= len - 10) { take(st, g0); st.towed = false; items.push(st); return; }   // the gate is free all stay
+      let rest = st;
+      if (keep >= 20) {                                 // part 1: on the arrival gate until it's needed
+        const a1 = { ...st, id: st.id + '1', e: st.s + keep, towAt: st.s + keep };
+        take(a1, g0); items.push(a1);
+        rest = { ...st, id: st.id + '2', s: st.s + keep };
+        a1.next = rest;
+      }
+      let gate = tryList(rest, [...(L.POOLS[rest.pool] || []), ...((L.SPILL || {})[rest.pool] || [])], false);
+      if (gate == null) gate = tryList(rest, remoteFor(rest).map(r => r.num), false);
+      if (gate != null) { take(rest, gate); rest.towed = true; items.push(rest); }
     });
     items.filter(i => i.synthetic).sort((a, b) => a.s - b.s).forEach(it => {
       const gate = tryList(it, [...(L.POOLS[it.pool] || []), ...((L.SPILL || {})[it.pool] || [])], true);
@@ -987,11 +1009,14 @@ export function createTerminal3D(container, opts = {}) {
   function describe(it) {
     const g = gateByNum[it.gate];
     if (it.kind === 'stay') {
-      const d = it.turn;
-      return { no: it.no.replace(/\d+$/, n => n) + ' → ' + d.no, carrier: it.carrier, synthetic: false, aircraft: it.acName, airline: it.airline, alliance: it.alliance, tail: it.partner ? it.livery : '',
+      const d = it.turn, gl = n => (gateByNum[n]?.remote ? 'remote stand ' : 'gate ') + n;
+      let where = it.next ? `Parked at gate ${it.gate} · towed to ${gl(it.next.gate)} at ${hhmm(it.towAt)} when the gate is needed`
+        : it.towed ? (g && g.remote ? 'Towed to remote stand ' + it.gate : 'Towed to gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || ''))
+        : 'Parked at gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || '');
+      return { no: it.no + ' → ' + d.no, carrier: it.carrier, synthetic: false, aircraft: it.acName, airline: it.airline, alliance: it.alliance, tail: it.partner ? it.livery : '',
         route: `Between flights: arrived from ${it.city} (${it.dest}), next ${d.city} (${d.dest})`,
-        time: `Departs ${hhmm(d.t)} JST · back on a contact gate from ${hhmm(d.t - 95)}`,
-        where: (g && g.remote ? 'Towed to remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || '')) , next: '' };
+        time: `Departs ${hhmm(d.t)} JST` + (it.towed || it.next ? ` · on its departure gate from ${hhmm(d.t - 95)}` : ''),
+        where, next: '' };
     }
     const where = it.phase ? (it.phase === 'takeoff' ? 'Taking off · runway ' : 'On approach · runway ') + runwayFor(it.phase, it.rwy).id.split('/')[state.flowNorth ? 1 : 0]
       : (g && g.remote ? 'Remote stand ' + it.gate : 'Gate ' + it.gate + ' · ' + (L.ZONES[g?.zone]?.short || ''));
