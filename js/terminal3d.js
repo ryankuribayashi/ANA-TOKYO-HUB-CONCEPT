@@ -231,7 +231,7 @@ export function createTerminal3D(container, opts = {}) {
   };
   // The airport site: mown grass inside a perimeter road and fence, framed by a belt of trees.
   // Outside it the land darkens and fades into haze, so the view stays on the airport.
-  const SITE = { x1: -1490, x2: 1050, z1: -960, z2: 725 };   // west edge pushed out for the landside loop beside T6            // world units, ~90 beyond the outermost runway/apron
+  const SITE = { x1: -1490, x2: 1500, z1: -960, z2: 725 };   // west edge pushed out for the landside loop beside T6            // world units, ~90 beyond the outermost runway/apron
   const SW = SITE.x2 - SITE.x1, SH = SITE.z2 - SITE.z1, SCX = (SITE.x1 + SITE.x2) / 2, SCZ = (SITE.z1 + SITE.z2) / 2;
   flat(SW, SH, mats.grass, SCX, SCZ, -0.6, 0, [SW / 50, SH / 50]);
   {
@@ -258,7 +258,7 @@ export function createTerminal3D(container, opts = {}) {
      [5, SH - inset * 2, SITE.x1 + inset, SCZ, 0], [5, SH - inset * 2, SITE.x2 - inset, SCZ, 0]].forEach(([w, h, x, z]) => flat(w, h, roadMat, x, z, -0.45));
     // a tall security fence all the way round (mesh panels on posts, outward-leaning top), open only where the
     // expressway and the rail line come in from the west
-    const FH = 2.6, gaps = [[130, 245]];
+    const FH = 2.6, gaps = [[130, 320]];
     const run = (ax, az, bx, bz) => {
       const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
       for (let s0 = 0; s0 < len; s0 += 12) {
@@ -292,7 +292,7 @@ export function createTerminal3D(container, opts = {}) {
       else { x = SITE.x1 - 600 + rnd() * (SW + 1200); z = SITE.z1 - 600 + rnd() * (SH + 1200); }
       const dx = Math.max(SITE.x1 - x, 0, x - SITE.x2), dz = Math.max(SITE.z1 - z, 0, z - SITE.z2), d = Math.hypot(dx, dz);
       if (d < 22 || d > 650) continue;                                  // keep a clear strip outside the fence
-      if (x < SITE.x1 && z > 130 && z < 245) continue;                  // the expressway + rail corridor
+      if (x < SITE.x1 && z > 130 && z < 320) continue;                  // the expressway + rail corridor
       const h = 5 + rnd() * 6, r = h * (0.3 + rnd() * 0.12);
       m4.compose(p.set(x, -1.2, z), q, sc.set(r, h, r)); trees.setMatrixAt(n, m4);
       trees.setColorAt(n, tc.setHSL(0.26 + rnd() * 0.08, 0.3 + rnd() * 0.2, 0.06 + rnd() * 0.06)); n++;
@@ -773,6 +773,7 @@ export function createTerminal3D(container, opts = {}) {
   })();
 
   const railOverlay = new THREE.Group(); world.add(railOverlay);
+  const railLabels = [];
   let railAnim = null;
   // ── West landside (beside T6) ────────────────────────────────────────────
   // Elevated expressway loop (anticlockwise on the map) with a ground road underneath, ramps between the two,
@@ -804,30 +805,47 @@ export function createTerminal3D(container, opts = {}) {
     const deckSide = new THREE.MeshStandardMaterial({ color: 0xb4b9bf, roughness: 0.8, side: THREE.DoubleSide });
     const roadG = [], lineG = [], sideG = [], pierG = [];
     // a road: pts (plan), width, lanes, height profile h(s) (s = distance along); elevated parts get a deck, walls and piers
+    const noPier = [];                       // predicates on plan points: no expressway piers there (rail, sidings…)
     const road = (raw, width, lanes, h = () => 0.09, piers = true) => {
       const pts = dens(raw), cum = cumLen(pts), hs = cum.map(s => h(s, cum[cum.length - 1]));
-      const Lft = offset(pts, -width / 2), Rgt = offset(pts, width / 2);
-      roadG.push(strip3(Lft, Rgt, hs, hs));
+      const Lft = offset(pts, -width / 2), Rgt = offset(pts, width / 2), n = pts.length - 1;
+      const sl = (A, i) => A.slice(i, i + 2), segOk = i => hs[i] > -3 || hs[i + 1] > -3, allOk = hs.every(v => v > -3);
+      const put = (G, A, B, ya, yb) => { if (allOk) G.push(strip3(A, B, ya, yb)); else for (let i = 0; i < n; i++) if (segOk(i)) G.push(strip3(sl(A, i), sl(B, i), sl(ya, i), sl(yb, i))); };
+      put(roadG, Lft, Rgt, hs, hs);
       const line = (o, w, dash) => {
         const c = offset(pts, o), a = offset(c, -w / 2), b = offset(c, w / 2), y = hs.map(v => v + 0.03);
-        if (!dash) return lineG.push(strip3(a, b, y, y));
-        for (let i = 0; i < pts.length - 1; i++) if (Math.floor(cum[i] / 5) % 2 === 0) lineG.push(strip3(a.slice(i, i + 2), b.slice(i, i + 2), y.slice(i, i + 2), y.slice(i, i + 2)));
+        if (!dash) return put(lineG, a, b, y, y);
+        for (let i = 0; i < n; i++) if (Math.floor(cum[i] / 5) % 2 === 0 && segOk(i)) lineG.push(strip3(sl(a, i), sl(b, i), sl(y, i), sl(y, i)));
       };
       [-1, 1].forEach(sd => line(sd * (width / 2 - 0.7), 0.3, false));
       for (let k = 1; k < lanes; k++) line(-width / 2 + width * k / lanes, 0.25, true);
-      if (Math.max(...hs) < 0.5) return;
-      const lo = hs.map(v => Math.max(0.09, v - 0.9)), hi = hs.map(v => v + (v > 0.5 ? 0.7 : 0.1));
-      sideG.push(strip3(Lft, Rgt, lo, lo), strip3(Lft, Lft, lo, hi), strip3(Rgt, Rgt, lo, hi));
+      if (Math.max(...hs) < 0.5 && Math.min(...hs) > -0.1) return;
+      const lo = hs.map(v => Math.max(0.09, v - 0.9)), hi = hs.map(v => v + 0.7), top = hs.map(() => 0.4);
+      if (hs.every(v => v > 0.5)) sideG.push(strip3(Lft, Rgt, lo, lo), strip3(Lft, Lft, lo, hi), strip3(Rgt, Rgt, lo, hi));
+      else for (let i = 0; i < n; i++) {
+        if (hs[i] > 0.5 || hs[i + 1] > 0.5) sideG.push(strip3(sl(Lft, i), sl(Rgt, i), sl(lo, i), sl(lo, i)), strip3(sl(Lft, i), sl(Lft, i), sl(lo, i), sl(hi, i)), strip3(sl(Rgt, i), sl(Rgt, i), sl(lo, i), sl(hi, i)));
+        else if ((hs[i] < -0.1 || hs[i + 1] < -0.1) && segOk(i)) sideG.push(strip3(sl(Lft, i), sl(Lft, i), sl(hs, i), sl(top, i)), strip3(sl(Rgt, i), sl(Rgt, i), sl(hs, i), sl(top, i)));   // cutting walls
+      }
       if (!piers) return;
       let next = 0;
       pts.forEach((p, i) => {
-        if (cum[i] < next || hs[i] < 1.6) return; next = cum[i] + 26;
+        if (cum[i] < next || hs[i] < 1.6 || noPier.some(f => f(p))) return; next = cum[i] + 26;
         const w = W(...p), ph = hs[i] - 0.9;
         const col = new THREE.CylinderGeometry(1.1, 1.3, ph, 10); col.translate(w.x, ph / 2, w.z); pierG.push(col.toNonIndexed());
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], ang = Math.atan2(b[0] - a[0], b[1] - a[1]);
         const cap = new THREE.BoxGeometry(width * 0.8, 0.8, 2.2); cap.rotateY(ang + Math.PI / 2); cap.translate(w.x, ph - 0.4, w.z); pierG.push(cap.toNonIndexed());
       });
     };
+    // height profile along a polyline: keys = [[predicate on plan point, height], …] in route order, eased between
+    const profile = (raw, keys) => {
+      const pts = dens(raw), cum = cumLen(pts), ks = keys.map(([f, h]) => [cum[Math.max(0, pts.findIndex(f))], h]);
+      return s => { if (s <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (s <= ks[i][0]) return ks[i - 1][1] + (ks[i][1] - ks[i - 1][1]) * THREE.MathUtils.smoothstep(s, ks[i - 1][0], ks[i][0]); return ks[ks.length - 1][1]; };
+    };
+    const rrect = (x1, x2, y1, y2, r) => { const a = (cx, cy, a0, a1) => arcPts(cx, cy, r, a0, a1, 14);
+      return [[x2, y2 - r], [x2, y1 + r], ...a(x2 - r, y1 + r, 0, -90).slice(1), [x1 + r, y1], ...a(x1 + r, y1 + r, -90, -180).slice(1),
+        [x1, y2 - r], ...a(x1 + r, y2 - r, 180, 90).slice(1), [x2 - r, y2], ...a(x2 - r, y2 - r, 90, 0).slice(1), [x2, y2 - r]]; };
+    const sCurve = (a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2]; });
+    const sCurveV = (a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * (1 - Math.cos(Math.PI * t)) / 2, a[1] + (b[1] - a[1]) * t]; });
     const box = (cx, cy, w, d, h, mat, y0 = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), q = W(cx, cy); m.position.set(q.x, y0 + h / 2, q.z); m.castShadow = true; m.receiveShadow = true; world.add(m); return m; };
     const flatH = v => () => v;
     const rampH = (h0, h1, s0, s1) => (s, L) => { const a = s0 * L, b = s1 * L; return h0 + (h1 - h0) * THREE.MathUtils.clamp((s - a) / Math.max(1, b - a), 0, 1); };
@@ -835,7 +853,6 @@ export function createTerminal3D(container, opts = {}) {
 
     // 1. elevated expressway: loop + inbound (from the west, easing into the south side) + outbound (off the west side)
     road(loop, 13, 3, flatH(EH));
-    const sCurve = (a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2]; });
     const yi = LS.expressIn.y, yo = LS.expressOut.y;
     road([[LS.expressIn.fromX, yi], ...sCurve([x1 - 160, yi], [x1 + r + 55, y2])], 13, 3, flatH(EH));
     road([...bez([x1, (y1 + y2) / 2 + 40], [x1 - 4, y2 - 60], [x1 - 70, y2 - 20]), ...bez([x1 - 70, y2 - 20], [x1 - 100, y2 + 10], [x1 - 110, yo]).slice(1), [LS.expressOut.fromX, yo]], 13, 3, flatH(EH));
@@ -959,63 +976,87 @@ export function createTerminal3D(container, opts = {}) {
       };
       stationAt(X, R.stationY[0], R.stationY[1]);
       stationAt(E.x, E.stationY[0], E.stationY[1]);
-      // the tunnel shown on the map like the people mover: a faint dashed line (follows the People mover toggle)
-      const dg = [];
-      for (let s = sPortW; s < sPortE; s += 14) { const i = cum.findIndex(c => c >= s), j = cum.findIndex(c => c >= s + 8); if (j < 0) break;
-        const a = W(...route[i]), b = W(...route[j]), len = a.distanceTo(b), g = new THREE.PlaneGeometry(3, len); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(b.x - a.x, b.z - a.z)); g.translate((a.x + b.x) / 2, 0.27, (a.z + b.z) / 2); dg.push(g.toNonIndexed()); }
-      railOverlay.add(new THREE.Mesh(mergeGeometries(dg), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.5, depthWrite: false, fog: false })));
+      // highlighted like the people mover: a glowing amber line along the whole route (on the deck, on the
+      // ground, and over the tunnel), station rings and labels (follows the People mover toggle)
+      {
+        const ga = offset(route, -1.2), gb = offset(route, 1.2), gh = hs.map(v => v > -0.5 ? v + 0.34 : 0.27);
+        const glow = new THREE.Mesh(strip3(ga, gb, gh, gh), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.6, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+        glow.renderOrder = 2; railOverlay.add(glow);
+        [[X, R.stationY, 'Express · T6'], [E.x, E.stationY, 'Express · T1 · T2']].forEach(([x, [y0, y1n], name]) => {
+          const q = W(x, (y0 + y1n) / 2), ring = new THREE.Mesh(new THREE.RingGeometry(14, 16.5, 40), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.7, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+          ring.rotation.x = -Math.PI / 2; ring.position.set(q.x, TH + 1.95, q.z); railOverlay.add(ring);
+          const el = document.createElement('div'); el.className = 't3d-mover-label t3d-express-label'; el.textContent = '🚄 ' + name;
+          const o = new CSS2DObject(el); o.position.set(q.x, TH + 3, q.z); railOverlay.add(o); railLabels.push(o);
+        });
+      }
       world.add(new THREE.Mesh(mergeGeometries(bedG), bedMat), new THREE.Mesh(mergeGeometries(railG), railMat),
         new THREE.Mesh(mergeGeometries(wallG), deckSide), new THREE.Mesh(mergeGeometries(colG), concrete));
       // trains: 10-car sets, white with a blue band; eastbound on one track, westbound on the other.
       // Each set runs west end → T6 (2 min stop) → terminus (turns back, 8 min) → T6 → west end, every 15 minutes.
       const carGeo = new THREE.BoxGeometry(1.15, 1.05, 6.1), bandTex = canvasTex(64, 64, c => { c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#1d4ed8'; c.fillRect(0, 34, 64, 8); c.fillStyle = '#1f2937'; c.fillRect(0, 18, 64, 10); });
-      const carMat = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.35, metalness: 0.3 });
+      const carMat = new THREE.MeshBasicMaterial({ map: bandTex, fog: false });                              // unlit: stands out like the people mover
       const paths = [R.sep, -R.sep].map(o => ({ pts: offset(route, o).map((p, i) => W(p[0], p[1]).setY(hs[i] + 0.25 + 0.55)), cum }));
       const sT6 = sAt(p => Math.abs(p[0] - X) < 0.01 && p[1] < (R.stationY[0] + R.stationY[1]) / 2), sEnd = sAt(p => p[1] > (E.stationY[0] + E.stationY[1]) / 2 && p[0] >= E.x - 0.01);
-      const sets = Array.from({ length: R.sets }, (_, k) => { const g = new THREE.Group(); for (let c = 0; c < 10; c++) { const m = new THREE.Mesh(carGeo, carMat); m.castShadow = true; g.add(m); } world.add(g); return { g, k }; });
-      const RUN1 = 6, DW = 2, RUN2 = 7, TURN = 8, CYCLE = 2 * (RUN1 + DW + RUN2) + TURN;       // minutes
+      const sets = Array.from({ length: R.sets }, (_, k) => { const g = new THREE.Group(); for (let c = 0; c < 10; c++) { const m = new THREE.Mesh(carGeo, carMat); m.castShadow = true; g.add(m); } world.add(g);
+        const el = document.createElement('div'); el.className = 't3d-mover-label t3d-express-label t3d-stop-tag'; const tag = new CSS2DObject(el); g.add(tag); return { g, k, el, tag }; });
+      // a train every 15 minutes each way: west end → T6 (2½ min stop) → terminus (3 min stop, reverses) → T6 → west end
+      const RUN1 = 6, DW = 2.5, RUN2 = 7, TURN = 3, HEAD = 15, CYCLE = HEAD * R.sets;     // minutes; the rest of the cycle is layover off the map
       const ease = (t) => THREE.MathUtils.smootherstep(t, 0, 1);
       const posOf = (path, s, out) => { const c = path.cum; let i = c.findIndex(v => v >= s); if (i <= 0) i = 1; const t = (s - c[i - 1]) / Math.max(1e-6, c[i] - c[i - 1]); return out.copy(path.pts[i - 1]).lerp(path.pts[i], THREE.MathUtils.clamp(t, 0, 1)); };
       const p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
-      railAnim = tmin => sets.forEach(({ g, k }) => {
-        const t = ((tmin - k * (CYCLE / R.sets)) % CYCLE + CYCLE) % CYCLE;
-        let s, dir;
-        if (t < RUN1) { s = ease(t / RUN1) * sT6; dir = 1; }
-        else if (t < RUN1 + DW) { s = sT6; dir = 1; }
-        else if (t < RUN1 + DW + RUN2) { s = sT6 + ease((t - RUN1 - DW) / RUN2) * (sEnd - sT6); dir = 1; }
-        else if (t < RUN1 + DW + RUN2 + TURN) { s = sEnd; dir = -1; }
-        else { const u = t - (RUN1 + DW + RUN2 + TURN); dir = -1;
-          if (u < RUN2) s = sEnd - ease(u / RUN2) * (sEnd - sT6); else if (u < RUN2 + DW) s = sT6; else s = sT6 - ease((u - RUN2 - DW) / RUN1) * sT6; }
-        const path = paths[dir > 0 ? 0 : 1];
-        g.children.forEach((m, c) => {
-          const sc = s - dir * (c * 6.3 + 3), sb = sc - dir * 0.5;
-          if (sc < 0 || sc > Ltot) { m.visible = false; return; }
-          posOf(path, sc, p0); posOf(path, Math.max(0, Math.min(Ltot, sc + dir * 1)), p1);
-          m.visible = p0.y > 0.2; m.position.copy(p0); m.lookAt(p1);
+      const fmt = m => { const sec = Math.max(0, Math.round(m * 60)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+      railAnim = tmin => {
+        const labelsOn = railOverlay.visible && mover.labelsOn !== false;
+        railLabels.forEach(o => { o.visible = labelsOn; });
+        sets.forEach(({ g, k, el, tag }) => {
+          const t = ((tmin - k * HEAD) % CYCLE + CYCLE) % CYCLE;
+          const ph = [RUN1, DW, RUN2, TURN, RUN2, DW, RUN1]; let acc = 0, i = 0; while (i < ph.length && t >= acc + ph[i]) acc += ph[i++];
+          const u = i < ph.length ? (t - acc) / ph[i] : 1;
+          let s, dir, stop = null;
+          switch (i) {
+            case 0: s = ease(u) * sT6; dir = 1; break;
+            case 1: s = sT6; dir = 1; stop = 'T6'; break;
+            case 2: s = sT6 + ease(u) * (sEnd - sT6); dir = 1; break;
+            case 3: s = sEnd; dir = -1; stop = 'T1 · T2'; break;
+            case 4: s = sEnd - ease(u) * (sEnd - sT6); dir = -1; break;
+            case 5: s = sT6; dir = -1; stop = 'T6'; break;
+            case 6: s = sT6 - ease(u) * sT6; dir = -1; break;
+            default: s = -1; dir = -1;                                                                              // layover beyond the west end
+          }
+          const path = paths[dir > 0 ? 0 : 1];
+          g.children.forEach((m, c) => {
+            if (!m.isMesh) return;
+            const sc = s - dir * (c * 6.3 + 3);
+            if (s < 0 || sc < 0 || sc > Ltot) { m.visible = false; return; }
+            posOf(path, sc, p0); posOf(path, Math.max(0, Math.min(Ltot, sc + dir * 1)), p1);
+            m.visible = p0.y > 0.2; m.position.copy(p0); m.lookAt(p1);
+          });
+          tag.visible = !!stop && labelsOn;
+          if (stop) { tag.position.copy(g.children[4].position).add(new THREE.Vector3(0, 2.2, 0)); el.textContent = '⏸ Stopping · ' + stop + ' · departs in ' + fmt(ph[i] * (1 - u)); }
         });
-        g.visible = !(t > CYCLE - 0.01);
-      });
+      };
       // trains stabled in the sidings
       sid.slice(0, Math.min(4, sid.length)).forEach(pts => { const xx = pts[2][0]; for (let c = 0; c < 10; c++) { const m = new THREE.Mesh(carGeo, carMat), w = W(xx, E.tailY - 8 - c * 6.3); m.position.set(w.x, 0.95, w.z); world.add(m); } });
     }
 
-    // 5. buildings
+    // 5. buildings — one district builder, used for the west (T6) and the east (domestic hall) landsides
+    const district = D => {
     const dark = new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.9 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7e6, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
     const pTex = canvasTex(128, 128, c => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#fff'; c.font = '900 100px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 64, 70); });
     const vehCols = [0xf2f2f2, 0x1f2937, 0x9ca3af, 0xb91c1c, 0x1e3a8a, 0xd1d5db, 0x374151];
     const vehicles = [], rv = rng(31);       // [x, y, h, len, wid, hgt, colour, rotY]
-    LS.garages.forEach(g => {
+    (D.garages || []).forEach(g => {
       const FH = EH / 3, H = g.floors * FH;
       for (let f = 0; f <= g.floors; f++) box(g.x, g.y, g.w, g.d, 0.35, concrete, f * FH);
       box(g.x, g.y, g.w - 1.6, g.d - 1.6, H, dark);
       [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([sx, sy]) => box(g.x + sx * (g.w / 2 - 0.3), g.y + sy * (g.d / 2 - 0.3), sx ? 0.6 : g.w, sy ? 0.6 : g.d, 0.8, concrete, H + 0.35));
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: pTex })), sq = W(g.x + g.w / 2 + 0.05, g.y);
-      sign.position.set(sq.x, H - 1.4, sq.z); sign.rotation.y = Math.PI / 2; world.add(sign);
+      const sx = g.signX || 1, sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: pTex })), sq = W(g.x + sx * (g.w / 2 + 0.05), g.y);
+      sign.position.set(sq.x, H - 1.4, sq.z); sign.rotation.y = sx * Math.PI / 2; world.add(sign);
       for (let xx = g.x - g.w / 2 + 2.5; xx < g.x + g.w / 2 - 2; xx += 1.5) for (const yy of [g.y - g.d / 4, g.y + g.d / 4]) for (const o of [-2.1, 2.1])
         if (rv() < 0.72) vehicles.push([xx, yy + o, H + 0.35, 1.15, 0.5, 0.55, vehCols[Math.floor(rv() * vehCols.length)], Math.PI / 2]);
     });
-    LS.hotels.forEach((h, k) => {
+    (D.hotels || []).forEach((h, k) => {
       const FH = 1.9, H = h.floors * FH;
       box(h.x, h.y, h.w, h.d, 3.6, concrete); box(h.x, h.y, h.w + 1, h.d + 1, 0.4, roofMatBase, 3.6);
       const tex = canvasTex(256, 256, c => {
@@ -1027,42 +1068,122 @@ export function createTerminal3D(container, opts = {}) {
       box(h.x, h.y, h.w - 15, h.d - 13, 0.6, roofMatBase, 4 + H);
       box(h.x + 4, h.y, (h.w - 16) * 0.4, (h.d - 14) * 0.45, 1.8, concrete, 4.6 + H);
     });
+    // office towers (ribbon windows) and airline headquarters (podium + tower + logo crown)
+    const officeTower = (o, k, y0 = 0) => {
+      const FH = 1.6, H = o.floors * FH;
+      const tex = canvasTex(256, 256, c => { c.fillStyle = o.tint || '#a9b8c6'; c.fillRect(0, 0, 256, 256);
+        for (let yy = 0; yy < 8; yy++) { c.fillStyle = 'rgba(18,28,42,.62)'; c.fillRect(0, yy * 32 + 8, 256, 16); c.fillStyle = 'rgba(255,230,170,.7)'; for (let xx = 0; xx < 8; xx++) if ((xx * 5 + yy * 3 + k) % 7 === 0) c.fillRect(xx * 32 + 2, yy * 32 + 9, 28, 14); } });
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(o.w / 10, o.floors / 8);
+      box(o.x, o.y, o.w, o.d, H, new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0x5a4a30, emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.55 }), y0);
+      box(o.x, o.y, o.w + 0.8, o.d + 0.8, 0.5, roofMatBase, y0 + H);
+      box(o.x - o.w * 0.15, o.y, o.w * 0.3, o.d * 0.4, 1.4, concrete, y0 + H + 0.5);
+      return H;
+    };
+    (D.offices || []).forEach((o, k) => officeTower(o, k));
+    (D.hq || []).forEach((h, k) => {
+      box(h.x, h.y, h.w + 36, h.d + 36, 4.5, concrete); box(h.x, h.y, h.w + 37, h.d + 37, 0.4, roofMatBase, 4.5);
+      box(h.x, h.y + h.d / 2 + 18.2, h.w + 20, 0.2, 3.2, glass, 0.4);                                  // glazed lobby front
+      const H = officeTower({ ...h, tint: h.airline === 'JAL' ? '#d6dbe0' : '#9fb7d4' }, k + 3, 4.9);
+      const lt = logoTex(h.airline), top = 4.9 + H;
+      [[0, 1], [Math.PI, -1]].forEach(([ry, sd]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(h.w * 0.8, h.w * 0.4), new THREE.MeshBasicMaterial({ map: lt })), q = W(h.x, h.y + sd * (h.d / 2 + 0.15));
+        m.position.set(q.x, top - h.w * 0.2 - 0.6, q.z); m.rotation.y = ry; world.add(m); });
+      const rl = new THREE.Mesh(new THREE.PlaneGeometry(h.w * 0.8, h.w * 0.4), new THREE.MeshBasicMaterial({ map: lt })), q = W(h.x, h.y);
+      rl.rotation.x = -Math.PI / 2; rl.position.set(q.x, top + 0.6, q.z); world.add(rl);
+    });
     // station / ground-transport centre, offices, rental cars: low blocks with glazed fronts
-    LS.blocks.forEach(b => {
+    (D.blocks || []).forEach(b => {
       box(b.x, b.y, b.w, b.d, b.h, concrete); box(b.x, b.y, b.w + 1, b.d + 1, 0.4, roofMatBase, b.h);
-      box(b.x + b.w / 2 + 0.05, b.y, 0.2, b.d * 0.8, b.h * 0.6, glass, 0.4);
+      box(b.x + (b.face || 1) * (b.w / 2 + 0.05), b.y, 0.2, b.d * 0.8, b.h * 0.6, glass, 0.4);
       if (b.lot) { const lot = b.lot; box(lot.x, lot.y, lot.w, lot.d, 0.06, new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 }));
         for (let xx = lot.x - lot.w / 2 + 2; xx < lot.x + lot.w / 2 - 1; xx += 1.5) for (let yy = lot.y - lot.d / 2 + 3; yy < lot.y + lot.d / 2 - 2; yy += 5) if (rv() < 0.8) vehicles.push([xx, yy, 0.1, 1.15, 0.5, 0.55, b.kind === 'rental' ? [0xf2f2f2, 0x9ca3af, 0x1f2937][Math.floor(rv() * 3)] : vehCols[Math.floor(rv() * 7)], Math.PI / 2]); }
     });
     // bus terminal: sawtooth bays both sides under a long canopy, with buses
-    const B = LS.bus;
+    const B = D.bus; if (B) {
     box(B.x, B.y, B.w, B.d, 0.06, new THREE.MeshStandardMaterial({ color: 0x4b4f55, roughness: 0.95 }));
     box(B.x, B.y, 8, B.d - 6, 0.5, concrete);                                                                                    // passenger island
     box(B.x, B.y, 16, B.d - 4, 0.35, roofMatBase, 3.2);
     for (let y = B.y - B.d / 2 + 6; y < B.y + B.d / 2 - 4; y += 12) { box(B.x, y, 0.5, 0.5, 3.2, concrete);
-      [-1, 1].forEach(sd => { vehicles.push([B.x + sd * 9.5, y, 0.1, 3.0, 0.65, 0.8, sd > 0 ? 0x0b3d91 : 0xe5e7eb, 0.35 * sd]); }); }
+      [-1, 1].forEach(sd => { vehicles.push([B.x + sd * 9.5, y, 0.1, 3.0, 0.65, 0.8, sd > 0 ? 0x0b3d91 : 0xe5e7eb, 0.35 * sd]); }); } }
     // taxi pool + fuel station
-    const T = LS.taxi; box(T.x, T.y, T.w, T.d, 0.06, new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 }));
-    for (let xx = T.x - T.w / 2 + 2; xx < T.x + T.w / 2 - 1; xx += 1.5) for (let yy = T.y - T.d / 2 + 3; yy < T.y + T.d / 2 - 2; yy += 4) vehicles.push([xx, yy, 0.1, 1.1, 0.5, 0.5, rv() < 0.5 ? 0x111827 : 0xfacc15, Math.PI / 2]);
-    const F = LS.fuel; box(F.x, F.y, F.w, F.d, 0.35, new THREE.MeshStandardMaterial({ color: 0xf3f4f6 }), 2.6);
+    const T = D.taxi; if (T) { box(T.x, T.y, T.w, T.d, 0.06, new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 }));
+    for (let xx = T.x - T.w / 2 + 2; xx < T.x + T.w / 2 - 1; xx += 1.5) for (let yy = T.y - T.d / 2 + 3; yy < T.y + T.d / 2 - 2; yy += 4) vehicles.push([xx, yy, 0.1, 1.1, 0.5, 0.5, rv() < 0.5 ? 0x111827 : 0xfacc15, Math.PI / 2]); }
+    const F = D.fuel; if (F) { box(F.x, F.y, F.w, F.d, 0.35, new THREE.MeshStandardMaterial({ color: 0xf3f4f6 }), 2.6);
     [-1, 1].forEach(sx => [-1, 1].forEach(sy => box(F.x + sx * F.w / 3, F.y + sy * F.d / 4, 0.5, 0.5, 2.6, concrete)));
-    box(F.x - F.w / 2 - 5, F.y, 7, 5, 2.2, concrete);
+    box(F.x - F.w / 2 - 5, F.y, 7, 5, 2.2, concrete); }
     const vg = new THREE.BoxGeometry(1, 1, 1), vm = new THREE.InstancedMesh(vg, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), vehicles.length);
     const m4 = new THREE.Matrix4(), cc = new THREE.Color();
     vehicles.forEach(([x, y, h, l, wd, ht, col, ry], i) => { const w = W(x, y); m4.compose(new THREE.Vector3(w.x, h + ht / 2, w.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(l, ht, wd)); vm.setMatrixAt(i, m4); vm.setColorAt(i, cc.setHex(col)); });
     vm.castShadow = true; world.add(vm);
     // 6. skywalks: enclosed glass corridors above the roads, tying car parks, hotels, station and T6 together
     const walkG = [], postG = [];
-    LS.walks.forEach(([a, b, hh = WALK]) => {
+    D.walks.forEach(([a, b, hh = WALK]) => {
       const WALK_ = hh, A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
       const g = new THREE.BoxGeometry(3.2, 1.3, len); g.rotateY(ang); g.translate(mid.x, WALK_ + 0.65, mid.z); walkG.push(g.toNonIndexed());
       const n = Math.max(1, Math.floor(len / 30));
       for (let i = 1; i < n; i++) { const p = A.clone().lerp(Bp, i / n), c = new THREE.CylinderGeometry(0.35, 0.35, WALK_, 6); c.translate(p.x, WALK_ / 2, p.z); postG.push(c.toNonIndexed()); }
     });
     const wm = new THREE.Mesh(mergeGeometries(walkG), glass); world.add(wm);
-    LS.walks.forEach(([a, b, hh = WALK]) => { const A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
+    D.walks.forEach(([a, b, hh = WALK]) => { const A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
       const g = new THREE.BoxGeometry(3.6, 0.25, len); g.rotateY(ang); g.translate(mid.x, hh + 1.4, mid.z); postG.push(g.toNonIndexed()); });
     world.add(new THREE.Mesh(mergeGeometries(postG), concrete));
+    };
+    district(LS);
+    // ── Tunnel expressway + east landside (beside the domestic hall) ──────────
+    // A third way slides off the inbound expressway at its first curve, runs on east, comes down to the ground and
+    // dives into a tunnel beside the grass fields south of T4, runs under the whole airfield and comes up south-east
+    // of the domestic hall. There it climbs into a second elevated loop (clockwise): a departures branch along the
+    // hall (3F, arrivals on 1F, the express rail station between), merging back, then a right turn into the big
+    // customer loop — and at that corner a second way carries straight on, comes down to the ground and, at the
+    // taxiway level below the ANA hangar, turns right into a smaller office loop alongside it.
+    {
+      const EL = LS.east, TR = LS.tunnelRoad, L1 = EL.loop1, L2 = EL.loop2, KE = EL.kerb;
+      roadG.length = 0; lineG.length = 0; sideG.length = 0; pierG.length = 0;
+      noPier.push(p => Math.abs(p[0] - LS.rail.east.x) < 30 && p[1] > 0 && p[1] < 760);
+      // eastbound: off the inbound → tunnel → up into the east loop's west side
+      const eb = [[TR.from, LS.expressIn.y], ...sCurve([TR.slideFrom, LS.expressIn.y], [TR.slideTo, TR.y]).slice(1), [TR.downX, TR.y],
+        ...sCurve([TR.downX, TR.y], [TR.portalW - 30, TR.yE]).slice(1), [L1.x1 - 60, TR.yE], ...arcPts(L1.x1 - 60, TR.yE - 60, 60, 90, 0, 14).slice(1), [L1.x1, L1.y2 - L1.r]];
+      road(eb, 13, 3, profile(eb, [[() => true, EH], [p => p[0] > TR.slideTo + 100, EH], [p => p[0] > TR.downX - 40, 0.09], [p => p[0] > TR.portalW - 50, 0.09], [p => p[0] > TR.portalW, -4.5],
+        [p => p[0] > TR.portalE, -4.5], [p => p[0] > TR.portalE + 40, 0.09], [p => p[0] > L1.x1 - 1 && p[1] < L1.y2 - L1.r + 30, EH]]));
+      // westbound: off the east loop's south side → tunnel → back west to the start
+      const wb = [[L1.x2 - L1.r - 20, L1.y2], ...sCurve([L1.x2 - L1.r - 20, L1.y2], [L1.x1 + 105, TR.yW]).slice(1), [TR.portalW + 10, TR.yW],
+        ...sCurve([TR.portalW - 50, TR.yW], [TR.downX - 60, TR.yWest]), [LS.expressIn.fromX, TR.yWest]];
+      road(wb, 13, 3, profile(wb, [[() => true, EH], [p => p[0] < L1.x2 - L1.r - 60, EH], [p => p[0] < L1.x1 + 125, 0.09], [p => p[0] < TR.portalE + 40, 0.09], [p => p[0] < TR.portalE, -4.5],
+        [p => p[0] < TR.portalW, -4.5], [p => p[0] < TR.portalW - 40, 0.09]]));
+      // portals (concrete headwalls) + the tunnel on the map (follows the People mover toggle)
+      [[TR.portalW, TR.yE], [TR.portalE, TR.yE], [TR.portalW, TR.yW], [TR.portalE, TR.yW]].forEach(([x, y]) => box(x, y, 2.5, 17, 3.4, concrete, -1));
+      [TR.yE, TR.yW].forEach(y => { const dg = []; for (let x = TR.portalW; x < TR.portalE; x += 16) { const g = new THREE.PlaneGeometry(9, 2.4), q = W(x + 4.5, y); g.rotateX(-Math.PI / 2); g.translate(q.x, 0.27, q.z); dg.push(g); }
+        railOverlay.add(new THREE.Mesh(mergeGeometries(dg), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.4, depthWrite: false, fog: false }))); });
+      // east loop (elevated, clockwise) + ground road under it + slip ramps
+      const loopE = rrect(L1.x1, L1.x2, L1.y1, L1.y2, L1.r).reverse();
+      road(loopE, 13, 3, flatH(EH));
+      road(loopE, 11, 2, flatH(0.09), false);
+      road([[L1.x2 - L1.r - 10, L1.y2 - 12], [L1.x1 + L1.r + 10, L1.y2 - 12]], 7, 1, rampH(EH, 0.09, 0.1, 0.9));
+      road([[L1.x1 + L1.r + 10, L1.y1 + 12], [L1.x2 - L1.r - 10, L1.y1 + 12]], 7, 1, rampH(0.09, EH, 0.1, 0.9));
+      // the straight-on way at the first corner: down to the ground, then the office loop (ground level, clockwise)
+      const straight = [[L1.x1, L1.y1 + L1.r], [L1.x1, L2.y2 - L2.r]];
+      road(straight, 13, 3, profile(straight, [[() => true, EH], [p => p[1] < L1.y1 + 50, EH], [p => p[1] < L2.y2 - L2.r + 16, 0.09]]));
+      road(rrect(L2.x1, L2.x2, L2.y1, L2.y2, L2.r).reverse(), 13, 3);
+      // domestic hall kerb: 3F departures branch (S-curves off and back onto the loop's west side), 1F arrivals + pickup
+      const dep = [[L1.x1, KE.y2 + KE.sS + 30], ...sCurveV([L1.x1, KE.y2 + KE.sS], [KE.x, KE.y2]), ...sCurveV([KE.x, KE.y1], [L1.x1, KE.y1 - KE.sN]).slice(0), [L1.x1, KE.y1 - KE.sN - 12]];
+      noPier.push(p => p[0] < KE.x + 12 && p[1] > KE.y1 - 5 && p[1] < KE.y2 + 5);
+      road(dep, 13, 3, flatH(EH));
+      for (let y = KE.y1 + 5; y < KE.y2; y += 30) box(KE.x + 6.5, y, 1.2, 1.2, EH - 0.9, concrete);
+      road([[KE.x, KE.y1 - 25], [KE.x, KE.y2 + 25]], 12, 2);                                                                   // 1F arrivals
+      road([[KE.pickX, KE.y1], [KE.pickX, KE.y2]], 8, 1);                                                                      // bus / taxi pickup
+      road([[KE.x, KE.y2 + 25], [KE.x + 30, KE.y2 + 25], [L1.x1, KE.y2 - 15]], 9, 2); road([[L1.x1, KE.y1 + 15], [KE.x + 30, KE.y1 - 25], [KE.x, KE.y1 - 25]], 9, 2);
+      road([[KE.pickX, KE.y2], [KE.x + 4, KE.y2 + 25]], 6, 1); road([[KE.pickX, KE.y1], [KE.x + 4, KE.y1 - 25]], 6, 1);
+      const pW = (KE.x - 7) - KE.face, my = (KE.y1 + KE.y2) / 2;
+      box(KE.face + pW / 2, my, pW, KE.y2 - KE.y1, 0.6, concrete, EH - 0.6);
+      for (let y = KE.y1 + 10; y < KE.y2; y += 30) box(KE.face + pW / 2, y, 1.4, 1.4, EH - 0.6, concrete);
+      box((KE.face + KE.x + 7) / 2, my, KE.x + 7 - KE.face, KE.y2 - KE.y1 - 10, 0.35, roofMatBase, EH + 2.5);
+      for (let y = KE.y1 + 15; y < KE.y2; y += 45) box(KE.x - 8, y, 0.6, 0.6, 2.5, concrete, EH);
+      box(KE.pickX + 6, my, 3, KE.y2 - KE.y1, 0.25, concrete);
+      EL.streets.forEach(st => road(st, 8, 2));
+      EL.garages.filter(g => g.bridge).forEach(g => road(g.bridge, 7, 1, flatH(EH), false));
+      world.add(new THREE.Mesh(mergeGeometries(roadG), asphalt), new THREE.Mesh(mergeGeometries(lineG), MARK.white),
+        new THREE.Mesh(mergeGeometries(sideG), deckSide), new THREE.Mesh(mergeGeometries(pierG), concrete));
+      district(EL);
+    }
   })();
 
   // people mover — runs underground, so it's drawn as a glowing map overlay with live trains
@@ -1078,9 +1199,18 @@ export function createTerminal3D(container, opts = {}) {
     L.MOVER.stations.forEach(st => { const q = W(st.x, st.y), g = new THREE.CircleGeometry(4.5, 24); g.rotateX(-Math.PI / 2); g.translate(q.x, 0.28, q.z); geos.push(g); });
     const m = new THREE.Mesh(mergeGeometries(geos.map(g => g.toNonIndexed())), lineMat); m.renderOrder = 2; mover.group.add(m);
     const trainMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, fog: false });
+    // each train shuttles along its line stopping 1 minute at every station on it
     L.MOVER.lines.forEach(([p1, p2], i) => {
       const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 12), trainMat); mover.group.add(t);
-      mover.trains.push({ mesh: t, a: W(...p1), b: W(...p2), period: i ? 3 : 9, phase: i * 0.37 });
+      const a = W(...p1), b = W(...p2), len = a.distanceTo(b), dirV = b.clone().sub(a).normalize();
+      const stops = L.MOVER.stations.map(st => { const q = W(st.x, st.y), s = q.clone().sub(a).dot(dirV); return { name: st.name, s: THREE.MathUtils.clamp(s, 0, len), off: q.distanceTo(a.clone().addScaledVector(dirV, s)) }; })
+        .filter(o => o.off < 4).sort((x, y) => x.s - y.s);
+      const order = [...stops, ...stops.slice(1, -1).reverse()], v = len / (i ? 3 : 9), segs = []; let T = 0;
+      order.forEach((st, k) => { const nx = order[(k + 1) % order.length];
+        segs.push({ t0: T, t1: T + 1, s0: st.s, s1: st.s, stop: st.name }); T += 1;
+        const dt = Math.max(0.4, Math.abs(nx.s - st.s) / v); segs.push({ t0: T, t1: T + dt, s0: st.s, s1: nx.s, stop: null }); T += dt; });
+      const el = document.createElement('div'); el.className = 't3d-mover-label t3d-stop-tag'; const tag = new CSS2DObject(el); tag.position.set(0, 2.2, 0); t.add(tag);
+      mover.trains.push({ mesh: t, a, b, len, segs, T, phase: i * 5, tag, el });
     });
     L.MOVER.stations.filter(st => !st.inBuilding).forEach(st => {
       const el = document.createElement('div'); el.className = 't3d-mover-label'; el.textContent = '🚇 ' + st.name;
@@ -1956,7 +2086,7 @@ export function createTerminal3D(container, opts = {}) {
       camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e);
       if (k >= 1) flight = null;
     }
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1380, 960); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -880, 640); controls.target.y = 0;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1380, 1400); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -880, 640); controls.target.y = 0;
     controls.update();
     if (now - lastTraffic > (state.speed > 1 && !state.live ? 50 : 250)) { lastTraffic = now; refreshTraffic(); }
     else { const m = nowMinutesJST().min; active.forEach(({ obj, it }) => { if (it.phase) placeMove(obj, it, m); }); }   // smooth motion between refreshes
@@ -1965,9 +2095,12 @@ export function createTerminal3D(container, opts = {}) {
     const tmin = state.simTime / 60000;
     if (railAnim) railAnim(tmin);
     mover.trains.forEach(t => {
-      const ph = ((tmin / t.period + t.phase) % 2 + 2) % 2, k = ph < 1 ? ph : 2 - ph;
-      const p = t.a.clone().lerp(t.b, THREE.MathUtils.smootherstep(k, 0, 1));
+      const tt = ((tmin + t.phase) % t.T + t.T) % t.T, sg = t.segs.find(g => tt < g.t1) || t.segs[t.segs.length - 1];
+      const sv = sg.stop ? sg.s0 : sg.s0 + (sg.s1 - sg.s0) * THREE.MathUtils.smootherstep((tt - sg.t0) / (sg.t1 - sg.t0), 0, 1);
+      const p = t.a.clone().lerp(t.b, sv / t.len);
       t.mesh.position.set(p.x, 0.5, p.z); t.mesh.rotation.y = Math.atan2(t.b.x - t.a.x, t.b.z - t.a.z);
+      t.tag.visible = !!sg.stop && mover.group.visible && !!mover.labelsOn;
+      if (sg.stop) t.el.textContent = '⏸ Stopping · ' + sg.stop;
     });
     if (precip.visible) {
       const a = precip.geometry.attributes.position, sp = (precip.userData.speed || 120) * dt;

@@ -241,3 +241,6 @@ body.t3d-full .t3d-viewer::after {
 }
 .t3d-static-label { pointer-events: none; background: rgba(12, 22, 38, .78); color: #fde68a; border-color: rgba(253, 230, 138, .45); }
 .t3d-small-label { font-size: 10px; padding: 2px 7px; opacity: .9; }
+.t3d-express-label { background: rgba(180,83,9,0.9); color: #fff7ed; }
+.t3d-stop-tag { font-size: 9px; background: rgba(15,23,42,0.88); border: 1px solid rgba(56,189,248,0.8); transform: translateY(-18px); }
+.t3d-express-label.t3d-stop-tag { border-color: rgba(245,158,11,0.9); }

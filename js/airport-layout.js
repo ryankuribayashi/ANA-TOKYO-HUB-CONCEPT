@@ -64,8 +64,7 @@ const AIRPORT_LAYOUT = (function () {
     { x1: 970, y1: -5, x2: 1625, y2: 705 },
   ];
   const LANDSIDE = {
-    roads: [[[1642, 130], [1642, 570]]],
-    parking: [[1690, 270], [1690, 430]],
+    roads: [], parking: [],
     // West landside (beside T6): an elevated expressway loop (anticlockwise on the map) — in from the west along the
     // south side, north alongside T6, west along the top, back south and round; the outbound carriageway leaves
     // the west side. Inside: a packed block of car parks, hotels, station, bus terminal and services.
@@ -77,8 +76,8 @@ const AIRPORT_LAYOUT = (function () {
     // round the loop's SE corner (r1) north through the T6 station, down, right turn (r2) into the tunnel at portalW,
     // under the airfield, up east of the domestic hall, right turn (east.r) south into the terminus, tail track + sidings
     rail: { fromX: -1500, y: 645, riseFromX: -760, riseToX: -560, r1: 80, x: -40, sep: 4, gauge: 0.72, h: 2.6,
-      stationY: [255, 445], dropFromY: 175, dropToY: 100, r2: 60, portalW: [20, 30], sets: 4, sidings: 6,
-      east: { x: 1785, r: 60, portalX: 1665, upY: 175, stationY: [240, 460], dropFromY: 480, dropToY: 560, sidingY: 560, tailY: 760 } },
+      stationY: [255, 445], dropFromY: 175, dropToY: 100, r2: 60, portalW: [20, 30], sets: 3, sidings: 6,
+      east: { x: 1702, r: 50, portalX: 1651, upY: 175, stationY: [240, 460], dropFromY: 520, dropToY: 600, sidingY: 600, tailY: 740 } },
     streets: [[[-183, 140], [-183, 560]], [[-280, 140], [-280, 560]]],
     garages: [
       { x: -140, y: 266, w: 56, d: 68, floors: 6, bridge: [[-95, 266], [-112, 266]] },
@@ -101,8 +100,45 @@ const AIRPORT_LAYOUT = (function () {
     walks: [
       [[-335, 266], [48, 266]], [[-335, 350], [48, 350]], [[-335, 434], [48, 434]],   // east–west skywalks over the rail station into T6
       [[-183, 190], [-183, 512]], [[-280, 266], [-280, 434]],                         // north–south spines
-      [[1611, 320], [1777, 320], 3.2], [[1611, 400], [1777, 400], 3.2],               // domestic hall ↔ rail terminus
     ],
+    // the expressway's third way: slides right off the inbound at its first curve, on east, down to the ground,
+    // into a tunnel beside the grass fields south of T4 (y yE eastbound / yW westbound), under the airfield, up east of the hall
+    tunnelRoad: { from: -720, slideFrom: -700, slideTo: -480, y: 700, downX: -140, portalW: 30, portalE: 1660, yE: 820, yW: 850, yWest: 735 },
+    // East landside beside the domestic hall: loop1 (elevated, customers) and loop2 (ground level, offices + airline HQs)
+    east: {
+      loop1: { x1: 1755, x2: 2150, y1: 10, y2: 720, r: 90 },
+      loop2: { x1: 1755, x2: 2150, y1: -136, y2: -6, r: 60 },
+      kerb: { x: 1641, pickX: 1657, y1: 200, y2: 500, face: 1611, sS: 100, sN: 70 },
+      streets: [[[1890, 10], [1890, 720]], [[2020, 10], [2020, 720]], [[1755, 250], [2150, 250]], [[1755, 480], [2150, 480]]],
+      garages: [
+        { x: 1825, y: 140, w: 90, d: 90, floors: 7, signX: -1, bridge: [[1755, 150], [1780, 150]] },
+        { x: 1825, y: 600, w: 90, d: 90, floors: 6, signX: -1, bridge: [[1755, 580], [1780, 580]] },
+        { x: 2082, y: 365, w: 90, d: 100, floors: 5 },
+      ],
+      hotels: [
+        { x: 1955, y: 133, w: 80, d: 60, floors: 22, tint: '#8fb3cf' },
+        { x: 1955, y: 365, w: 70, d: 70, floors: 28, tint: '#c4ab84' },
+        { x: 2082, y: 133, w: 80, d: 56, floors: 18, tint: '#d3dbe2' },
+      ],
+      blocks: [
+        { kind: 'mall', x: 1955, y: 597, w: 100, d: 80, h: 5, face: -1 },
+        { kind: 'rental', x: 2082, y: 520, w: 80, d: 30, h: 3.4, face: -1, lot: { x: 2082, y: 600, w: 80, d: 80 } },
+      ],
+      bus: { x: 1825, y: 365, w: 60, d: 110 },
+      taxi: { x: 1825, y: 455, w: 60, d: 30 },
+      fuel: { x: 2075, y: 680, w: 22, d: 14 },
+      walks: [
+        [[2080, 260], [1612, 260]], [[2080, 350], [1612, 350]], [[2080, 440], [1612, 440]],   // skywalks over the rail station into the hall
+        [[1890, 133], [1890, 597]], [[2020, 133], [2020, 597]],
+      ],
+      // office loop: JAL HQ (west) and ANA HQ (east) kept apart, offices between, and a few just outside the loops
+      hq: [{ airline: 'JAL', x: 1830, y: -71, w: 60, d: 40, floors: 26 }, { airline: 'ANA', x: 2075, y: -71, w: 60, d: 40, floors: 26 }],
+      offices: [
+        { x: 1932, y: -71, w: 36, d: 70, floors: 12, tint: '#b7c3cf' }, { x: 1978, y: -71, w: 36, d: 70, floors: 16, tint: '#9fb0c2' },
+        { x: 1830, y: -200, w: 70, d: 44, floors: 10 }, { x: 1955, y: -205, w: 90, d: 40, floors: 8, tint: '#c2ccd6' }, { x: 2080, y: -200, w: 70, d: 44, floors: 12 },
+        { x: 2235, y: 250, w: 60, d: 80, floors: 9 }, { x: 2235, y: 470, w: 60, d: 80, floors: 7, tint: '#c2ccd6' },
+      ],
+    },
     tower: [805, -300],          // air traffic control tower, midfield north between the cargo area and the hangars
   };
 
