@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=21';
+import { createTerminal3D } from './terminal3d.js?v=22';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -158,7 +158,7 @@ if (!webglOK()) {
         if (id === 'hgana' || id === 'hgjal') {          // hangars: parking, not gates
           z.status = 'ok';
           z.peak = s.parked ? `${s.parked} aircraft parked at once at ${hm(s.parkedAt)} (${day})` : 'No aircraft parked here today';
-          z.capacity = `${s.parked || 0} of ${L.REMOTE.filter(r => r.area === id).length} hangar apron stands used at the busiest moment.`;
+          z.capacity = `Today: ${s.heavy || 0} aircraft in heavy maintenance all day and ${s.overnight || 0} towed in for routine overnight checks. Up to ${s.parked || 0} aircraft are at the hangar at once (apron + bays).`;
           return;
         }
         z.status = s.status;

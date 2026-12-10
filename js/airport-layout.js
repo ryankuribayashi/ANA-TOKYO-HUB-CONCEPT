@@ -65,7 +65,17 @@ const AIRPORT_LAYOUT = (function () {
   ];
   const LANDSIDE = {
     roads: [[[18, 150], [18, 550]], [[1642, 130], [1642, 570]]],
-    parking: [[-28, 270], [-28, 430], [1690, 270], [1690, 430]],
+    parking: [[1690, 270], [1690, 430]],
+    // West landside (beside T6): the expressway comes in from the west, runs east along the south side, turns
+    // north alongside T6, turns west at the top, back south on the far side and closes the loop. Hotels,
+    // multi-storey car parks and the other landside buildings sit inside it.
+    loop: { x1: -420, x2: -20, y1: 60, y2: 660, r: 110 },
+    expressIn: { y: 722, fromX: -1500 },            // inbound carriageway (eastbound), merges into the loop's south side
+    expressOut: { y: 690, fromX: -1500 },           // outbound carriageway (westbound), fed by a ramp off the loop's west side
+    streets: [[[-420, 250], [-20, 250]], [[-420, 470], [-20, 470]], [[-230, 60], [-230, 660]]],
+    garages: [{ x: -125, y: 160, w: 150, d: 90, floors: 6 }, { x: -125, y: 360, w: 150, d: 110, floors: 7 }, { x: -125, y: 570, w: 150, d: 90, floors: 5 }],
+    hotels: [{ x: -325, y: 155, w: 100, d: 44, floors: 18, tint: '#7fa6c9' }, { x: -325, y: 360, w: 62, d: 62, floors: 24, tint: '#b8a07a' }, { x: -325, y: 565, w: 100, d: 44, floors: 16, tint: '#c9d3dc' }],
+    lowrise: [{ x: -130, y: 470 - 22, w: 60, d: 18, h: 3 }, { x: -320, y: 470 - 22, w: 70, d: 18, h: 3.5 }, { x: -320, y: 250 + 22, w: 70, d: 18, h: 3 }],
     tower: [805, -300],          // air traffic control tower, midfield north between the cargo area and the hangars
   };
 
@@ -273,6 +283,11 @@ const AIRPORT_LAYOUT = (function () {
   for (let x = 1000; x <= 1262; x += 26) HG_X.hgjal.push(x);
   for (let x = 1335; x <= 1600; x += 26) HG_X.hgana.push(x);
   Object.entries(HG_X).forEach(([area, xs]) => [[-159, 1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
+  // hangar bays: aircraft in for maintenance sit nose-in through the open doors, tail out on the apron
+  [['bayjal', 990, 1270], ['bayana', 1325, 1610]].forEach(([area, x1, x2]) => {
+    const bays = 6, bw = (x2 - x1) / bays;
+    for (let i = 0; i < bays; i++) stand(area, x1 + bw * (i + 0.5), -222, 1);
+  });
   // aprons run straight down to the north apron-edge taxiways (no grass strip between them and the terminals' aprons)
   APRONS.push({ x1: 40, y1: -279, x2: 650, y2: -56 }, { x1: 962, y1: -269, x2: 1290, y2: -56 }, { x1: 1300, y1: -269, x2: 1632, y2: -56 });
   TAXILANES.push(
@@ -295,7 +310,7 @@ const AIRPORT_LAYOUT = (function () {
     [[1478, 48], [1625, 48]], [[1478, 652], [1625, 652]], // T1/T2 remote rows (shared tail lane)
     [[1478, 106], [1625, 106]], [[1478, 594], [1625, 594]]);   // in front of the hall cap gates
   // number the stands area by area: west (T6 + south of T4) → T3 pocket → T1/T2 → east apron
-  const AREA_ORDER = ['t56', 'west', 'satellite', 't3n', 't3s', 'dom', 'east', 'cargo', 'hgjal', 'hgana'];
+  const AREA_ORDER = ['t56', 'west', 'satellite', 't3n', 't3s', 'dom', 'east', 'cargo', 'hgjal', 'hgana', 'bayjal', 'bayana'];
   REMOTE.sort((p, q) => AREA_ORDER.indexOf(p.area) - AREA_ORDER.indexOf(q.area)).forEach((r, i) => { r.num = 'R' + (i + 1); });
   const remoteRange = area => { const r = REMOTE.filter(x => x.area === area); return r.length ? r[0].num + '–' + r[r.length - 1].num : '—'; };
 
@@ -376,13 +391,13 @@ const AIRPORT_LAYOUT = (function () {
   };
   ZONES.hgjal = {
     name: 'JAL Hangar', status: 'ok', short: 'JAL Hangar',
-    desc: 'JAL Engineering\'s maintenance hangar north of T3, a single long building with doors along its south face. JAL and group aircraft (J-Air, JTA) park on the apron in front between flights, overnight, and before and after checks.',
-    gates: 'Hangar (no passenger gates)', remote: 'Hangar apron (' + remoteRange('hgjal') + ')', region: 'Maintenance & parking — JAL group', peak: '—', capacity: 'Parking for JAL group aircraft between flights.', airlines: ['JAL', 'J-Air', 'JTA'],
+    desc: 'JAL Engineering\'s maintenance hangar north of T3, a single long building with doors along its south face. Every day two JAL aircraft are inside for heavy maintenance and others are towed in overnight for routine checks, which is why the airline keeps spare aircraft in its fleet. JAL and group aircraft (J-Air, JTA) also park on the apron in front between flights.',
+    gates: '6 maintenance bays (' + remoteRange('bayjal') + ')', remote: 'Hangar apron (' + remoteRange('hgjal') + ')', region: 'Maintenance & parking — JAL group', peak: '—', capacity: 'Parking for JAL group aircraft between flights.', airlines: ['JAL', 'J-Air', 'JTA'],
   };
   ZONES.hgana = {
     name: 'ANA Hangar', status: 'ok', short: 'ANA Hangar',
-    desc: 'ANA\'s maintenance hangar north of T2, a single long building with doors along its south face. ANA and group aircraft (ANA Wings) park on the apron in front between flights, overnight, and before and after checks.',
-    gates: 'Hangar (no passenger gates)', remote: 'Hangar apron (' + remoteRange('hgana') + ')', region: 'Maintenance & parking — ANA group', peak: '—', capacity: 'Parking for ANA group aircraft between flights.', airlines: ['ANA', 'ANA Wings'],
+    desc: 'ANA\'s maintenance hangar north of T2, a single long building with doors along its south face. Every day two ANA aircraft are inside for heavy maintenance and others are towed in overnight for routine checks, which is why the airline keeps spare aircraft in its fleet. ANA and group aircraft (ANA Wings) also park on the apron in front between flights.',
+    gates: '6 maintenance bays (' + remoteRange('bayana') + ')', remote: 'Hangar apron (' + remoteRange('hgana') + ')', region: 'Maintenance & parking — ANA group', peak: '—', capacity: 'Parking for ANA group aircraft between flights.', airlines: ['ANA', 'ANA Wings'],
   };
 
   // ── Parking rules ─────────────────────────────────────────────────────────
