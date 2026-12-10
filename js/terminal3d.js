@@ -631,8 +631,6 @@ export function createTerminal3D(container, opts = {}) {
     world.add(new THREE.Mesh(mergeGeometries(doors), new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: 0.6, metalness: 0.4 })));
     world.add(new THREE.Mesh(mergeGeometries(docks), new THREE.MeshStandardMaterial({ color: 0x8a939c, roughness: 0.8 })));
     if (b.sign) {
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.7, d * 0.42), new THREE.MeshBasicMaterial({ map: signTex(b.sign), transparent: true }));
-      sg.rotation.x = -Math.PI / 2; sg.position.set(c.x, b.h + 0.55, c.z); world.add(sg);
       const fs = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.32, 1.6), new THREE.MeshBasicMaterial({ map: signTex(b.sign, 2048, 160, '#0f2747', '#ffffff') }));
       fs.position.set(c.x, b.h - 3, c.z + d / 2 + 0.3); world.add(fs);
     }
@@ -713,6 +711,56 @@ export function createTerminal3D(container, opts = {}) {
     [base, baseRoof, shaft, cab, cap, mast].forEach(m => { m.castShadow = true; m.receiveShadow = true; world.add(m); });
     const tl = document.createElement('div'); tl.className = 't3d-zone-label t3d-static-label'; tl.textContent = 'Air Traffic Control';
     const to = new CSS2DObject(tl); to.position.set(p.x, 45, p.z); scene.add(to);
+    // ── ATC compound: fenced, with the facilities that have to sit beside the tower ──
+    const [tx, ty] = LS.tower, C = { x1: tx - 88, x2: tx + 88, y1: ty - 96, y2: ty + 86 };   // plan rect (clear of the 690 / 920 taxiways)
+    const box = (cx, cy, w, d, h, mat, y0 = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), q = W(cx, cy); m.position.set(q.x, y0 + h / 2, q.z); m.castShadow = true; m.receiveShadow = true; world.add(m); return m; };
+    const label = (text, cx, cy, h) => { const el = document.createElement('div'); el.className = 't3d-zone-label t3d-static-label t3d-small-label'; el.textContent = text; const o = new CSS2DObject(el), q = W(cx, cy); o.position.set(q.x, h, q.z); scene.add(o); };
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.65 }), darkMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.3 });
+    // paved compound + access road from the landside service road along the north apron edge
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(C.x2 - C.x1, C.y2 - C.y1), new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.95 }));
+    pad.rotation.x = -Math.PI / 2; const pc = W((C.x1 + C.x2) / 2, (C.y1 + C.y2) / 2); pad.position.set(pc.x, 0.06, pc.z); pad.receiveShadow = true; world.add(pad);
+    // security fence (posts + mesh panels), with a gate on the south side
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xaab2ba, transparent: true, opacity: 0.45, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 });
+    const posts = [];
+    const fenceRun = (x1, y1, x2, y2) => {
+      const a = W(x1, y1), b = W(x2, y2), len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), fenceMat); pl.position.set(mid.x, 1.1, mid.z); pl.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); world.add(pl);
+      const n = Math.max(1, Math.round(len / 6));
+      for (let i = 0; i <= n; i++) { const g = new THREE.CylinderGeometry(0.12, 0.12, 2.5, 5), q = a.clone().lerp(b, i / n); g.translate(q.x, 1.25, q.z); posts.push(g); }
+    };
+    fenceRun(C.x1, C.y1, C.x2, C.y1); fenceRun(C.x2, C.y1, C.x2, C.y2); fenceRun(C.x1, C.y2, C.x1, C.y1);
+    fenceRun(C.x1, C.y2, tx - 10, C.y2); fenceRun(tx + 10, C.y2, C.x2, C.y2);                 // gate gap
+    world.add(new THREE.Mesh(mergeGeometries(posts), darkMat));
+    [-10, 10].forEach(o => box(tx + o, C.y2, 1, 1, 3, new THREE.MeshStandardMaterial({ color: 0xc8102e })));   // gate posts
+    box(tx + 16, C.y2 - 6, 4, 3, 2.6, wallMat);                                                                  // security gatehouse
+    // airport fire & rescue station: next to the tower so crews reach every runway within 3 minutes
+    box(tx - 58, ty + 52, 44, 20, 5.5, wallMat); box(tx - 58, ty + 52, 45, 21, 0.5, roofMatBase, 5.5);
+    const doors = []; for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(6.4, 4.2, 0.3), q = W(tx - 76 + i * 9, ty + 62.2); g.translate(q.x, 2.1, q.z); doors.push(g); }
+    world.add(new THREE.Mesh(mergeGeometries(doors), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 })));
+    box(tx - 34, ty + 46, 3, 3, 12, new THREE.MeshStandardMaterial({ color: 0xb91c1c }));                         // hose-drying tower
+    label('Fire & Rescue', tx - 58, ty + 52, 13);
+    // approach radar (ASR) on a lattice mast, with its equipment shelter
+    box(tx + 62, ty - 70, 3, 3, 16, darkMat); box(tx + 62, ty - 70, 9, 1.6, 1.4, new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }), 16.4);
+    box(tx + 50, ty - 70, 10, 8, 3.2, wallMat);
+    label('Approach Radar', tx + 62, ty - 70, 23);
+    // weather station: met office + radome + instrument enclosure
+    box(tx + 58, ty + 40, 26, 16, 4.2, wallMat); box(tx + 58, ty + 40, 27, 17, 0.4, roofMatBase, 4.2);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })), dq = W(tx + 70, ty + 34); dome.position.set(dq.x, 7.6, dq.z); dome.castShadow = true; world.add(dome);
+    box(tx + 70, ty + 34, 2.6, 2.6, 4.8, wallMat);
+    box(tx + 80, ty - 20, 8, 8, 1.2, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));                      // instrument enclosure
+    box(tx + 82, ty - 18, 0.3, 0.3, 6, darkMat);                                                                  // anemometer mast
+    label('Weather Station', tx + 58, ty + 40, 12);
+    // power: substation + standby generators so the tower never goes dark
+    box(tx - 62, ty - 66, 22, 14, 3.6, wallMat);
+    [0, 1, 2].forEach(i => box(tx - 70 + i * 8, ty - 50, 5, 3, 2.4, new THREE.MeshStandardMaterial({ color: 0x6b7280 })));
+    box(tx - 74, ty - 76, 1, 1, 6, darkMat); box(tx - 66, ty - 76, 1, 1, 6, darkMat);
+    label('Power & Standby', tx - 62, ty - 66, 9);
+    // staff car park
+    const lot = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 })), lq = W(tx - 50, ty - 4);
+    lot.rotation.x = -Math.PI / 2; lot.position.set(lq.x, 0.08, lq.z); world.add(lot);
+    const bays = []; for (let i = 0; i <= 8; i++) { const g = new THREE.PlaneGeometry(0.25, 9); g.rotateX(-Math.PI / 2); const q = W(tx - 68 + i * 4.5, ty - 12); g.translate(q.x, 0.1, q.z); bays.push(g); const g2 = g.clone(); g2.translate(0, 0, 16); bays.push(g2); }
+    world.add(new THREE.Mesh(mergeGeometries(bays), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    label('Approach Control Centre', tx, ty + 4, 10);
     LS.roads.forEach(([a, b]) => strip(a, b, 9, mats.road, 0.08, 40));
     LS.parking.forEach(([x, y]) => {
       const g = new THREE.Mesh(new THREE.BoxGeometry(36, 5, 60), mats.concrete); const q = W(x, y); g.position.set(q.x, 2.5, q.z); g.castShadow = true; g.receiveShadow = true; world.add(g);
@@ -1029,7 +1077,7 @@ export function createTerminal3D(container, opts = {}) {
     items.forEach(it => {
       if (it.synthetic || it.kind === 'stay' || it.gate == null) return;
       if (it.kind === 'arr') {
-        const rwy = hash(it.no) % 2, path = TAXI.route('in', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 6;
+        const rwy = hash(it.no) % 3, path = TAXI.route('in', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 6;
         const acc = TAXI.runwayAccess('landing', rwy);
         const rm = { ...it, id: it.id + 'R', phase: 'landing', s: it.t - dur - 3.5, e: it.t - dur, rwy, exitAt: acc ? acc.s - 14 : null };
         moves.push(rm);
@@ -1038,7 +1086,7 @@ export function createTerminal3D(container, opts = {}) {
       }
       const dep = it.kind === 'dep' ? it : it.turn && it.turn.merged ? it.turn : null;
       if (dep) {
-        const rwy = hash(dep.no) % 2, path = TAXI.route('out', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 8;
+        const rwy = hash(dep.no) % 3, path = TAXI.route('out', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 8;
         const acc = TAXI.runwayAccess('takeoff', rwy), base = { ...dep, gate: it.gate, spec: it.spec, livery: it.livery, acName: it.acName };
         const rm = { ...base, id: dep.id + 'R', phase: 'takeoff', s: dep.t + dur, e: dep.t + dur + 4.5, rwy, lineupAt: acc ? acc.s + 14 : 40 };
         if (path) moves.push({ ...base, id: dep.id + 'T', phase: 'taxiout', s: dep.t, e: dep.t + dur, rwy, _path: path, _pathKey: 'taxiout|' + state.flowNorth + '|' + acScale.toFixed(2), rwyMove: rm, gateItem: it });
@@ -1054,6 +1102,8 @@ export function createTerminal3D(container, opts = {}) {
   // A graph of the taxiway + apron taxilane network (nodes at every junction), shortest paths from
   // each runway's exit / entry point to every stand, and smoothed (filleted) paths the aircraft
   // follow: landing → rollout → runway exit → taxi in → stand; pushback → taxi out → line up → take-off.
+  // runways each phase can use (indexes into L.RUNWAYS): take-off 16R · 09R · 09N, landing 16L · 09L · 09N (09N mixed)
+  const RWY_IDX = { takeoff: [0, 3, 4], landing: [1, 2, 4] };
   const TAXI = (function () {
     const nodes = [], key = {}, adj = [], adjIn = [], edges = [], rwyEdges = [];
     // one-way flow on the dual taxiways (+1 = toward increasing x / y): no head-on meetings
@@ -1082,7 +1132,14 @@ export function createTerminal3D(container, opts = {}) {
         const mx = (nodes[n][0] + (prev != null ? nodes[prev][0] : nodes[n][0])) / 2, my = (nodes[n][1] + (prev != null ? nodes[prev][1] : nodes[n][1])) / 2;
         const onApron = S.tw || (L.APRONS || []).some(r => mx >= r.x1 - 3 && mx <= r.x2 + 3 && my >= r.y1 - 3 && my <= r.y2 + 3);   // apron lanes never cross the runway strip
         if (prev != null && prev !== n && onApron) {
-          const d = Math.hypot(nodes[n][0] - nodes[prev][0], nodes[n][1] - nodes[prev][1]);
+          // crossing a runway costs a lot, so routes go round the runway ends whenever there's a way
+          const P = nodes[prev], Q = nodes[n], ex = Q[0] - P[0], ey = Q[1] - P[1];
+          const crosses = L.RUNWAYS.some(r => {
+            const rx = r.x2 - r.x1, ry = r.y2 - r.y1, den = ex * ry - ey * rx; if (Math.abs(den) < 1e-9) return false;
+            const qx = r.x1 - P[0], qy = r.y1 - P[1], u = (qx * ry - qy * rx) / den, v = (qx * ey - qy * ex) / den;
+            return u > 0.01 && u < 0.99 && v > 0 && v < 1;
+          });
+          const d = Math.hypot(ex, ey) + (crosses ? 4000 : 0);
           if (way >= 0) { adj[prev].push([n, d]); adjIn[n].push([prev, d]); }
           if (way <= 0) { adj[n].push([prev, d]); adjIn[prev].push([n, d]); }
           edges.push([prev, n]); if (S.tw) rwyEdges.push([prev, n]);
@@ -1131,7 +1188,7 @@ export function createTerminal3D(container, opts = {}) {
     const access = {};
     function runwayAccess(phase, idx) {
       const k = phase + '|' + idx + '|' + state.flowNorth; if (access[k]) return access[k];
-      const r = phase === 'takeoff' ? (idx ? L.RUNWAYS[3] : L.RUNWAYS[0]) : (idx ? L.RUNWAYS[2] : L.RUNWAYS[1]);
+      const r = L.RUNWAYS[RWY_IDX[phase][idx]];
       const a = state.flowNorth ? [r.x1, r.y1] : [r.x2, r.y2], b = state.flowNorth ? [r.x2, r.y2] : [r.x1, r.y1];
       const len = dist2(a, b), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, cr = [];
       rwyEdges.forEach(([i, j]) => {
@@ -1242,9 +1299,9 @@ export function createTerminal3D(container, opts = {}) {
       const sign = m.phase === 'taxiout' ? 1 : -1, maxD = m.phase === 'taxiout' ? 15 : 10, ph = m.rwyMove.phase;
       let best = null;
       for (let d = 0; d <= maxD && !(best && best.c === 0); d += 0.5) {
-        [m.rwy, 1 - m.rwy].forEach(r => {
+        [m.rwy, ...[0, 1, 2].filter(r => r !== m.rwy)].forEach(r => {
           const c = plan(m, r, sign * d); if (!c) return;
-          c.pts = samples(m, c); c.c = conflicts(c.pts) + (rwyClash(ph + r, c.rwyT) ? 100 : 0);
+          c.pts = samples(m, c); c.c = conflicts(c.pts) + (rwyClash(RWY_IDX[ph][r], c.rwyT) ? 100 : 0);
           c.score = c.c * 1000 + d + c.dur * 0.25;                                     // fewest conflicts, then least delay, then shortest taxi
           if (!best || c.score < best.score) best = c;
         });
@@ -1260,7 +1317,7 @@ export function createTerminal3D(container, opts = {}) {
         else gi.s += best.off;                                                                                      // lands earlier, waits on its stand
       }
       best.pts.forEach(([x, y, b]) => { const k = cellKey(x, y, b); (grid.get(k) || grid.set(k, []).get(k)).push([x, y]); });
-      (rwyTimes[ph + best.r] = rwyTimes[ph + best.r] || []).push(best.rwyT);
+      (rwyTimes[RWY_IDX[ph][best.r]] = rwyTimes[RWY_IDX[ph][best.r]] || []).push(best.rwyT);   // keyed by runway: 09N's take-offs and landings share one queue
     });
   }
 
@@ -1314,7 +1371,7 @@ export function createTerminal3D(container, opts = {}) {
 
   // runway geometry for movements: [departure runways], [arrival runways], each with flow direction
   function runwayFor(phase, idx) {
-    const r = phase === 'takeoff' ? (idx ? L.RUNWAYS[3] : L.RUNWAYS[0]) : (idx ? L.RUNWAYS[2] : L.RUNWAYS[1]);
+    const r = L.RUNWAYS[RWY_IDX[phase][idx]];
     // RUNWAYS run x1,y1 → x2,y2 in the north/west flow; reverse for south/east flow
     const a = state.flowNorth ? W(r.x1, r.y1) : W(r.x2, r.y2), b = state.flowNorth ? W(r.x2, r.y2) : W(r.x1, r.y1);
     return { a, b, id: r.id, dir: b.clone().sub(a).normalize(), len: a.distanceTo(b) };

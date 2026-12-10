@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=19';
+import { createTerminal3D } from './terminal3d.js?v=20';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -204,7 +204,7 @@ if (!webglOK()) {
     onWeather: (w, flowNorth) => {
       if (!w) { $('t3dWx').textContent = 'Weather unavailable — clear sky shown'; return; }
       $('t3dWx').textContent = `${w.text} · ${Math.round(w.temp)}°C · wind ${Math.round(w.windDir)}° ${Math.round(w.windKt)} kt · vis ${w.visibility >= 10000 ? '10+' : (w.visibility / 1000).toFixed(1)} km`;
-      $('t3dFlow').textContent = flowNorth ? 'Flow north/west · runways 34L · 34R · 27L · 27R' : 'Flow south/east · runways 16R · 16L · 09L · 09R';
+      $('t3dFlow').textContent = flowNorth ? 'Flow north/west · runways 34L · 34R · 27L · 27R · 27N' : 'Flow south/east · runways 16R · 16L · 09L · 09R · 09N';
     },
   });
   window.__t3d = viewer;

@@ -240,3 +240,4 @@ body.t3d-full .t3d-viewer::after {
   .t3d-ui.drawer-open .t3d-wx { display: none; }
 }
 .t3d-static-label { pointer-events: none; background: rgba(12, 22, 38, .78); color: #fde68a; border-color: rgba(253, 230, 138, .45); }
+.t3d-small-label { font-size: 10px; padding: 2px 7px; opacity: .9; }

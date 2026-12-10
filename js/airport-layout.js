@@ -26,7 +26,7 @@ const AIRPORT_LAYOUT = (function () {
     { id: '16L/34R', x1: 855, y1: 850, x2: 855, y2: -150, len: '4,000 m' },
     { id: '09L/27R', x1: 1305, y1: 960, x2: 305, y2: 960, len: '4,000 m' },
     { id: '09R/27L', x1: 1305, y1: 1050, x2: 305, y2: 1050, len: '4,000 m' },
-    { id: '09N/27N', x1: 1242, y1: -470, x2: 367, y2: -470, len: '3,500 m', proposed: true },   // moved north to make room for cargo + hangars
+    { id: '09N/27N', x1: 1242, y1: -470, x2: 367, y2: -470, len: '3,500 m' },   // runway 5 (north), open for take-offs and landings
   ];
   // taxiways (23 m = 6 units): apron-edge parallels, the N–S runway strip, crossings, runway parallels
   const TAXIWAYS = [
@@ -37,6 +37,7 @@ const AIRPORT_LAYOUT = (function () {
     ...[130, 350, 570].map(y => [[635, y], [970, y]]),             // midfield crossings
     [[150, 900], [1460, 900]], [[150, 1110], [1460, 1110]],        // 09L / 09R parallels
     [[30, -410], [1640, -410]],                                    // 09N parallel (north of the cargo area + hangars)
+    ...[380, 620, 805, 1000, 1230].map(x => [[x, -410], [x, -470]]),   // 09N entry / exit links (ends + rapid exits)
     [[150, 750], [150, 1110]], [[1460, 750], [1460, 1110]], [[420, 750], [420, 900]], [[1190, 750], [1190, 900]],
     [[30, -50], [30, -410]], [[1295, -50], [1295, -410]], [[1640, -50], [1640, -410]],   // north links (cargo west · between the hangars · east)
     [[320, 900], [320, 1110]], [[1290, 900], [1290, 1110]],        // 09L / 09R end links (line-up at the thresholds)
@@ -265,21 +266,23 @@ const AIRPORT_LAYOUT = (function () {
   // T1 / T2: the empty concrete north and south of the check-in hall — two rows tail-to-tail each side
   [[8, 1], [88, -1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   [[692, -1], [612, 1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
-  // Cargo apron: two rows of freighter parking south of the terminal, both entered from the middle lane
-  [[-275, 1], [-105, -1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
-  // Hangar aprons: parked ANA / JAL (and group) aircraft in front of each hangar, same two-row pattern
+  // Cargo apron: one row of remote freighter stands facing the terminal
+  [[-275, 1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
+  // Hangar aprons: one row of parked ANA / JAL (and group) aircraft facing each hangar
   const HG_X = { hgjal: [], hgana: [] };
   for (let x = 1000; x <= 1262; x += 26) HG_X.hgjal.push(x);
   for (let x = 1335; x <= 1600; x += 26) HG_X.hgana.push(x);
-  Object.entries(HG_X).forEach(([area, xs]) => [[-285, 1], [-115, -1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
-  APRONS.push({ x1: 40, y1: -395, x2: 650, y2: -56 }, { x1: 962, y1: -395, x2: 1289, y2: -56 }, { x1: 1301, y1: -395, x2: 1632, y2: -56 });
+  Object.entries(HG_X).forEach(([area, xs]) => [[-285, 1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
+  // aprons are half depth now (one stand row); the freed strip down to the north apron-edge taxiways is grass
+  APRONS.push({ x1: 40, y1: -395, x2: 650, y2: -172 }, { x1: 962, y1: -395, x2: 1290, y2: -182 }, { x1: 1300, y1: -395, x2: 1632, y2: -182 });
   TAXILANES.push(
-    [[50, -320], [640, -320]], [[50, -190], [640, -190]], [[50, -72], [640, -72]],           // cargo lanes (in front of each row pair)
-    [[50, -390], [50, -72]], [[640, -390], [640, -72]], [[340, -335], [340, -72]],            // cargo cross lanes
-    [[50, -72], [50, -50]], [[640, -72], [640, -50]], [[340, -72], [340, -50]],               // cargo apron → north apron-edge taxiways
-    [[970, -315], [1285, -315]], [[970, -200], [1285, -200]], [[970, -80], [1285, -80]],      // JAL hangar lanes
-    [[1305, -315], [1625, -315]], [[1305, -200], [1625, -200]], [[1305, -80], [1625, -80]],   // ANA hangar lanes
-    [[970, -330], [970, -50]], [[1285, -330], [1285, -50]], [[1305, -330], [1305, -50]], [[1625, -330], [1625, -50]]);
+    [[50, -320], [640, -320]], [[50, -190], [640, -190]],                                    // cargo: in front of the building gates · in front of the stand row
+    [[50, -390], [50, -175]], [[640, -390], [640, -175]], [[340, -335], [340, -175]],         // cargo cross lanes
+    [[970, -315], [1295, -315]], [[970, -200], [1295, -200]],                                 // JAL hangar lanes (join the taxiway between the hangars)
+    [[1295, -315], [1625, -315]], [[1295, -200], [1625, -200]],                               // ANA hangar lanes
+    [[970, -330], [970, -185]], [[1625, -330], [1625, -185]]);
+  TAXIWAYS.push([[50, -175], [50, -50]], [[340, -175], [340, -50]], [[640, -175], [640, -50]],   // cargo apron ↔ north apron-edge taxiways
+    [[970, -185], [970, -50]], [[1625, -185], [1625, -50]]);                                      // hangar aprons ↔ north apron-edge taxiways
   const apronRows = (area, x0, x1, skip) => {
     for (let x = x0; x <= x1; x += 25) {
       if (skip.some(k => Math.abs(x - k) < 18)) continue;
@@ -369,7 +372,7 @@ const AIRPORT_LAYOUT = (function () {
 
   ZONES.cargo = {
     name: 'Cargo Terminal', status: 'ok', short: 'Cargo',
-    desc: 'A single long cargo terminal north of T5, on the merged plot between the north apron-edge taxiways and the northern runway. Freighters park nose-in along its south face for loading, with two more rows of remote freighter stands in front. Trucks reach the landside docks along the back of the building.',
+    desc: 'A single long cargo terminal north of T5, on the merged plot between the north apron-edge taxiways and the northern runway. Freighters park nose-in along its south face for loading, with a row of remote freighter stands facing it. Trucks reach the landside docks along the back of the building.',
     gates: '301–' + (300 + CARGO_X.length) + ' · ' + CARGO_X.length + ' freighter positions at the building', remote: 'Cargo apron (' + remoteRange('cargo') + ')', region: 'Freighters: integrators and all-cargo airlines',
     peak: '—', capacity: 'Freighters from ANA Cargo, NCA, JAL Cargo, FedEx, UPS, Kalitta, Atlas, Cathay and others.', airlines: [],
   };
