@@ -1,13 +1,23 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=13';
+import { createTerminal3D } from './terminal3d.js?v=15';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
 const mount = document.getElementById('t3dViewer');
 const theme = mount.dataset.theme || 'ana';
 const firstZone = mount.dataset.zone || 't4';
+
+// ── Full-screen immersive layout: the map fills the window below the site menu bar ───────
+document.body.classList.add('t3d-full');
+const navEl = document.querySelector('nav');
+const fitTop = () => document.documentElement.style.setProperty('--t3d-top', (navEl ? Math.round(navEl.getBoundingClientRect().bottom) : 0) + 'px');
+fitTop(); window.addEventListener('resize', fitTop); if (navEl && window.ResizeObserver) new ResizeObserver(fitTop).observe(navEl);
+window.scrollTo(0, 0);
+// zone panels open only for the user's own clicks, not the initial selection
+let userActed = false;
+['pointerdown', 'keydown'].forEach(ev => mount.addEventListener(ev, () => { userActed = true; }, true));
 
 // ── Stats bar from the layout itself ──────────────────────────────────────
 (function stats() {
@@ -28,10 +38,11 @@ function airlinesHTML(a, split) {
       <div>${list.map(x => `<span class="term-info-tag ${TAG[g] || ''}">${x}</span>`).join('')}</div></div>`).join('');
 }
 let lastZone = firstZone;
-function showZone(id) {
+function showZone(id, open) {
   const z = L.ZONES[id], panel = document.getElementById('termInfoPanel');
   if (!z || !panel) return;
   lastZone = id;
+  if (open) openDrawer('zone');
   const st = z.status === 'ok' ? 'Comfortable' : z.status === 'tight' ? 'Near Capacity' : 'Full';
   panel.innerHTML = `
     <div class="term-info-head"><div class="term-info-name">${z.name}</div><div class="term-info-status ${z.status}">${st}</div></div>
@@ -44,7 +55,7 @@ function showZone(id) {
     </div>
     <div class="term-info-desc" style="margin-top:14px;"><strong style="color:#0A1628;">Capacity read:</strong> ${z.capacity}</div>
     <div class="term-info-airlines"><div class="term-info-airlines-label">Airlines / Alliances</div>${airlinesHTML(z.airlines, z.gateSplit)}</div>`;
-  ui.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === id));
+  ui.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === id && drawer.classList.contains('open')));
 }
 
 // ── Overlay UI ────────────────────────────────────────────────────────────
@@ -52,8 +63,21 @@ const ui = document.createElement('div');
 ui.className = 't3d-ui';
 const VIEW_BTNS = [['overview', 'Overview'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
   ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['plan', 'Plan view']];
+const pageTag = (document.querySelector('.t3d-hero-tag') || {}).textContent || 'Tokyo Mega Hub · Live 3D';
+const pageTitle = (document.querySelector('.t3d-hero h1') || {}).textContent || 'Terminal Map';
 ui.innerHTML = `
-  <div class="t3d-views t3d-glass">${VIEW_BTNS.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}</div>
+  <div class="t3d-title t3d-glass">
+    <div class="t3d-title-tag">${pageTag}</div>
+    <h1>${pageTitle}</h1>
+    <div class="t3d-views">${VIEW_BTNS.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}<button class="t3d-btn t3d-info-btn" id="t3dInfoBtn">ⓘ Airport info</button></div>
+  </div>
+  <div class="t3d-drawer t3d-glass" id="t3dDrawer" data-pane="zone" aria-hidden="true">
+    <button class="t3d-drawer-x" id="t3dDrawerX" aria-label="Close panel">×</button>
+    <div class="t3d-drawer-body">
+      <div class="t3d-drawer-pane t3d-pane-zone"></div>
+      <div class="t3d-drawer-pane t3d-pane-about"><div class="t3d-about-title">${pageTitle}</div></div>
+    </div>
+  </div>
   <div class="t3d-wx t3d-glass">
     <div class="t3d-wx-time"><span id="t3dClock">--:--</span><small id="t3dDay">JST</small></div>
     <div class="t3d-wx-line"><span class="t3d-live-dot" id="t3dLiveDot"></span><span id="t3dMode">Live · Narita local time</span></div>
@@ -77,12 +101,45 @@ ui.innerHTML = `
     <span class="t3d-count" id="t3dCount"></span>
   </div>`;
 mount.appendChild(ui);
+// move the page's text into the side panel: zone details, and an "Airport info" pane with the intro,
+// stats, legend and people-mover note
+const drawer = ui.querySelector('#t3dDrawer');
+(function fillDrawer() {
+  const zonePane = drawer.querySelector('.t3d-pane-zone'), about = drawer.querySelector('.t3d-pane-about');
+  const info = document.getElementById('termInfoPanel'); if (info) zonePane.appendChild(info);
+  zonePane.insertAdjacentHTML('beforeend', '<div class="t3d-pane-hint">Click another terminal on the map, or use the buttons top-left.</div>');
+  const addText = el => { if (el && el.textContent.trim()) about.insertAdjacentHTML('beforeend', `<p class="t3d-about-text">${el.innerHTML}</p>`); };
+  addText(document.querySelector('.t3d-hero p'));
+  const stats = document.querySelector('.t3d-stats'); if (stats) about.appendChild(stats);
+  addText(document.querySelector('.t3d-section-sub'));
+  const legend = document.querySelector('.term-legend'); if (legend) about.appendChild(legend);
+  const note = document.querySelector('.term-connect-note'); if (note) about.appendChild(note);
+})();
+function openDrawer(pane) {
+  drawer.dataset.pane = pane; drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false');
+  ui.classList.add('drawer-open');
+  ui.querySelector('#t3dInfoBtn').classList.toggle('on', pane === 'about');
+  if (pane === 'about') ui.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+}
+function closeDrawer() {
+  drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); ui.classList.remove('drawer-open');
+  ui.querySelectorAll('[data-view], #t3dInfoBtn').forEach(b => b.classList.remove('on'));
+}
+ui.querySelector('#t3dDrawerX').addEventListener('click', closeDrawer);
+ui.querySelector('#t3dInfoBtn').addEventListener('click', () => {
+  if (drawer.classList.contains('open') && drawer.dataset.pane === 'about') closeDrawer(); else openDrawer('about');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 const loading = document.createElement('div'); loading.className = 't3d-loading'; loading.textContent = 'Building the airport…'; mount.appendChild(loading);
 const $ = id => ui.querySelector('#' + id);
 
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 if (!webglOK()) {
-  loading.remove(); ui.remove();
+  loading.remove();
+  // no 3D: fall back to the normal page with the details under a placeholder
+  document.body.classList.remove('t3d-full');
+  const info = document.getElementById('termInfoPanel'); if (info) mount.after(info);
+  ui.remove();
   mount.insertAdjacentHTML('beforeend', '<div class="t3d-fallback">Your browser has WebGL turned off, so the 3D map can’t be drawn.<br>The zone details below still work.</div>');
   showZone(firstZone);
 } else {
@@ -91,7 +148,7 @@ if (!webglOK()) {
   viewer = createTerminal3D(mount, {
     theme,
     initialZone: firstZone,
-    onSelectZone: id => showZone(id),
+    onSelectZone: id => showZone(id, userActed),
     // live capacity read: status, peak and airline list come from the simulated day's timetable
     onZoneStats: (stats, date) => {
       const day = date.toUTCString().slice(0, 3), hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -100,8 +157,8 @@ if (!webglOK()) {
         const z = L.ZONES[id]; if (!z) return;
         z.status = s.status;
         const remTxt = s.remoteAtPeak ? ` + ${s.remoteAtPeak} boarding at remote stands` : '';
-        z.peak = `${s.peak} of ${s.gates} gates in use at ${hm(s.peakAt)}${remTxt} · ${s.flights} flights (${day})`;
-        const pct = Math.round(100 * s.peak / Math.max(1, s.gates));
+        z.peak = `${Math.min(s.peak, s.gates)} of ${s.gates} gates in use at ${hm(s.peakAt)}${remTxt} · ${s.flights} flights (${day})`;
+        const pct = Math.min(100, Math.round(100 * s.peak / Math.max(1, s.gates)));
         z.capacity = s.status === 'over'
           ? `Full: at the busiest moment (${hm(s.peakAt)}) ${pct}% of the contact gates are taken and up to ${s.remotePeak} flights at once have to board or arrive at remote stands. More gates or remote stands would be needed to grow.`
           : s.status === 'tight'
@@ -149,7 +206,7 @@ if (!webglOK()) {
 
   ui.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
     const v = b.dataset.view;
-    if (L.ZONES[v]) viewer.selectZone(v, true); else viewer.view(v);
+    if (L.ZONES[v]) viewer.selectZone(v, true); else { closeDrawer(); viewer.view(v); }
   }));
   const setFilter = f => { viewer.setFilter(f); ui.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('on', b.dataset.filter === f)); };
   ui.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));

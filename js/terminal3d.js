@@ -126,7 +126,7 @@ export function createTerminal3D(container, opts = {}) {
   const controls = new OrbitControls(camera, labelRenderer.domElement);
   controls.target.set(0, 0, 0);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
-  controls.maxPolarAngle = 86 * DEG; controls.minDistance = 25; controls.maxDistance = 3800;
+  controls.maxPolarAngle = 74 * DEG; controls.minDistance = 25; controls.maxDistance = 2700;   // no flat horizon views, no zooming out to endless land
   controls.screenSpacePanning = false;
 
   // sky (one instance drawn, one used to light reflections)
@@ -223,7 +223,63 @@ export function createTerminal3D(container, opts = {}) {
     if (repeat) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeat[0], uv.getY(i) * repeat[1]); }
     const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = rotY; m.receiveShadow = true; world.add(m); return m;
   };
-  flat(9000, 9000, mats.grass, 0, 0, -0.6, 0, [180, 180]);
+  // The airport site: mown grass inside a perimeter road and fence, framed by a belt of trees.
+  // Outside it the land darkens and fades into haze, so the view stays on the airport.
+  const SITE = { x1: -890, x2: 895, z1: -785, z2: 725 };            // world units, ~90 beyond the outermost runway/apron
+  const SW = SITE.x2 - SITE.x1, SH = SITE.z2 - SITE.z1, SCX = (SITE.x1 + SITE.x2) / 2, SCZ = (SITE.z1 + SITE.z2) / 2;
+  flat(SW, SH, mats.grass, SCX, SCZ, -0.6, 0, [SW / 50, SH / 50]);
+  {
+    // land outside the fence: darker, patchy (fields and woods), fading with distance
+    const R = 7000, seg = 120, g = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg); g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3), rnd = rng(77);
+    const near = new THREE.Color(0x56703d), far = new THREE.Color(0x1c2620), field = new THREE.Color(0x6a7440), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const dx = Math.max(SITE.x1 - x, 0, x - SITE.x2), dz = Math.max(SITE.z1 - z, 0, z - SITE.z2), d = Math.hypot(dx, dz);
+      c.copy(near).lerp(field, rnd() * 0.35).lerp(far, THREE.MathUtils.smoothstep(d, 150, 1800));
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const land = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    land.position.set(SCX, -1.2, SCZ); land.receiveShadow = true; world.add(land);
+  }
+  {
+    // perimeter road just inside the fence, and the fence line itself
+    const inset = 10, roadMat = new THREE.MeshStandardMaterial({ color: 0x6b6f73, roughness: 0.95 });
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.55 });
+    const fenceGeos = [];
+    [[SW - inset * 2, 5, SCX, SITE.z1 + inset, 0], [SW - inset * 2, 5, SCX, SITE.z2 - inset, 0],
+     [5, SH - inset * 2, SITE.x1 + inset, SCZ, 0], [5, SH - inset * 2, SITE.x2 - inset, SCZ, 0]].forEach(([w, h, x, z]) => flat(w, h, roadMat, x, z, -0.45));
+    [[SW, 0.25, 0.7, SCX, SITE.z1], [SW, 0.25, 0.7, SCX, SITE.z2], [0.25, SH, 0.7, SITE.x1, SCZ], [0.25, SH, 0.7, SITE.x2, SCZ]].forEach(([w, d, h, x, z]) => {
+      const g = new THREE.BoxGeometry(w, h, d); g.translate(x, h / 2 - 0.6, z); fenceGeos.push(g);
+    });
+    world.add(new THREE.Mesh(mergeGeometries(fenceGeos), fenceMat));
+  }
+  {
+    // tree belt around the fence: dense near the airport, thinning outwards
+    // woods grow in clumps: pick clump centres in the belt, scatter trees around each
+    const rnd = rng(4242), N = 14000, cone = new THREE.ConeGeometry(1, 1, 7); cone.translate(0, 0.5, 0);
+    const clumps = [];
+    while (clumps.length < 260) {
+      const x = SITE.x1 - 600 + rnd() * (SW + 1200), z = SITE.z1 - 600 + rnd() * (SH + 1200);
+      const dx = Math.max(SITE.x1 - x, 0, x - SITE.x2), dz = Math.max(SITE.z1 - z, 0, z - SITE.z2), d = Math.hypot(dx, dz);
+      if (d > 30 && d < 600) clumps.push([x, z, 25 + rnd() * 55]);
+    }
+    const trees = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({ roughness: 1 }), N);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), tc = new THREE.Color();
+    let n = 0;
+    while (n < N) {
+      let x, z;
+      if (rnd() < 0.8) { const [cx, cz, cr] = clumps[Math.floor(rnd() * clumps.length)], a = rnd() * 6.283, rr = cr * Math.sqrt(rnd()); x = cx + Math.cos(a) * rr; z = cz + Math.sin(a) * rr; }
+      else { x = SITE.x1 - 600 + rnd() * (SW + 1200); z = SITE.z1 - 600 + rnd() * (SH + 1200); }
+      const dx = Math.max(SITE.x1 - x, 0, x - SITE.x2), dz = Math.max(SITE.z1 - z, 0, z - SITE.z2), d = Math.hypot(dx, dz);
+      if (d < 22 || d > 650) continue;                                  // keep a clear strip outside the fence
+      const h = 5 + rnd() * 6, r = h * (0.3 + rnd() * 0.12);
+      m4.compose(p.set(x, -1.2, z), q, sc.set(r, h, r)); trees.setMatrixAt(n, m4);
+      trees.setColorAt(n, tc.setHSL(0.26 + rnd() * 0.08, 0.3 + rnd() * 0.2, 0.06 + rnd() * 0.06)); n++;
+    }
+    trees.castShadow = true; trees.receiveShadow = true; world.add(trees);
+  }
   L.APRONS.forEach(a => { const c = W((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2); flat(a.x2 - a.x1, a.y2 - a.y1, mats.apron, c.x, c.z, 0, 0, [(a.x2 - a.x1) / 40, (a.y2 - a.y1) / 40]); });
   const strip = (p1, p2, width, mat, y, texLen) => {
     const a = W(...p1), b = W(...p2), len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5);
@@ -1008,7 +1064,7 @@ export function createTerminal3D(container, opts = {}) {
     const fogCol = new THREE.Color().setHSL(0.58, 0.25 - cc * 0.15, 0.08 + day * (0.7 - cc * 0.2));
     scene.fog.color.copy(fogCol);
     const vis = state.weather?.visibility ?? 25000;
-    scene.fog.density = THREE.MathUtils.clamp(0.35 / (vis / L.M_PER_UNIT), 0.00004, 0.004);   // vis 7 km ≈ light haze, 500 m ≈ thick fog
+    scene.fog.density = THREE.MathUtils.clamp(0.35 / (vis / L.M_PER_UNIT), 0.00024, 0.004);   // always some haze, so the land beyond the airport fades out   // vis 7 km ≈ light haze, 500 m ≈ thick fog
     clouds.userData.base = cc * 0.75 * (0.4 + day * 0.6);
     clouds.material.color.setScalar(0.25 + day * 0.75);
     // re-light reflections when the sky changes noticeably
@@ -1144,7 +1200,7 @@ export function createTerminal3D(container, opts = {}) {
       camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e);
       if (k >= 1) flight = null;
     }
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1100, 1100); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -800, 800); controls.target.y = 0;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -800, 805); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -700, 640); controls.target.y = 0;
     controls.update();
     if (now - lastTraffic > (state.speed > 1 && !state.live ? 50 : 250)) { lastTraffic = now; refreshTraffic(); }
     if (now - lastSky > 2000 || (!state.live && state.speed > 1 && now - lastSky > 300)) { lastSky = now; updateSky(); }
