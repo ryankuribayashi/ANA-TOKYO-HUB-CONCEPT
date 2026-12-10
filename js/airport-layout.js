@@ -64,18 +64,38 @@ const AIRPORT_LAYOUT = (function () {
     { x1: 970, y1: -5, x2: 1625, y2: 705 },
   ];
   const LANDSIDE = {
-    roads: [[[18, 150], [18, 550]], [[1642, 130], [1642, 570]]],
+    roads: [[[1642, 130], [1642, 570]]],
     parking: [[1690, 270], [1690, 430]],
-    // West landside (beside T6): the expressway comes in from the west, runs east along the south side, turns
-    // north alongside T6, turns west at the top, back south on the far side and closes the loop. Hotels,
-    // multi-storey car parks and the other landside buildings sit inside it.
-    loop: { x1: -420, x2: -20, y1: 60, y2: 660, r: 110 },
-    expressIn: { y: 722, fromX: -1500 },            // inbound carriageway (eastbound), merges into the loop's south side
-    expressOut: { y: 690, fromX: -1500 },           // outbound carriageway (westbound), fed by a ramp off the loop's west side
-    streets: [[[-420, 250], [-20, 250]], [[-420, 470], [-20, 470]], [[-230, 60], [-230, 660]]],
-    garages: [{ x: -125, y: 160, w: 150, d: 90, floors: 6 }, { x: -125, y: 360, w: 150, d: 110, floors: 7 }, { x: -125, y: 570, w: 150, d: 90, floors: 5 }],
-    hotels: [{ x: -325, y: 155, w: 100, d: 44, floors: 18, tint: '#7fa6c9' }, { x: -325, y: 360, w: 62, d: 62, floors: 24, tint: '#b8a07a' }, { x: -325, y: 565, w: 100, d: 44, floors: 16, tint: '#c9d3dc' }],
-    lowrise: [{ x: -130, y: 470 - 22, w: 60, d: 18, h: 3 }, { x: -320, y: 470 - 22, w: 70, d: 18, h: 3.5 }, { x: -320, y: 250 + 22, w: 70, d: 18, h: 3 }],
+    // West landside (beside T6): an elevated expressway loop (anticlockwise on the map) — in from the west along the
+    // south side, north alongside T6, west along the top, back south and round; the outbound carriageway leaves
+    // the west side. Inside: a packed block of car parks, hotels, station, bus terminal and services.
+    loop: { x1: -320, x2: -25, y1: 140, y2: 560, r: 85 },
+    deckH: 3.6, walkH: 6.6,                          // expressway / departures deck height · skywalk floor height
+    expressIn: { y: 612, fromX: -1500 }, expressOut: { y: 585, fromX: -1500 },
+    kerb: { x: 18, pickX: 2, y1: 205, y2: 495, t6x: 49 },   // departures deck + arrivals road centreline, pickup lane, T6 landside face
+    streets: [[[-113, 140], [-113, 560]], [[-210, 140], [-210, 560]]],
+    garages: [
+      { x: -70, y: 266, w: 56, d: 68, floors: 6, bridge: [[-25, 266], [-42, 266]] },
+      { x: -70, y: 434, w: 56, d: 68, floors: 7, bridge: [[-25, 434], [-42, 434]] },
+      { x: -160, y: 438, w: 64, d: 76, floors: 5 },
+    ],
+    hotels: [
+      { x: -160, y: 190, w: 64, d: 44, floors: 20, tint: '#7fa6c9' },
+      { x: -160, y: 350, w: 64, d: 64, floors: 26, tint: '#b8a07a' },
+      { x: -160, y: 512, w: 64, d: 44, floors: 16, tint: '#c9d3dc' },
+    ],
+    blocks: [
+      { kind: 'station', x: -160, y: 266, w: 64, d: 58, h: 4.2 },                // rail station / ground transport centre
+      { kind: 'office', x: -265, y: 262, w: 74, d: 56, h: 6.5 },                 // airport offices
+      { kind: 'rental', x: -265, y: 330, w: 74, d: 30, h: 3.4, lot: { x: -265, y: 400, w: 74, d: 96 } },   // rental cars + lot
+    ],
+    bus: { x: -70, y: 350, w: 56, d: 84 },
+    taxi: { x: -85, y: 512, w: 40, d: 34 },
+    fuel: { x: -88, y: 192, w: 22, d: 14 },
+    walks: [
+      [[-265, 266], [48, 266]], [[-265, 350], [48, 350]], [[-265, 434], [48, 434]],   // east–west skywalks into T6
+      [[-113, 190], [-113, 512]], [[-210, 266], [-210, 434]],                         // north–south spines
+    ],
     tower: [805, -300],          // air traffic control tower, midfield north between the cargo area and the hangars
   };
 

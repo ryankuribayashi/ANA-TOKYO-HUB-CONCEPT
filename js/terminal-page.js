@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=22';
+import { createTerminal3D } from './terminal3d.js?v=23';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
