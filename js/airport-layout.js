@@ -265,13 +265,13 @@ const AIRPORT_LAYOUT = (function () {
   // T1 / T2: the empty concrete north and south of the check-in hall — two rows tail-to-tail each side
   [[8, 1], [88, -1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   [[692, -1], [612, 1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
-  // Cargo apron: four rows of freighter parking south of the terminal (two tail-to-tail pairs between lanes)
-  [[-290, 1], [-205, -1], [-175, 1], [-90, -1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
-  // Hangar aprons: parked ANA / JAL (and group) aircraft in front of each hangar, same row pattern
+  // Cargo apron: two rows of freighter parking south of the terminal, both entered from the middle lane
+  [[-275, 1], [-105, -1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
+  // Hangar aprons: parked ANA / JAL (and group) aircraft in front of each hangar, same two-row pattern
   const HG_X = { hgjal: [], hgana: [] };
   for (let x = 1000; x <= 1262; x += 26) HG_X.hgjal.push(x);
   for (let x = 1335; x <= 1600; x += 26) HG_X.hgana.push(x);
-  Object.entries(HG_X).forEach(([area, xs]) => [[-300, 1], [-215, -1], [-185, 1], [-100, -1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
+  Object.entries(HG_X).forEach(([area, xs]) => [[-285, 1], [-115, -1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
   APRONS.push({ x1: 40, y1: -395, x2: 650, y2: -56 }, { x1: 962, y1: -395, x2: 1289, y2: -56 }, { x1: 1301, y1: -395, x2: 1632, y2: -56 });
   TAXILANES.push(
     [[50, -320], [640, -320]], [[50, -190], [640, -190]], [[50, -72], [640, -72]],           // cargo lanes (in front of each row pair)
@@ -286,10 +286,9 @@ const AIRPORT_LAYOUT = (function () {
       stand(area, x, 772, 1); stand(area, x, 853, -1);     // two rows tail-to-tail with a service road between
     }
   };
-  apronRows('west', 185, 610, [420]);
-  apronRows('east', 990, 1435, [1190]);
-  APRONS.push({ x1: 165, y1: 755, x2: 630, y2: 878 }, { x1: 975, y1: 755, x2: 1450, y2: 878 });
-  TAXILANES.push([[165, 812], [630, 812]], [[975, 812], [1450, 812]],
+  apronRows('east', 990, 1435, [1190]);          // (the remote apron south of T4 was removed)
+  APRONS.push({ x1: 975, y1: 755, x2: 1450, y2: 878 });
+  TAXILANES.push([[975, 812], [1450, 812]],
     [[1062, 215], [1062, 485]],                          // T3 pocket: pushback lane in front of the west-face gates
     [[975, 88], [1100, 88]], [[975, 612], [1100, 612]],  // lanes for the stands outside the T3 piers
     [[1478, 48], [1625, 48]], [[1478, 652], [1625, 652]], // T1/T2 remote rows (shared tail lane)
@@ -328,7 +327,7 @@ const AIRPORT_LAYOUT = (function () {
     t4: {
       name: 'T4 — North America', status: 'tight', short: 'T4',
       desc: 'Horseshoe-shaped gate terminal south of the people-mover line. Its open courtyard faces T5, with gates on the outer ring, both arms and inside the courtyard. Two piers reach east toward the north–south runways and one west toward T6. It handles all transpacific traffic, so the afternoon and evening North America banks land here.',
-      gates: '130–167 · 38 contact gates', remote: 'Beside T6 (' + remoteRange('t56') + '), then the west remote apron (' + remoteRange('west') + ')', region: 'North America & Hawaii',
+      gates: '130–167 · 38 contact gates', remote: 'Beside T6 (' + remoteRange('t56') + ')', region: 'North America & Hawaii',
       peak: '≈38 departures — evening bank', capacity: 'Near capacity: the busiest bank of the day still fills almost every contact gate, but there is no longer any need to park North America flights remotely.',
       airlines: { 'Star Alliance': ['ANA', 'United Airlines', 'Air Canada'], 'Oneworld': ['JAL', 'American Airlines', 'Alaska Airlines'], 'SkyTeam': ['Delta Air Lines', 'Aeroméxico'], 'Independent': ['Hawaiian Airlines', 'WestJet'] },
       gateSplit: { 'Star Alliance': '130–147 · 18 gates', 'Oneworld': '148–157 · 10 gates', 'SkyTeam': '158–162 · 5 gates', 'Independent': '163–167 · 5 gates' },
@@ -336,7 +335,7 @@ const AIRPORT_LAYOUT = (function () {
     t5: {
       name: 'T5 — Europe, Middle East & Oceania', status: 'ok', short: 'T5',
       desc: 'Mirror image of T4 north of the people-mover line, with its horseshoe opening south toward T4. It handles Europe, the Middle East, Africa and Oceania. Two piers reach east and one west, plus courtyard gates for overnight widebodies.',
-      gates: '168–205 · 38 contact gates', remote: 'Beside T6 (' + remoteRange('t56') + '), then the west remote apron (' + remoteRange('west') + ')', region: 'Europe / Middle East / Africa / Oceania',
+      gates: '168–205 · 38 contact gates', remote: 'Beside T6 (' + remoteRange('t56') + ')', region: 'Europe / Middle East / Africa / Oceania',
       peak: '≈23 departures — late-night bank', capacity: 'Comfortable: 38 contact gates against a peak of about 23 departures, leaving room for codeshare hubs (IST, FRA, DOH) to grow.',
       airlines: { 'Star Alliance': ['ANA', 'Lufthansa', 'Swiss', 'Austrian Airlines', 'LOT Polish Airlines', 'Turkish Airlines', 'Ethiopian Airlines', 'Air New Zealand'], 'Oneworld': ['JAL', 'British Airways', 'Iberia', 'Qantas', 'Finnair', 'Qatar Airways'], 'SkyTeam': ['Air France', 'KLM'], 'Independent': ['Emirates', 'Etihad Airways'] },
       gateSplit: { 'Star Alliance': '168–185 · 18 gates', 'Oneworld': '186–195 · 10 gates', 'SkyTeam': '196–200 · 5 gates', 'Independent': '201–205 · 5 gates' },
@@ -370,9 +369,9 @@ const AIRPORT_LAYOUT = (function () {
 
   ZONES.cargo = {
     name: 'Cargo Terminal', status: 'ok', short: 'Cargo',
-    desc: 'A single long cargo terminal north of T5, on the merged plot between the north apron-edge taxiways and the northern runway. Freighters park nose-in along its south face for loading, with four more rows of remote freighter stands in front. Trucks reach the landside docks along the back of the building.',
+    desc: 'A single long cargo terminal north of T5, on the merged plot between the north apron-edge taxiways and the northern runway. Freighters park nose-in along its south face for loading, with two more rows of remote freighter stands in front. Trucks reach the landside docks along the back of the building.',
     gates: '301–' + (300 + CARGO_X.length) + ' · ' + CARGO_X.length + ' freighter positions at the building', remote: 'Cargo apron (' + remoteRange('cargo') + ')', region: 'Freighters: integrators and all-cargo airlines',
-    peak: '—', capacity: 'Freighter schedule not loaded yet.', airlines: [],
+    peak: '—', capacity: 'Freighters from ANA Cargo, NCA, JAL Cargo, FedEx, UPS, Kalitta, Atlas, Cathay and others.', airlines: [],
   };
   ZONES.hgjal = {
     name: 'JAL Hangar', status: 'ok', short: 'JAL Hangar',

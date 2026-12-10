@@ -48,7 +48,7 @@ const CARGO = [
     ['KZ7143', 'KZ7134', 'ORD', 'Chicago', '06:15', [1, 3, 5, 6, 0], '22:15', [1, 3, 4, 5, 6], '74Y', 'Atlas Air (for NCA)'],
     ['KZ7101', 'KZ7108', 'LAX', 'Los Angeles', '09:15', [2], '08:40', [1], '74Y', 'Atlas Air (for NCA)'],
     ['KZ7171', 'KZ7172', 'DFW', 'Dallas', '16:50', [4, 6, 0], '10:05', [3, 5, 6], '74Y', 'Atlas Air (for NCA)'],
-  ].map(r => cargoRow({ al: 'KZ', airline: r[9] || 'Nippon Cargo Airlines', carrier: 'NCA', tail: r[9] ? '#1f2a44' : '#0a2c6b', group: r[9] ? 'US all-cargo' : 'Japanese' })(r)),
+  ].map(r => cargoRow({ al: 'KZ', airline: r[9] || 'Nippon Cargo Airlines', carrier: 'NCA', tail: r[9] ? '#1f2a44' : '#0a2c6b', group: r[9] ? 'US integrators & all-cargo' : 'Japanese' })(r)),
   // ── JAL Cargo (767-300BCF) — frequencies from JAL's winter plan; days and times estimated ──
   ...[
     ['JL6778', 'JL6777', 'TSN', 'Tianjin', '19:40', D7, '10:30', D7, '76F'],
@@ -65,4 +65,19 @@ const CARGO = [
     ['CK241', 'CK242', 'PVG', 'Shanghai', '06:40', [3, 5, 6], '09:55', [3, 5, 6], '77F', 'CK', 'China Cargo Airlines', '#1a3d8f', true],
     ['EK9413', 'EK9414', 'DXB', 'Dubai', '10:00', [6, 3], '12:00', [6, 3], '77F', 'EK', 'Emirates SkyCargo', '#d71a21', true],
   ].map(r => cargoRow({ al: r[9], airline: r[10], carrier: r[9], tail: r[11], group: 'Asia, Europe & Middle East', est: !!r[12] })(r)),
+  // ── US integrators & all-cargo airlines (observed Dec 2026 patterns; times rounded) ──
+  ...[
+    ['FX15', 'FX15', 'MEM', 'Memphis (on to Taipei)', '08:10', D7, '12:30', D7, '77F', 'FX', 'FedEx Express', '#4D148C'],
+    ['FX6030', 'FX6032', 'CAN', 'Guangzhou (on to Anchorage / Dallas)', '09:00', [1, 2, 3, 4, 5, 6], '11:07', [0, 2, 4, 6], '77F', 'FX', 'FedEx Express', '#4D148C'],
+    ['FX5608', 'FX5154', 'CAN', 'Guangzhou (on to Seoul)', '08:10', [0, 1, 3, 4, 5, 6], '09:50', [1, 2, 3, 4, 5], '77F', 'FX', 'FedEx Express', '#4D148C'],
+    ['FX5324', 'FX5835', 'KIX', 'Osaka (on to Seoul / Beijing)', '06:20', [1, 3, 5], '09:45', [1, 3, 5], '77F', 'FX', 'FedEx Express', '#4D148C'],
+    ['5X108', '5X108', 'SDF', 'Louisville (on to Shanghai)', '08:00', [2, 3, 4, 5, 6], '11:15', [2, 3, 4, 5, 6], '74F', '5X', 'UPS Airlines', '#351C15'],
+    ['5X109', '5X109', 'PVG', 'Shanghai (on to Anchorage / Louisville)', '20:30', [0, 1, 2, 3, 4, 5], '21:55', [0, 1, 2, 3, 4, 5], '74F', '5X', 'UPS Airlines', '#351C15'],
+    ['K4550', 'K4551', 'ORD', 'Chicago (for JAL)', '10:30', [0, 1, 3, 4, 5, 6], '13:30', [0, 1, 3, 4, 5, 6], '74Y', 'K4', 'Kalitta Air', '#9b1c1c'],
+    ['K4216', 'K4217', 'CVG', 'Cincinnati (DHL network)', '07:30', [2, 3, 4, 5, 6], '10:30', [2, 3, 4, 5, 6], '77F', 'K4', 'Kalitta Air', '#9b1c1c'],
+    ['K4242', 'K4242', 'CVG', 'Cincinnati (on to Hong Kong)', '16:40', [5, 6], '19:15', [5, 6], '77F', 'K4', 'Kalitta Air', '#9b1c1c'],
+    ['K4255', 'K4253', 'HKG', 'Hong Kong (on to Hamilton / Atlanta)', '11:50', [2, 3, 4, 5, 6], '14:15', [2, 3, 4, 5, 6], '77F', 'K4', 'Kalitta Air', '#9b1c1c'],
+    ['5Y6014', '5Y6013', 'LAX', 'Los Angeles (for JAL)', '18:05', [4, 5], '13:10', [5, 6], '74Y', '5Y', 'Atlas Air (for JAL)', '#1f2a44'],
+    ['5Y7103', '5Y7106', 'LAX', 'Los Angeles', '19:40', [3, 4, 5], '11:10', [4, 5, 6], '74Y', '5Y', 'Atlas Air', '#1f2a44'],
+  ].map(r => cargoRow({ al: r[9], airline: r[10], carrier: r[9], tail: r[11], group: 'US integrators & all-cargo', est: true })(r)),
 ];

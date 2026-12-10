@@ -1031,18 +1031,23 @@ export function createTerminal3D(container, opts = {}) {
       if (it.kind === 'arr') {
         const rwy = hash(it.no) % 2, path = TAXI.route('in', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 6;
         const acc = TAXI.runwayAccess('landing', rwy);
-        moves.push({ ...it, id: it.id + 'R', phase: 'landing', s: it.t - dur - 3.5, e: it.t - dur, rwy, exitAt: acc ? acc.s - 14 : null });
-        if (path) moves.push({ ...it, id: it.id + 'T', phase: 'taxiin', s: it.t - dur, e: it.t, rwy });
+        const rm = { ...it, id: it.id + 'R', phase: 'landing', s: it.t - dur - 3.5, e: it.t - dur, rwy, exitAt: acc ? acc.s - 14 : null };
+        moves.push(rm);
+        if (path) moves.push({ ...it, id: it.id + 'T', phase: 'taxiin', s: it.t - dur, e: it.t, rwy, _path: path, _pathKey: 'taxiin|' + state.flowNorth + '|' + acScale.toFixed(2), rwyMove: rm, gateItem: it });
+        else rm.solo = true;
       }
-      const dep = it.kind === 'dep' ? it : it.turn && it.e === it.turn.t ? it.turn : null;
+      const dep = it.kind === 'dep' ? it : it.turn && it.turn.merged ? it.turn : null;
       if (dep) {
-        const rwy = hash(dep.no) % 2, path = TAXI.route('out', it.gate, rwy), dur = path ? taxiMinutes(path.L) : 8;
+        const rwy = hash(dep.no) % 2, path = TAXI.route('out', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 8;
         const acc = TAXI.runwayAccess('takeoff', rwy), base = { ...dep, gate: it.gate, spec: it.spec, livery: it.livery, acName: it.acName };
-        if (path) moves.push({ ...base, id: dep.id + 'T', phase: 'taxiout', s: dep.t, e: dep.t + dur, rwy });
-        moves.push({ ...base, id: dep.id + 'R', phase: 'takeoff', s: dep.t + dur, e: dep.t + dur + 4.5, rwy, lineupAt: acc ? acc.s + 14 : 40 });
+        const rm = { ...base, id: dep.id + 'R', phase: 'takeoff', s: dep.t + dur, e: dep.t + dur + 4.5, rwy, lineupAt: acc ? acc.s + 14 : 40 };
+        if (path) moves.push({ ...base, id: dep.id + 'T', phase: 'taxiout', s: dep.t, e: dep.t + dur, rwy, _path: path, _pathKey: 'taxiout|' + state.flowNorth + '|' + acScale.toFixed(2), rwyMove: rm, gateItem: it });
+        else rm.solo = true;
+        moves.push(rm);
       }
     });
-    return { items: items.filter(i => i.gate != null), moves };
+    deconflict(moves);
+    return { items: items.filter(i => i.gate != null), moves, unparked: items.filter(i => i.gate == null && !i.synthetic).map(i => i.no + ' ' + i.kind + ' ' + i.pool) };
   }
 
   // ── Taxi routing ─────────────────────────────────────────────────────────
@@ -1050,8 +1055,10 @@ export function createTerminal3D(container, opts = {}) {
   // each runway's exit / entry point to every stand, and smoothed (filleted) paths the aircraft
   // follow: landing → rollout → runway exit → taxi in → stand; pushback → taxi out → line up → take-off.
   const TAXI = (function () {
-    const nodes = [], key = {}, adj = [], edges = [], rwyEdges = [];
-    const nodeAt = (x, y) => { const k = Math.round(x * 2) + ',' + Math.round(y * 2); if (key[k] == null) { key[k] = nodes.length; nodes.push([x, y]); adj.push([]); } return key[k]; };
+    const nodes = [], key = {}, adj = [], adjIn = [], edges = [], rwyEdges = [];
+    // one-way flow on the dual taxiways (+1 = toward increasing x / y): no head-on meetings
+    const ONE_WAY_H = { 720: 1, 750: -1, '-20': 1, '-50': -1 }, ONE_WAY_V = { 660: -1, 690: 1, 920: 1, 950: -1 };
+    const nodeAt = (x, y) => { const k = Math.round(x * 2) + ',' + Math.round(y * 2); if (key[k] == null) { key[k] = nodes.length; nodes.push([x, y]); adj.push([]); adjIn.push([]); } return key[k]; };
     const segs = [...L.TAXIWAYS.map(s => ({ a: s[0], b: s[1], tw: true })), ...(L.TAXILANES || []).map(s => ({ a: s[0], b: s[1] }))];
     segs.forEach((S, si) => {
       const [ax, ay] = S.a, dx = S.b[0] - ax, dy = S.b[1] - ay, len = Math.hypot(dx, dy); if (len < 1) return;
@@ -1069,13 +1076,16 @@ export function createTerminal3D(container, opts = {}) {
         });
       });
       ts.sort((p, q) => p - q); let prev = null;
+      const way = !S.tw ? 0 : Math.abs(dy) < 0.5 ? (ONE_WAY_H[ay] || 0) * Math.sign(dx) : Math.abs(dx) < 0.5 ? (ONE_WAY_V[ax] || 0) * Math.sign(dy) : 0;   // +1 a→b only, −1 b→a only
       ts.forEach(t => {
         const n = nodeAt(ax + dx * t, ay + dy * t);
         const mx = (nodes[n][0] + (prev != null ? nodes[prev][0] : nodes[n][0])) / 2, my = (nodes[n][1] + (prev != null ? nodes[prev][1] : nodes[n][1])) / 2;
         const onApron = S.tw || (L.APRONS || []).some(r => mx >= r.x1 - 3 && mx <= r.x2 + 3 && my >= r.y1 - 3 && my <= r.y2 + 3);   // apron lanes never cross the runway strip
         if (prev != null && prev !== n && onApron) {
           const d = Math.hypot(nodes[n][0] - nodes[prev][0], nodes[n][1] - nodes[prev][1]);
-          adj[prev].push([n, d]); adj[n].push([prev, d]); edges.push([prev, n]); if (S.tw) rwyEdges.push([prev, n]);
+          if (way >= 0) { adj[prev].push([n, d]); adjIn[n].push([prev, d]); }
+          if (way <= 0) { adj[n].push([prev, d]); adjIn[prev].push([n, d]); }
+          edges.push([prev, n]); if (S.tw) rwyEdges.push([prev, n]);
         }
         prev = n;
       });
@@ -1094,16 +1104,17 @@ export function createTerminal3D(container, opts = {}) {
         if (dd < 25 || dd > 95 || t < -0.5 || t > l + 0.5) return;
         if (!best || dd < best.dd) best = { dd, i, j, p: [g.x + g.nx * dd, g.y + g.ny * dd] };
       });
-      if (!best) {                                      // fallback: nearest point on any lane
+      if (!best) {                                      // no lane straight ahead: push back clear of the stand (K), then a painted link to the nearest lane (Q)
+        const K = [g.x + g.nx * 34, g.y + g.ny * 34];
         edges.forEach(([i, j]) => {
-          const A = nodes[i], B = nodes[j], dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((g.x - A[0]) * dx + (g.y - A[1]) * dy) / (dx * dx + dy * dy || 1)));
-          const p = [A[0] + dx * t, A[1] + dy * t], d = dist2(p, [g.x, g.y]);
-          if (!best || d < best.d) best = { d, dd: Math.max(25, d), i, j, p };
+          const A = nodes[i], B = nodes[j], dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((K[0] - A[0]) * dx + (K[1] - A[1]) * dy) / (dx * dx + dy * dy || 1)));
+          const p = [A[0] + dx * t, A[1] + dy * t], d = dist2(p, K);
+          if (!best || d < best.d) best = { d, dd: 34, k: K, i, j, p };
         });
       }
       return (footCache[g.num] = best);
     }
-    function dijkstra(src) {                            // src: a point on edge i–j
+    function dijkstra(src, A = adj) {                  // src: a point on edge i–j; A = adjacency (adjIn searches backwards)
       const n = nodes.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
       dist[src.i] = dist2(src.p, nodes[src.i]); dist[src.j] = dist2(src.p, nodes[src.j]);
       const heap = [[dist[src.i], src.i], [dist[src.j], src.j]];
@@ -1112,7 +1123,7 @@ export function createTerminal3D(container, opts = {}) {
       heap.sort((a, b) => a[0] - b[0]);
       while (heap.length) {
         const [d, u] = pop(); if (done[u]) continue; done[u] = 1;
-        adj[u].forEach(([v, w]) => { if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; push([dist[v], v]); } });
+        A[u].forEach(([v, w]) => { if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; push([dist[v], v]); } });
       }
       return { dist, prev };
     }
@@ -1149,21 +1160,32 @@ export function createTerminal3D(container, opts = {}) {
     // taxi path between a runway access point and a stand. dir 'in' = runway → stand, 'out' = stand → runway
     function route(dir, gateNum, rwy, half = 30) {
       const acc = runwayAccess(dir === 'in' ? 'landing' : 'takeoff', rwy), g = gateByNum[gateNum]; if (!acc || !g) return null;
-      if (!acc.tree) acc.tree = dijkstra(acc);
+      if (!acc.tree) acc.tree = dijkstra(acc, dir === 'in' ? adj : adjIn);   // in: runway → stands; out: stands → runway (reverse search)
       const f = standFoot(g); if (!f) return null;
       const { dist, prev } = acc.tree, di = dist[f.i] + dist2(f.p, nodes[f.i]), dj = dist[f.j] + dist2(f.p, nodes[f.j]);
       let u = di <= dj ? f.i : f.j; const chain = [];
       while (u >= 0) { chain.push(nodes[u]); const nx = prev[u]; u = nx; }
       // chain runs stand-side → runway-side; drop the far node if the access point lies between it and its neighbour
       const [ux, uy] = acc.u, onRwy = acc.p;
-      let pts = [f.p, ...chain, onRwy];
+      let pts = [...(f.k ? [f.k] : []), f.p, ...chain, onRwy];
       if (dir === 'in') {
         const stand = [g.x + g.nx * (3 + half), g.y + g.ny * (3 + half)];
         pts = [[onRwy[0] - ux * 14, onRwy[1] - uy * 14], ...pts.reverse(), stand];
       } else pts = [...pts, [onRwy[0] + ux * 14, onRwy[1] + uy * 14]];
       return smooth(pts);
     }
-    return { route, runwayAccess, standFoot, nodes, edges };
+    return { route, runwayAccess, standFoot, nodes, edges, footCache };
+  })();
+  // paint the lead-in lines the stand markings couldn't draw (no lane square in front of the stand within 30–85)
+  (function () {
+    const geos = [];
+    [...L.GATES, ...L.REMOTE].forEach(g => {
+      if (g.restricted) return;
+      const f = TAXI.standFoot(g); if (!f) return;
+      if (f.k) geos.push(ribbon([[g.x + g.nx * 31, g.y + g.ny * 31], f.k, f.p], 0.35, 0.12));
+      else if (f.dd > 85 || f.dd < 30) geos.push(ribbon([[g.x + g.nx * Math.min(31, f.dd), g.y + g.ny * Math.min(31, f.dd)], f.p], 0.35, 0.12));
+    });
+    if (geos.length) world.add(new THREE.Mesh(mergeGeometries(geos), MARK.yellow));
   })();
   // time to taxi a path (plan units are 4 m; ~9 m/s average including turns), minutes
   const taxiMinutes = L => Math.min(18, Math.max(2.5, L * 4 / 9 / 60));
@@ -1174,6 +1196,72 @@ export function createTerminal3D(container, opts = {}) {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
     const A = pts[lo], B = pts[hi], seg = cum[hi] - cum[lo] || 1, t = Math.min(1, Math.max(0, (s - cum[lo]) / seg));
     return { x: A[0] + (B[0] - A[0]) * t, y: A[1] + (B[1] - A[1]) * t, h: Math.atan2(B[0] - A[0], B[1] - A[1]) };
+  }
+
+  // Ground traffic separation: walk the day's taxi movements in time order and give each the smallest
+  // hold (departures wait longer at the gate before pushback; arrivals land a little earlier and wait
+  // at their stand) so no two taxiing aircraft come within SEP of each other, and runway use on each
+  // runway is spaced at least RWY_GAP minutes apart.
+  function deconflict(moves) {
+    const CELL = 40, SEP = 32, STEP = 1 / 6, NB = Math.round(1440 / STEP), RWY_GAP = 1.2;
+    const grid = new Map(), rwyTimes = {};
+    const tb = t => ((Math.round(t / STEP) % NB) + NB) % NB;
+    const cellKey = (x, y, b) => Math.floor(x / CELL) + ',' + Math.floor(y / CELL) + ',' + b;
+    // candidate timing for move m on runway r with offset off (min): { s, e, path, dur, rwyT }
+    const plan = (m, r, off) => {
+      const half = SPECS[m.spec].L * acScale / 2, path = r === m.rwy ? m._path : TAXI.route(m.phase === 'taxiin' ? 'in' : 'out', m.gate, r, half);
+      if (!path) return null;
+      const dur = taxiMinutes(path.L);
+      if (m.phase === 'taxiout') { const s0 = m.t0 + off; return { r, off, path, dur, s: s0, e: s0 + dur, rwyT: s0 + dur + 0.5 }; }
+      const e0 = m.tg + off; return { r, off, path, dur, s: e0 - dur, e: e0, rwyT: e0 - dur - 1.05 };
+    };
+    const samples = (m, c) => {
+      const out = [], n = Math.max(1, Math.round(c.dur / STEP)), L = c.path.L, near = 3 + SPECS[m.spec].L * acScale / 2 + 36;
+      for (let k = 0; k <= n; k++) {
+        const p = k / n; if (m.phase === 'taxiin' && p * L > L - near) continue;     // final turn into the stand: neighbouring stands are close by design
+        if (m.phase === 'taxiout' && p * L < 20) continue;                             // pushback spot on the stand's own lane
+        const q = alongPath(c.path, p); out.push([q.x, q.y, tb(c.s + k * c.dur / n)]);
+      }
+      return out;
+    };
+    const conflicts = (pts) => {
+      let c = 0;
+      for (const [x, y, b] of pts) {
+        const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL); let hit = false;
+        for (let i = -1; i <= 1 && !hit; i++) for (let j = -1; j <= 1 && !hit; j++) {
+          const arr = grid.get((cx + i) + ',' + (cy + j) + ',' + b); if (!arr) continue;
+          for (const o of arr) if (Math.hypot(o[0] - x, o[1] - y) < SEP) { hit = true; break; }
+        }
+        if (hit) c++;
+      }
+      return c;
+    };
+    const rwyClash = (key, t) => (rwyTimes[key] || []).some(u => Math.abs(cyc(t - u + 720) - 720) < RWY_GAP);
+    moves.filter(m => m._path).forEach(m => { m.t0 = m.s; m.tg = m.e; });
+    moves.filter(m => m._path).sort((a, b) => a.s - b.s).forEach(m => {
+      const sign = m.phase === 'taxiout' ? 1 : -1, maxD = m.phase === 'taxiout' ? 15 : 10, ph = m.rwyMove.phase;
+      let best = null;
+      for (let d = 0; d <= maxD && !(best && best.c === 0); d += 0.5) {
+        [m.rwy, 1 - m.rwy].forEach(r => {
+          const c = plan(m, r, sign * d); if (!c) return;
+          c.pts = samples(m, c); c.c = conflicts(c.pts) + (rwyClash(ph + r, c.rwyT) ? 100 : 0);
+          c.score = c.c * 1000 + d + c.dur * 0.25;                                     // fewest conflicts, then least delay, then shortest taxi
+          if (!best || c.score < best.score) best = c;
+        });
+      }
+      if (!best) return;
+      const rm = m.rwyMove, acc = TAXI.runwayAccess(ph, best.r);
+      m.rwy = rm.rwy = best.r; m._path = best.path; m.s = best.s; m.e = best.e; m._conf = best.c;
+      if (ph === 'takeoff') { rm.s = best.e; rm.e = best.e + 4; rm.lineupAt = acc ? acc.s + 14 : 40; }
+      else { rm.e = best.s; rm.s = best.s - 3.5; rm.exitAt = acc ? acc.s - 14 : null; }
+      const gi = m.gateItem;
+      if (best.off) {
+        if (ph === 'takeoff') { gi.pushAt = (gi.kind === 'dep' ? gi.t : gi.turn.t) + best.off; gi.e += best.off; }   // holds at the gate, pushes back later
+        else gi.s += best.off;                                                                                      // lands earlier, waits on its stand
+      }
+      best.pts.forEach(([x, y, b]) => { const k = cellKey(x, y, b); (grid.get(k) || grid.set(k, []).get(k)).push([x, y]); });
+      (rwyTimes[ph + best.r] = rwyTimes[ph + best.r] || []).push(best.rwyT);
+    });
   }
 
   // ── Terminal capacity read, computed from the day's plan ─────────────────
@@ -1242,7 +1330,7 @@ export function createTerminal3D(container, opts = {}) {
   function placeGround(obj, it, min) {
     const g = gateByNum[it.gate], sp = SPECS[it.spec];
     let back = 0;
-    const depT = it.kind === 'dep' ? it.t : it.turn ? it.turn.t : null;
+    const depT = it.pushAt != null ? it.pushAt : it.kind === 'dep' ? it.t : it.turn ? it.turn.t : null;
     if (depT != null && cyc(depT - min) < 4) {                                              // pushback onto the lane in the last 4 min
       const f = TAXI.standFoot(g), d0 = 3 + sp.L * acScale / 2;
       back = (1 - cyc(depT - min) / 4) * (f ? Math.max(8, f.dd - d0) : 22);
@@ -1255,7 +1343,24 @@ export function createTerminal3D(container, opts = {}) {
     const key = it.phase + '|' + state.flowNorth + '|' + acScale.toFixed(2);
     if (!it._path || it._pathKey !== key) { it._path = TAXI.route(it.phase === 'taxiin' ? 'in' : 'out', it.gate, it.rwy, SPECS[it.spec].L * acScale / 2); it._pathKey = key; }
     if (!it._path) return;
-    const p = Math.min(1, Math.max(0, cyc(min - it.s) / (it.e - it.s))), q = alongPath(it._path, p), w = W(q.x, q.y);
+    // live yielding: if another taxiing aircraft is just ahead, hold (fall a little behind schedule),
+    // then catch up — never by more than a third of the remaining taxi time, so it still arrives on time
+    const dt = it._lastMin == null ? 0 : cyc(min - it._lastMin + 720) - 720; it._lastMin = min;
+    if (dt < 0 || dt > 2) it._lag = 0;
+    let lag = it._lag || 0;
+    if (dt > 0) {
+      const h = obj.rotation.y, fx = Math.sin(h), fz = Math.cos(h);
+      let blocked = false;
+      active.forEach(({ obj: o, it: x }) => {
+        if (blocked || o === obj || !(x.phase === 'taxiin' || x.phase === 'taxiout' || x.phase === 'takeoff') || o.position.y > 1) return;
+        const vx = o.position.x - obj.position.x, vz = o.position.z - obj.position.z, d = Math.hypot(vx, vz);
+        if (d > 1 && d < 30 && (vx * fx + vz * fz) > d * 0.7) blocked = true;
+      });
+      const room = Math.max(0, cyc(it.e - min) * 0.33);
+      lag = blocked ? Math.min(room, lag + dt) : Math.max(0, Math.min(room, lag - dt * 0.6));
+      it._lag = lag;
+    }
+    const p = Math.min(1, Math.max(0, (cyc(min - it.s) - lag) / (it.e - it.s))), q = alongPath(it._path, p), w = W(q.x, q.y);
     obj.position.set(w.x, 0, w.z); obj.rotation.set(0, q.h, 0); obj.children[0].rotation.x = 0;
   }
   function placeMove(obj, it, min) {
@@ -1264,7 +1369,7 @@ export function createTerminal3D(container, opts = {}) {
     let dist, alt;
     if (it.phase === 'takeoff') {
       // lined up and holding for the first minute, then the take-off roll and climb-out
-      const d0 = it.lineupAt ?? 40, hold = 1 / (it.e - it.s);
+      const d0 = it.lineupAt ?? 40, hold = 0.5 / (it.e - it.s);
       if (p < hold) { dist = d0; alt = 0; }
       else if (p < hold + (1 - hold) * 0.33) { const q = (p - hold) / ((1 - hold) * 0.33); dist = d0 + q * q * rw.len * 0.5; alt = 0; }
       else { const q = (p - hold - (1 - hold) * 0.33) / ((1 - hold) * 0.67); dist = d0 + rw.len * 0.5 + q * 2600; alt = Math.pow(q, 1.25) * 230; }
@@ -1518,5 +1623,6 @@ export function createTerminal3D(container, opts = {}) {
     },
     get state() { return state; },
     lookAt: (px, py, pz, tx, tz) => flyTo(new THREE.Vector3(px, py, pz), new THREE.Vector3(tx, 0, tz), 900),
+    _taxi: TAXI, _along: alongPath,
   };
 }
