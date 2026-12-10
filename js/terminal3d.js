@@ -231,7 +231,7 @@ export function createTerminal3D(container, opts = {}) {
   };
   // The airport site: mown grass inside a perimeter road and fence, framed by a belt of trees.
   // Outside it the land darkens and fades into haze, so the view stays on the airport.
-  const SITE = { x1: -1490, x2: 895, z1: -960, z2: 725 };   // west edge pushed out for the landside loop beside T6            // world units, ~90 beyond the outermost runway/apron
+  const SITE = { x1: -1490, x2: 1050, z1: -960, z2: 725 };   // west edge pushed out for the landside loop beside T6            // world units, ~90 beyond the outermost runway/apron
   const SW = SITE.x2 - SITE.x1, SH = SITE.z2 - SITE.z1, SCX = (SITE.x1 + SITE.x2) / 2, SCZ = (SITE.z1 + SITE.z2) / 2;
   flat(SW, SH, mats.grass, SCX, SCZ, -0.6, 0, [SW / 50, SH / 50]);
   {
@@ -252,13 +252,25 @@ export function createTerminal3D(container, opts = {}) {
   {
     // perimeter road just inside the fence, and the fence line itself
     const inset = 10, roadMat = new THREE.MeshStandardMaterial({ color: 0x6b6f73, roughness: 0.95 });
-    const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.55 });
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xaab3bb, roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
     const fenceGeos = [];
     [[SW - inset * 2, 5, SCX, SITE.z1 + inset, 0], [SW - inset * 2, 5, SCX, SITE.z2 - inset, 0],
      [5, SH - inset * 2, SITE.x1 + inset, SCZ, 0], [5, SH - inset * 2, SITE.x2 - inset, SCZ, 0]].forEach(([w, h, x, z]) => flat(w, h, roadMat, x, z, -0.45));
-    [[SW, 0.25, 0.7, SCX, SITE.z1], [SW, 0.25, 0.7, SCX, SITE.z2], [0.25, SH, 0.7, SITE.x1, SCZ], [0.25, SH, 0.7, SITE.x2, SCZ]].forEach(([w, d, h, x, z]) => {
-      const g = new THREE.BoxGeometry(w, h, d); g.translate(x, h / 2 - 0.6, z); fenceGeos.push(g);
-    });
+    // a tall security fence all the way round (mesh panels on posts, outward-leaning top), open only where the
+    // expressway and the rail line come in from the west
+    const FH = 2.6, gaps = [[130, 245]];
+    const run = (ax, az, bx, bz) => {
+      const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len;
+      for (let s0 = 0; s0 < len; s0 += 12) {
+        const s1 = Math.min(len, s0 + 12), x0 = ax + ux * s0, z0 = az + uz * s0, x1_ = ax + ux * s1, z1_ = az + uz * s1;
+        if (ax === SITE.x1 && bx === SITE.x1 && gaps.some(([g0, g1]) => Math.max(z0, z1_) > g0 && Math.min(z0, z1_) < g1)) continue;
+        const g = new THREE.BoxGeometry(Math.abs(x1_ - x0) || 0.12, FH, Math.abs(z1_ - z0) || 0.12); g.translate((x0 + x1_) / 2, FH / 2 - 0.6, (z0 + z1_) / 2); fenceGeos.push(g);
+        const p = new THREE.BoxGeometry(0.35, FH + 0.5, 0.35); p.translate(x0, (FH + 0.5) / 2 - 0.6, z0); postGeos.push(p);
+      }
+    };
+    const postGeos = [];
+    run(SITE.x1, SITE.z1, SITE.x2, SITE.z1); run(SITE.x1, SITE.z2, SITE.x2, SITE.z2); run(SITE.x1, SITE.z1, SITE.x1, SITE.z2); run(SITE.x2, SITE.z1, SITE.x2, SITE.z2);
+    world.add(new THREE.Mesh(mergeGeometries(postGeos), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.5, metalness: 0.6 })));
     world.add(new THREE.Mesh(mergeGeometries(fenceGeos), fenceMat));
   }
   {
@@ -280,7 +292,7 @@ export function createTerminal3D(container, opts = {}) {
       else { x = SITE.x1 - 600 + rnd() * (SW + 1200); z = SITE.z1 - 600 + rnd() * (SH + 1200); }
       const dx = Math.max(SITE.x1 - x, 0, x - SITE.x2), dz = Math.max(SITE.z1 - z, 0, z - SITE.z2), d = Math.hypot(dx, dz);
       if (d < 22 || d > 650) continue;                                  // keep a clear strip outside the fence
-      if (x < SITE.x1 && z > 140 && z < 220) continue;                  // the expressway corridor
+      if (x < SITE.x1 && z > 130 && z < 245) continue;                  // the expressway + rail corridor
       const h = 5 + rnd() * 6, r = h * (0.3 + rnd() * 0.12);
       m4.compose(p.set(x, -1.2, z), q, sc.set(r, h, r)); trees.setMatrixAt(n, m4);
       trees.setColorAt(n, tc.setHSL(0.26 + rnd() * 0.08, 0.3 + rnd() * 0.2, 0.06 + rnd() * 0.06)); n++;
@@ -760,6 +772,8 @@ export function createTerminal3D(container, opts = {}) {
     });
   })();
 
+  const railOverlay = new THREE.Group(); world.add(railOverlay);
+  let railAnim = null;
   // ── West landside (beside T6) ────────────────────────────────────────────
   // Elevated expressway loop (anticlockwise on the map) with a ground road underneath, ramps between the two,
   // a two-level kerb at T6 (departures deck above, arrivals + bus/taxi pickup below), level bridges from the
@@ -819,10 +833,11 @@ export function createTerminal3D(container, opts = {}) {
     const rampH = (h0, h1, s0, s1) => (s, L) => { const a = s0 * L, b = s1 * L; return h0 + (h1 - h0) * THREE.MathUtils.clamp((s - a) / Math.max(1, b - a), 0, 1); };
     const sub = (pts, a, b) => { const c = cumLen(pts), out = []; pts.forEach((p, i) => { if (c[i] >= a && c[i] <= b) out.push(p); }); return out; };
 
-    // 1. elevated expressway: loop + inbound (from the west, merging into the south side) + outbound (ramp off the west side)
+    // 1. elevated expressway: loop + inbound (from the west, easing into the south side) + outbound (off the west side)
     road(loop, 13, 3, flatH(EH));
+    const sCurve = (a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * (1 - Math.cos(Math.PI * t)) / 2]; });
     const yi = LS.expressIn.y, yo = LS.expressOut.y;
-    road([[LS.expressIn.fromX, yi], [x1 + 60, yi], ...bez([x1 + 60, yi], [x1 + 150, yi], [x2 - r - 30, y2]).slice(1)], 13, 3, flatH(EH));
+    road([[LS.expressIn.fromX, yi], ...sCurve([x1 - 160, yi], [x1 + r + 55, y2])], 13, 3, flatH(EH));
     road([...bez([x1, (y1 + y2) / 2 + 40], [x1 - 4, y2 - 60], [x1 - 70, y2 - 20]), ...bez([x1 - 70, y2 - 20], [x1 - 100, y2 + 10], [x1 - 110, yo]).slice(1), [LS.expressOut.fromX, yo]], 13, 3, flatH(EH));
     // 2. ground road under the loop + slip ramps between the two levels (down on the south side, up on the north side)
     road(loop, 11, 2, flatH(0.09), false);
@@ -831,29 +846,158 @@ export function createTerminal3D(container, opts = {}) {
     road(offset(sub(sLoop, southStart, southStart + (x2 - x1 - 2 * r) - 2), -12), 7, 1, rampH(EH, 0.09, 0.1, 0.9));        // off-ramp (south side, inside)
     const northStart = cl[sLoop.findIndex(p => Math.abs(p[1] - y1) < 0.5)] || 0;
     road(offset(sub(sLoop, northStart, northStart + (x2 - x1 - 2 * r) - 2), -12), 7, 1, rampH(0.09, EH, 0.1, 0.9));          // on-ramp (north side, inside)
-    // 3. T6 kerb: departures deck (upper), arrivals road + bus/taxi pickup lane (ground), links to the loop
-    const K = LS.kerb;
-    road([[K.x, K.y2], [K.x, K.y1]], 14, 3, flatH(EH), false);                                                                  // departures, northbound (held up by the platform columns)
+    // 3. T6 kerb, three levels: 1F arrivals road + bus/taxi pickup (ground) · 2F express rail station · 3F departures road
+    //    The departures road is a branch of the expressway: where the loop turns north at its south-east corner the
+    //    branch carries straight on east, then sweeps north in a wide curve along T6; past T6 it sweeps west and
+    //    merges back into the top of the loop the same way.
+    const K = LS.kerb, KR = K.r;
+    const kerbRoad = [[x2 - r - 25, y2], [K.x - KR, y2], ...arcPts(K.x - KR, K.y2, KR, 90, 0, 16).slice(1), [K.x, K.y1],
+      ...arcPts(K.x - KR, K.y1, KR, 0, -90, 16).slice(1), [x2 - r - 25, y1]];
+    road(kerbRoad, 13, 3, flatH(EH), false);
+    // its own piers: kept clear of the rail viaduct and the ground roads (single columns under the curves, platform columns along T6)
+    dens(kerbRoad, 26).forEach(p => { if (Math.abs(p[0] - LS.rail.x) < 14 || (p[0] > K.x - 12 && p[1] > K.y1 && p[1] < K.y2) || p[0] < x2 - r) return; box(p[0], p[1], 1.6, 1.6, EH - 0.9, concrete); });
     for (let y = K.y1 + 5; y < K.y2; y += 30) box(K.x - 6.5, y, 1.2, 1.2, EH - 0.9, concrete);
-    road([[x2, K.y2 - 33], [6, K.y2 - 9], [K.x, K.y2]], 9, 2, flatH(EH));                                                      // loop → departures
-    road([[K.x, K.y1], [6, K.y1 + 9], [x2, K.y1 + 33]], 9, 2, flatH(EH));                                                      // departures → loop
-    road([[K.x, K.y2 + 30], [K.x, K.y1 - 30]], 12, 2);                                                                         // arrivals (ground, under the deck)
+    road([[K.x, K.y2 + 45], [K.x, K.y1 - 45]], 12, 2);                                                                         // 1F arrivals (ground, under the deck)
     road([[K.pickX, K.y2], [K.pickX, K.y1]], 8, 1);                                                                            // bus / taxi pickup lane
-    road([[x2, K.y2 - 25], [K.x, K.y2 + 30]], 9, 2); road([[K.x, K.y1 - 30], [x2, K.y1 + 25]], 9, 2);                           // ground links to the road under the loop
-    road([[K.pickX, K.y2], [K.x - 4, K.y2 + 22]], 6, 1); road([[K.pickX, K.y1], [K.x - 4, K.y1 - 22]], 6, 1);
-    // departures platform (pedestrian deck between the kerb and T6) + canopy
+    road([[x2, K.y2 + 5], [K.x - 30, K.y2 + 45], [K.x, K.y2 + 45]], 9, 2); road([[K.x, K.y1 - 45], [K.x - 30, K.y1 - 45], [x2, K.y1 - 5]], 9, 2);   // ground links to the road under the loop
+    road([[K.pickX, K.y2], [K.x - 4, K.y2 + 30]], 6, 1); road([[K.pickX, K.y1], [K.x - 4, K.y1 - 30]], 6, 1);
+    // 3F departures platform (between the kerb and T6) + canopy
     const pW = K.t6x - (K.x + 7);
     box(K.x + 7 + pW / 2, (K.y1 + K.y2) / 2, pW, K.y2 - K.y1, 0.6, concrete, EH - 0.6);
     for (let y = K.y1 + 10; y < K.y2; y += 30) box(K.x + 7 + pW / 2, y, 1.4, 1.4, EH - 0.6, concrete);
-    box((K.x - 7 + K.t6x) / 2, (K.y1 + K.y2) / 2, K.t6x - K.x + 7, K.y2 - K.y1 - 10, 0.35, roofMatBase, EH + 2.5);           // canopy over departures
+    box((K.x - 7 + K.t6x) / 2, (K.y1 + K.y2) / 2, K.t6x - K.x + 7, K.y2 - K.y1 - 10, 0.35, roofMatBase, EH + 2.5);
     for (let y = K.y1 + 15; y < K.y2; y += 45) box(K.x + 8, y, 0.6, 0.6, 2.5, concrete, EH);
-    box(K.pickX - 6, (K.y1 + K.y2) / 2, 3, K.y2 - K.y1, 0.25, concrete);                                                       // arrivals kerb island
+    box(K.pickX - 6, (K.y1 + K.y2) / 2, 3, K.y2 - K.y1, 0.25, concrete);                                                       // 1F arrivals kerb island
     // 4. ground streets inside the loop
     LS.streets.forEach(st => road(st, 8, 2));
     // elevated bridges from the expressway straight into the car parks (level 3)
     LS.garages.filter(g => g.bridge).forEach(g => road(g.bridge, 7, 1, flatH(EH), false));
     world.add(new THREE.Mesh(mergeGeometries(roadG), asphalt), new THREE.Mesh(mergeGeometries(lineG), MARK.white),
       new THREE.Mesh(mergeGeometries(sideG), deckSide), new THREE.Mesh(mergeGeometries(pierG), concrete));
+
+    // 4b. express rail line: in from the west at ground level beside the expressway, up onto a viaduct, round the
+    //     loop's south-east corner into the 2F station at T6, on north and back down to the ground, a right turn
+    //     into a tunnel under the whole airfield, up again east of the domestic hall, round into an elevated
+    //     terminus beside it, then a tail track (to reverse) and storage sidings.
+    {
+      const R = LS.rail, TH = R.h, bedMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 1, side: THREE.DoubleSide });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x5b6168, roughness: 0.4, metalness: 0.8 });
+      const bedG = [], railG = [], wallG = [], colG = [];
+      // the route, as plan points
+      const X = R.x, E = R.east;
+      const west = [[R.fromX, R.y], [X - R.r1, R.y], ...arcPts(X - R.r1, R.y - R.r1, R.r1, 90, 0, 18).slice(1)];        // in along the south, round into northbound
+      const north = [[X, R.y - R.r1], [X, R.portalW[1] + R.r2], ...arcPts(X + R.r2, R.portalW[1] + R.r2, R.r2, 180, 270, 16).slice(1)];   // north past the station, right turn east
+      const tunnel = [[X + R.r2, R.portalW[1]], [E.x - E.r, R.portalW[1]]];
+      const east = [...arcPts(E.x - E.r, R.portalW[1] + E.r, E.r, 270, 360, 16), [E.x, E.tailY]];                         // up, right turn south, terminus, tail track
+      const route = dens([...west, ...north.slice(1), ...tunnel.slice(1), ...east.slice(1)], 3);
+      const cum = cumLen(route), Ltot = cum[cum.length - 1];
+      const sAt = (pred) => cum[route.findIndex(pred)];
+      const sRiseW = sAt(p => p[0] > R.riseFromX), sUpW = sAt(p => p[0] > R.riseToX);
+      const sDownN0 = sAt(p => Math.abs(p[0] - X) < 0.01 && p[1] < R.dropFromY), sDownN1 = sAt(p => Math.abs(p[0] - X) < 0.01 && p[1] < R.dropToY);
+      const sPortW = sAt(p => p[1] <= R.portalW[1] + 0.01 && p[0] >= X + R.r2 - 0.01);
+      const sPortE = sAt(p => p[0] >= E.portalX), sUpE = sAt(p => p[1] > E.upY && p[0] >= E.x - 0.01);
+      const sDownE0 = sAt(p => p[1] > E.dropFromY && p[0] >= E.x - 0.01), sDownE1 = sAt(p => p[1] > E.dropToY && p[0] >= E.x - 0.01);
+      const lerp = (a, b, t) => a + (b - a) * THREE.MathUtils.smoothstep(t, 0, 1);
+      const hAt = s => {
+        if (s < sRiseW) return 0.15;
+        if (s < sUpW) return lerp(0.15, TH, (s - sRiseW) / (sUpW - sRiseW));
+        if (s < sDownN0) return TH;
+        if (s < sDownN1) return lerp(TH, 0.15, (s - sDownN0) / (sDownN1 - sDownN0));
+        if (s < sPortW - 40) return 0.15;
+        if (s < sPortW) return lerp(0.15, -4, (s - sPortW + 40) / 40);                                            // cutting down into the tunnel
+        if (s < sPortE) return -4;
+        if (s < sPortE + 40) return lerp(-4, 0.15, (s - sPortE) / 40);
+        if (s < sUpE) return lerp(0.15, TH, (s - sPortE - 40) / Math.max(1, sUpE - sPortE - 40));
+        if (s < sDownE0) return TH;
+        if (s < sDownE1) return lerp(TH, 0.15, (s - sDownE0) / (sDownE1 - sDownE0));
+        return 0.15;
+      };
+      const hs = cum.map(hAt);
+      // double track: two rails per track at ±R.gauge from the track centre, tracks at ±R.sep from the route
+      const trackway = (pts, h, tracks) => {
+        const half = tracks.length > 1 ? R.sep + 3 : 3;
+        const a = offset(pts, -half), b = offset(pts, half), hb = h.map(v => v + 0.02);
+        const vis = i => h[i] > -0.5;
+        for (let i = 0; i < pts.length - 1; i++) if (vis(i) || vis(i + 1)) bedG.push(strip3(a.slice(i, i + 2), b.slice(i, i + 2), hb.slice(i, i + 2), hb.slice(i, i + 2)));
+        tracks.forEach(o => [-R.gauge, R.gauge].forEach(g => {
+          const c = offset(pts, o + g), c1 = offset(c, -0.18), c2 = offset(c, 0.18), hr = h.map(v => v + 0.22);
+          for (let i = 0; i < pts.length - 1; i++) if (vis(i) || vis(i + 1)) railG.push(strip3(c1.slice(i, i + 2), c2.slice(i, i + 2), hr.slice(i, i + 2), hr.slice(i, i + 2)));
+        }));
+        // elevated: deck edges + piers; in the cutting: retaining walls up to the ground
+        let next = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const v = h[i];
+          if (v > 0.9) {
+            wallG.push(strip3(a.slice(i, i + 2), a.slice(i, i + 2), [v - 0.8, h[i + 1] - 0.8], [v + 0.6, h[i + 1] + 0.6]), strip3(b.slice(i, i + 2), b.slice(i, i + 2), [v - 0.8, h[i + 1] - 0.8], [v + 0.6, h[i + 1] + 0.6]));
+            wallG.push(strip3(a.slice(i, i + 2), b.slice(i, i + 2), [v - 0.8, h[i + 1] - 0.8], [v - 0.8, h[i + 1] - 0.8]));
+            if (cumL[i] >= next && v > 1.6) { next = cumL[i] + 24; const w = W(...pts[i]), c = new THREE.CylinderGeometry(1, 1.2, v - 0.8, 10); c.translate(w.x, (v - 0.8) / 2, w.z); colG.push(c.toNonIndexed()); }
+          } else if (v < -0.1) {
+            wallG.push(strip3(a.slice(i, i + 2), a.slice(i, i + 2), [v, h[i + 1]], [0.4, 0.4]), strip3(b.slice(i, i + 2), b.slice(i, i + 2), [v, h[i + 1]], [0.4, 0.4]));
+          }
+        }
+      };
+      let cumL = cum;
+      trackway(route, hs, [-R.sep, R.sep]);
+      // tunnel portals
+      [sPortW, sPortE].forEach(s => {
+        const i = cum.findIndex(c => c >= s), p = route[i], q = route[Math.min(i + 1, route.length - 1)], w = W(...p), ang = Math.atan2(W(...q).x - w.x, W(...q).z - w.z);
+        const g = new THREE.BoxGeometry(2 * R.sep + 10, 3.2, 3); g.rotateY(ang); g.translate(w.x, 0.6, w.z); colG.push(g.toNonIndexed());
+      });
+      // storage sidings past the terminus: a ladder off the tail track, buffer stops at the ends
+      const sid = [];
+      for (let k = 1; k <= R.sidings; k++) {
+        const sd = k % 2 ? 1 : -1, n = Math.ceil(k / 2), xx = E.x + sd * (R.sep + n * 8), y0 = E.sidingY + n * 12;
+        sid.push([[E.x + sd * R.sep, y0], [xx, y0 + n * 8 + 10], [xx, E.tailY]]);
+      }
+      sid.forEach(pts => { const d = dens(pts, 3); cumL = cumLen(d); trackway(d, d.map(() => 0.15), [0]); });
+      [...sid.map(s => s[2][0]), E.x - R.sep, E.x + R.sep].forEach(xx => box(xx, E.tailY + 1.5, 4, 1.2, 1.2, new THREE.MeshStandardMaterial({ color: 0xdc2626 })));
+      // stations: side platforms + roof, 2F (T6) and the terminus
+      const stationAt = (cx, y0, y1n, walks) => {
+        [-1, 1].forEach(sd => box(cx + sd * (R.sep + 6), (y0 + y1n) / 2, 6, y1n - y0, 0.5, concrete, TH));
+        box(cx, (y0 + y1n) / 2, 2 * R.sep + 18, y1n - y0 + 6, 0.3, roofMatBase, TH + 1.5);
+        for (let y = y0 + 8; y < y1n; y += 24) [-1, 1].forEach(sd => box(cx + sd * (R.sep + 8.2), y, 0.6, 0.6, 1.5, concrete, TH + 0.5));
+      };
+      stationAt(X, R.stationY[0], R.stationY[1]);
+      stationAt(E.x, E.stationY[0], E.stationY[1]);
+      // the tunnel shown on the map like the people mover: a faint dashed line (follows the People mover toggle)
+      const dg = [];
+      for (let s = sPortW; s < sPortE; s += 14) { const i = cum.findIndex(c => c >= s), j = cum.findIndex(c => c >= s + 8); if (j < 0) break;
+        const a = W(...route[i]), b = W(...route[j]), len = a.distanceTo(b), g = new THREE.PlaneGeometry(3, len); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(b.x - a.x, b.z - a.z)); g.translate((a.x + b.x) / 2, 0.27, (a.z + b.z) / 2); dg.push(g.toNonIndexed()); }
+      railOverlay.add(new THREE.Mesh(mergeGeometries(dg), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.5, depthWrite: false, fog: false })));
+      world.add(new THREE.Mesh(mergeGeometries(bedG), bedMat), new THREE.Mesh(mergeGeometries(railG), railMat),
+        new THREE.Mesh(mergeGeometries(wallG), deckSide), new THREE.Mesh(mergeGeometries(colG), concrete));
+      // trains: 10-car sets, white with a blue band; eastbound on one track, westbound on the other.
+      // Each set runs west end → T6 (2 min stop) → terminus (turns back, 8 min) → T6 → west end, every 15 minutes.
+      const carGeo = new THREE.BoxGeometry(1.15, 1.05, 6.1), bandTex = canvasTex(64, 64, c => { c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#1d4ed8'; c.fillRect(0, 34, 64, 8); c.fillStyle = '#1f2937'; c.fillRect(0, 18, 64, 10); });
+      const carMat = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.35, metalness: 0.3 });
+      const paths = [R.sep, -R.sep].map(o => ({ pts: offset(route, o).map((p, i) => W(p[0], p[1]).setY(hs[i] + 0.25 + 0.55)), cum }));
+      const sT6 = sAt(p => Math.abs(p[0] - X) < 0.01 && p[1] < (R.stationY[0] + R.stationY[1]) / 2), sEnd = sAt(p => p[1] > (E.stationY[0] + E.stationY[1]) / 2 && p[0] >= E.x - 0.01);
+      const sets = Array.from({ length: R.sets }, (_, k) => { const g = new THREE.Group(); for (let c = 0; c < 10; c++) { const m = new THREE.Mesh(carGeo, carMat); m.castShadow = true; g.add(m); } world.add(g); return { g, k }; });
+      const RUN1 = 6, DW = 2, RUN2 = 7, TURN = 8, CYCLE = 2 * (RUN1 + DW + RUN2) + TURN;       // minutes
+      const ease = (t) => THREE.MathUtils.smootherstep(t, 0, 1);
+      const posOf = (path, s, out) => { const c = path.cum; let i = c.findIndex(v => v >= s); if (i <= 0) i = 1; const t = (s - c[i - 1]) / Math.max(1e-6, c[i] - c[i - 1]); return out.copy(path.pts[i - 1]).lerp(path.pts[i], THREE.MathUtils.clamp(t, 0, 1)); };
+      const p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
+      railAnim = tmin => sets.forEach(({ g, k }) => {
+        const t = ((tmin - k * (CYCLE / R.sets)) % CYCLE + CYCLE) % CYCLE;
+        let s, dir;
+        if (t < RUN1) { s = ease(t / RUN1) * sT6; dir = 1; }
+        else if (t < RUN1 + DW) { s = sT6; dir = 1; }
+        else if (t < RUN1 + DW + RUN2) { s = sT6 + ease((t - RUN1 - DW) / RUN2) * (sEnd - sT6); dir = 1; }
+        else if (t < RUN1 + DW + RUN2 + TURN) { s = sEnd; dir = -1; }
+        else { const u = t - (RUN1 + DW + RUN2 + TURN); dir = -1;
+          if (u < RUN2) s = sEnd - ease(u / RUN2) * (sEnd - sT6); else if (u < RUN2 + DW) s = sT6; else s = sT6 - ease((u - RUN2 - DW) / RUN1) * sT6; }
+        const path = paths[dir > 0 ? 0 : 1];
+        g.children.forEach((m, c) => {
+          const sc = s - dir * (c * 6.3 + 3), sb = sc - dir * 0.5;
+          if (sc < 0 || sc > Ltot) { m.visible = false; return; }
+          posOf(path, sc, p0); posOf(path, Math.max(0, Math.min(Ltot, sc + dir * 1)), p1);
+          m.visible = p0.y > 0.2; m.position.copy(p0); m.lookAt(p1);
+        });
+        g.visible = !(t > CYCLE - 0.01);
+      });
+      // trains stabled in the sidings
+      sid.slice(0, Math.min(4, sid.length)).forEach(pts => { const xx = pts[2][0]; for (let c = 0; c < 10; c++) { const m = new THREE.Mesh(carGeo, carMat), w = W(xx, E.tailY - 8 - c * 6.3); m.position.set(w.x, 0.95, w.z); world.add(m); } });
+    }
 
     // 5. buildings
     const dark = new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.9 });
@@ -909,15 +1053,15 @@ export function createTerminal3D(container, opts = {}) {
     vm.castShadow = true; world.add(vm);
     // 6. skywalks: enclosed glass corridors above the roads, tying car parks, hotels, station and T6 together
     const walkG = [], postG = [];
-    LS.walks.forEach(([a, b]) => {
-      const A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
-      const g = new THREE.BoxGeometry(3.2, 2.2, len); g.rotateY(ang); g.translate(mid.x, WALK + 1.1, mid.z); walkG.push(g.toNonIndexed());
+    LS.walks.forEach(([a, b, hh = WALK]) => {
+      const WALK_ = hh, A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
+      const g = new THREE.BoxGeometry(3.2, 1.3, len); g.rotateY(ang); g.translate(mid.x, WALK_ + 0.65, mid.z); walkG.push(g.toNonIndexed());
       const n = Math.max(1, Math.floor(len / 30));
-      for (let i = 1; i < n; i++) { const p = A.clone().lerp(Bp, i / n), c = new THREE.CylinderGeometry(0.35, 0.35, WALK, 6); c.translate(p.x, WALK / 2, p.z); postG.push(c.toNonIndexed()); }
+      for (let i = 1; i < n; i++) { const p = A.clone().lerp(Bp, i / n), c = new THREE.CylinderGeometry(0.35, 0.35, WALK_, 6); c.translate(p.x, WALK_ / 2, p.z); postG.push(c.toNonIndexed()); }
     });
     const wm = new THREE.Mesh(mergeGeometries(walkG), glass); world.add(wm);
-    LS.walks.forEach(([a, b]) => { const A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
-      const g = new THREE.BoxGeometry(3.6, 0.25, len); g.rotateY(ang); g.translate(mid.x, WALK + 2.3, mid.z); postG.push(g.toNonIndexed()); });
+    LS.walks.forEach(([a, b, hh = WALK]) => { const A = W(...a), Bp = W(...b), len = A.distanceTo(Bp), mid = A.clone().add(Bp).multiplyScalar(0.5), ang = Math.atan2(Bp.x - A.x, Bp.z - A.z);
+      const g = new THREE.BoxGeometry(3.6, 0.25, len); g.rotateY(ang); g.translate(mid.x, hh + 1.4, mid.z); postG.push(g.toNonIndexed()); });
     world.add(new THREE.Mesh(mergeGeometries(postG), concrete));
   })();
 
@@ -1812,13 +1956,14 @@ export function createTerminal3D(container, opts = {}) {
       camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e);
       if (k >= 1) flight = null;
     }
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1380, 805); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -880, 640); controls.target.y = 0;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1380, 960); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -880, 640); controls.target.y = 0;
     controls.update();
     if (now - lastTraffic > (state.speed > 1 && !state.live ? 50 : 250)) { lastTraffic = now; refreshTraffic(); }
     else { const m = nowMinutesJST().min; active.forEach(({ obj, it }) => { if (it.phase) placeMove(obj, it, m); }); }   // smooth motion between refreshes
     if (now - lastSky > 2000 || (!state.live && state.speed > 1 && now - lastSky > 300)) { lastSky = now; updateSky(); }
     // people mover trains (ping-pong between the end stations)
     const tmin = state.simTime / 60000;
+    if (railAnim) railAnim(tmin);
     mover.trains.forEach(t => {
       const ph = ((tmin / t.period + t.phase) % 2 + 2) % 2, k = ph < 1 ? ph : 2 - ph;
       const p = t.a.clone().lerp(t.b, THREE.MathUtils.smootherstep(k, 0, 1));
@@ -1853,7 +1998,7 @@ export function createTerminal3D(container, opts = {}) {
     selectZone: (z, fly = true) => selectZone(z, fly),
     setFilter: f => { state.filter = f; refreshTraffic(); },
     setGateLabels: on => { state.gateLabels = on; },
-    setMover: on => { mover.group.visible = on; mover.labelsOn = null; },
+    setMover: on => { mover.group.visible = on; railOverlay.visible = on; mover.labelsOn = null; },
     setLive: () => { state.live = true; state.speed = 1; updateSky(); refreshTraffic(); },
     setSpeed: s => { if (state.live) { state.live = false; } state.speed = s; },
     setMinute: m => {                         // jump to a JST minute of the current sim day
@@ -1862,6 +2007,6 @@ export function createTerminal3D(container, opts = {}) {
     },
     get state() { return state; },
     lookAt: (px, py, pz, tx, tz) => flyTo(new THREE.Vector3(px, py, pz), new THREE.Vector3(tx, 0, tz), 900),
-    _taxi: TAXI, _along: alongPath,
+    _taxi: TAXI, _along: alongPath, _scene: scene,
   };
 }

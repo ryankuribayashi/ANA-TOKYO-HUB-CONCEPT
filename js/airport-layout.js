@@ -69,32 +69,39 @@ const AIRPORT_LAYOUT = (function () {
     // West landside (beside T6): an elevated expressway loop (anticlockwise on the map) — in from the west along the
     // south side, north alongside T6, west along the top, back south and round; the outbound carriageway leaves
     // the west side. Inside: a packed block of car parks, hotels, station, bus terminal and services.
-    loop: { x1: -320, x2: -25, y1: 140, y2: 560, r: 85 },
-    deckH: 3.6, walkH: 6.6,                          // expressway / departures deck height · skywalk floor height
+    loop: { x1: -400, x2: -95, y1: 140, y2: 560, r: 85 },
+    deckH: 7.0, walkH: 4.5,                          // 3F (expressway + departures) height · skywalk floor height (over the 2F rail station)
     expressIn: { y: 612, fromX: -1500 }, expressOut: { y: 585, fromX: -1500 },
-    kerb: { x: 18, pickX: 2, y1: 205, y2: 495, t6x: 49 },   // departures deck + arrivals road centreline, pickup lane, T6 landside face
-    streets: [[[-113, 140], [-113, 560]], [[-210, 140], [-210, 560]]],
+    kerb: { x: 18, pickX: 2, y1: 215, y2: 485, t6x: 49, r: 75 },   // departures (3F) + arrivals (1F) road centreline, pickup lane, T6 face, branch curve radius
+    // express rail: double track (centres ±sep), 2F viaduct height h; west ground section along y, up between riseFromX/riseToX,
+    // round the loop's SE corner (r1) north through the T6 station, down, right turn (r2) into the tunnel at portalW,
+    // under the airfield, up east of the domestic hall, right turn (east.r) south into the terminus, tail track + sidings
+    rail: { fromX: -1500, y: 645, riseFromX: -760, riseToX: -560, r1: 80, x: -40, sep: 4, gauge: 0.72, h: 2.6,
+      stationY: [255, 445], dropFromY: 175, dropToY: 100, r2: 60, portalW: [20, 30], sets: 4, sidings: 6,
+      east: { x: 1785, r: 60, portalX: 1665, upY: 175, stationY: [240, 460], dropFromY: 480, dropToY: 560, sidingY: 560, tailY: 760 } },
+    streets: [[[-183, 140], [-183, 560]], [[-280, 140], [-280, 560]]],
     garages: [
-      { x: -70, y: 266, w: 56, d: 68, floors: 6, bridge: [[-25, 266], [-42, 266]] },
-      { x: -70, y: 434, w: 56, d: 68, floors: 7, bridge: [[-25, 434], [-42, 434]] },
-      { x: -160, y: 438, w: 64, d: 76, floors: 5 },
+      { x: -140, y: 266, w: 56, d: 68, floors: 6, bridge: [[-95, 266], [-112, 266]] },
+      { x: -140, y: 434, w: 56, d: 68, floors: 7, bridge: [[-95, 434], [-112, 434]] },
+      { x: -230, y: 438, w: 64, d: 76, floors: 5 },
     ],
     hotels: [
-      { x: -160, y: 190, w: 64, d: 44, floors: 20, tint: '#7fa6c9' },
-      { x: -160, y: 350, w: 64, d: 64, floors: 26, tint: '#b8a07a' },
-      { x: -160, y: 512, w: 64, d: 44, floors: 16, tint: '#c9d3dc' },
+      { x: -230, y: 190, w: 64, d: 44, floors: 20, tint: '#7fa6c9' },
+      { x: -230, y: 350, w: 64, d: 64, floors: 26, tint: '#b8a07a' },
+      { x: -230, y: 512, w: 64, d: 44, floors: 16, tint: '#c9d3dc' },
     ],
     blocks: [
-      { kind: 'station', x: -160, y: 266, w: 64, d: 58, h: 4.2 },                // rail station / ground transport centre
-      { kind: 'office', x: -265, y: 262, w: 74, d: 56, h: 6.5 },                 // airport offices
-      { kind: 'rental', x: -265, y: 330, w: 74, d: 30, h: 3.4, lot: { x: -265, y: 400, w: 74, d: 96 } },   // rental cars + lot
+      { kind: 'station', x: -230, y: 266, w: 64, d: 58, h: 4.2 },                // ground transport centre
+      { kind: 'office', x: -335, y: 262, w: 74, d: 56, h: 6.5 },                 // airport offices
+      { kind: 'rental', x: -335, y: 330, w: 74, d: 30, h: 3.4, lot: { x: -335, y: 400, w: 74, d: 96 } },   // rental cars + lot
     ],
-    bus: { x: -70, y: 350, w: 56, d: 84 },
-    taxi: { x: -85, y: 512, w: 40, d: 34 },
-    fuel: { x: -88, y: 192, w: 22, d: 14 },
+    bus: { x: -140, y: 350, w: 56, d: 84 },
+    taxi: { x: -155, y: 512, w: 40, d: 34 },
+    fuel: { x: -158, y: 192, w: 22, d: 14 },
     walks: [
-      [[-265, 266], [48, 266]], [[-265, 350], [48, 350]], [[-265, 434], [48, 434]],   // east–west skywalks into T6
-      [[-113, 190], [-113, 512]], [[-210, 266], [-210, 434]],                         // north–south spines
+      [[-335, 266], [48, 266]], [[-335, 350], [48, 350]], [[-335, 434], [48, 434]],   // east–west skywalks over the rail station into T6
+      [[-183, 190], [-183, 512]], [[-280, 266], [-280, 434]],                         // north–south spines
+      [[1611, 320], [1777, 320], 3.2], [[1611, 400], [1777, 400], 3.2],               // domestic hall ↔ rail terminus
     ],
     tower: [805, -300],          // air traffic control tower, midfield north between the cargo area and the hangars
   };
