@@ -714,7 +714,6 @@ export function createTerminal3D(container, opts = {}) {
     // ── ATC compound: fenced, with the facilities that have to sit beside the tower ──
     const [tx, ty] = LS.tower, C = { x1: tx - 88, x2: tx + 88, y1: ty - 96, y2: ty + 86 };   // plan rect (clear of the 690 / 920 taxiways)
     const box = (cx, cy, w, d, h, mat, y0 = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), q = W(cx, cy); m.position.set(q.x, y0 + h / 2, q.z); m.castShadow = true; m.receiveShadow = true; world.add(m); return m; };
-    const label = (text, cx, cy, h) => { const el = document.createElement('div'); el.className = 't3d-zone-label t3d-static-label t3d-small-label'; el.textContent = text; const o = new CSS2DObject(el), q = W(cx, cy); o.position.set(q.x, h, q.z); scene.add(o); };
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.65 }), darkMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.3 });
     // paved compound + access road from the landside service road along the north apron edge
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(C.x2 - C.x1, C.y2 - C.y1), new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.95 }));
@@ -738,29 +737,24 @@ export function createTerminal3D(container, opts = {}) {
     const doors = []; for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(6.4, 4.2, 0.3), q = W(tx - 76 + i * 9, ty + 62.2); g.translate(q.x, 2.1, q.z); doors.push(g); }
     world.add(new THREE.Mesh(mergeGeometries(doors), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 })));
     box(tx - 34, ty + 46, 3, 3, 12, new THREE.MeshStandardMaterial({ color: 0xb91c1c }));                         // hose-drying tower
-    label('Fire & Rescue', tx - 58, ty + 52, 13);
     // approach radar (ASR) on a lattice mast, with its equipment shelter
     box(tx + 62, ty - 70, 3, 3, 16, darkMat); box(tx + 62, ty - 70, 9, 1.6, 1.4, new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }), 16.4);
     box(tx + 50, ty - 70, 10, 8, 3.2, wallMat);
-    label('Approach Radar', tx + 62, ty - 70, 23);
     // weather station: met office + radome + instrument enclosure
     box(tx + 58, ty + 40, 26, 16, 4.2, wallMat); box(tx + 58, ty + 40, 27, 17, 0.4, roofMatBase, 4.2);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })), dq = W(tx + 70, ty + 34); dome.position.set(dq.x, 7.6, dq.z); dome.castShadow = true; world.add(dome);
     box(tx + 70, ty + 34, 2.6, 2.6, 4.8, wallMat);
     box(tx + 80, ty - 20, 8, 8, 1.2, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));                      // instrument enclosure
     box(tx + 82, ty - 18, 0.3, 0.3, 6, darkMat);                                                                  // anemometer mast
-    label('Weather Station', tx + 58, ty + 40, 12);
     // power: substation + standby generators so the tower never goes dark
     box(tx - 62, ty - 66, 22, 14, 3.6, wallMat);
     [0, 1, 2].forEach(i => box(tx - 70 + i * 8, ty - 50, 5, 3, 2.4, new THREE.MeshStandardMaterial({ color: 0x6b7280 })));
     box(tx - 74, ty - 76, 1, 1, 6, darkMat); box(tx - 66, ty - 76, 1, 1, 6, darkMat);
-    label('Power & Standby', tx - 62, ty - 66, 9);
     // staff car park
     const lot = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 })), lq = W(tx - 50, ty - 4);
     lot.rotation.x = -Math.PI / 2; lot.position.set(lq.x, 0.08, lq.z); world.add(lot);
     const bays = []; for (let i = 0; i <= 8; i++) { const g = new THREE.PlaneGeometry(0.25, 9); g.rotateX(-Math.PI / 2); const q = W(tx - 68 + i * 4.5, ty - 12); g.translate(q.x, 0.1, q.z); bays.push(g); const g2 = g.clone(); g2.translate(0, 0, 16); bays.push(g2); }
     world.add(new THREE.Mesh(mergeGeometries(bays), new THREE.MeshBasicMaterial({ color: 0xffffff })));
-    label('Approach Control Centre', tx, ty + 4, 10);
     LS.roads.forEach(([a, b]) => strip(a, b, 9, mats.road, 0.08, 40));
     LS.parking.forEach(([x, y]) => {
       const g = new THREE.Mesh(new THREE.BoxGeometry(36, 5, 60), mats.concrete); const q = W(x, y); g.position.set(q.x, 2.5, q.z); g.castShadow = true; g.receiveShadow = true; world.add(g);

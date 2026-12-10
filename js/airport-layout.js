@@ -125,9 +125,9 @@ const AIRPORT_LAYOUT = (function () {
     { zone: 't5', kind: 'ribbon', pts: mirrorPts(t4Shoe), w: T4.w, h: 4.4, crest: 3.0, label: 'T5', labelAt: [T4.cx, MIRROR_Y - T4.cy - T4.rc] },
     ...T4_PIERS.map(p => ({ zone: 't5', kind: 'ribbon', pts: mirrorPts([[p.rootX, p.y], [p.tipX, p.y]]), w: 11, h: 3.0, crest: 1.4, pier: true })),
     // Cargo terminal (north of T5) and the ANA / JAL maintenance hangars (north of T3 / T2)
-    { zone: 'cargo', kind: 'box', x1: 70, y1: -388, x2: 620, y2: -352, h: 6, label: 'Cargo Terminal', sign: 'CARGO TERMINAL' },
-    { zone: 'hgjal', kind: 'hangar', x1: 990, y1: -390, x2: 1270, y2: -334, h: 10, label: 'JAL Hangar', airline: 'JAL' },
-    { zone: 'hgana', kind: 'hangar', x1: 1325, y1: -390, x2: 1610, y2: -334, h: 10, label: 'ANA Hangar', airline: 'ANA' },
+    { zone: 'cargo', kind: 'box', x1: 70, y1: -272, x2: 620, y2: -236, h: 6, label: 'Cargo Terminal', sign: 'CARGO TERMINAL' },
+    { zone: 'hgjal', kind: 'hangar', x1: 990, y1: -264, x2: 1270, y2: -208, h: 10, label: 'JAL Hangar', airline: 'JAL' },
+    { zone: 'hgana', kind: 'hangar', x1: 1325, y1: -264, x2: 1610, y2: -208, h: 10, label: 'ANA Hangar', airline: 'ANA' },
     // T6 — semicircular hall + radial piers
     { zone: 't6', kind: 'halfdisc', cx: T6.cx, cy: T6.cy, r: T6.r, h: 5.0, crest: 4.0, label: 'T6', labelAt: [T6.cx + 70, T6.cy] },
     ...T6.pierAngles.map(a => ({ zone: 't6', kind: 'ribbon', w: T6.pierW, h: 3.0, crest: 1.4, pier: true,
@@ -247,7 +247,7 @@ const AIRPORT_LAYOUT = (function () {
   // Cargo terminal — freighter stands along the building's south face (301–319, nose-in, no jet bridges)
   const CARGO_X = [];
   for (let x = 90; x <= 600; x += 26) if (Math.abs(x - 340) > 16) CARGO_X.push(x);
-  CARGO_X.forEach((x, i) => { add('cargo', 301 + i, x, -352, 0, 1); GATES[GATES.length - 1].noBridge = true; });
+  CARGO_X.forEach((x, i) => { add('cargo', 301 + i, x, -236, 0, 1); GATES[GATES.length - 1].noBridge = true; });
 
   // Remote stands. West (R1–…): beside T6 plus a remote apron south of T4 — serves T4, T5, T6.
   // East (…): a remote apron south of T3 and T1/T2 — serves T3 and domestic. Towed aircraft
@@ -267,22 +267,20 @@ const AIRPORT_LAYOUT = (function () {
   [[8, 1], [88, -1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   [[692, -1], [612, 1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   // Cargo apron: one row of remote freighter stands facing the terminal
-  [[-275, 1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
+  [[-159, 1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
   // Hangar aprons: one row of parked ANA / JAL (and group) aircraft facing each hangar
   const HG_X = { hgjal: [], hgana: [] };
   for (let x = 1000; x <= 1262; x += 26) HG_X.hgjal.push(x);
   for (let x = 1335; x <= 1600; x += 26) HG_X.hgana.push(x);
-  Object.entries(HG_X).forEach(([area, xs]) => [[-285, 1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
-  // aprons are half depth now (one stand row); the freed strip down to the north apron-edge taxiways is grass
-  APRONS.push({ x1: 40, y1: -395, x2: 650, y2: -172 }, { x1: 962, y1: -395, x2: 1290, y2: -182 }, { x1: 1300, y1: -395, x2: 1632, y2: -182 });
+  Object.entries(HG_X).forEach(([area, xs]) => [[-159, 1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
+  // aprons run straight down to the north apron-edge taxiways (no grass strip between them and the terminals' aprons)
+  APRONS.push({ x1: 40, y1: -279, x2: 650, y2: -56 }, { x1: 962, y1: -269, x2: 1290, y2: -56 }, { x1: 1300, y1: -269, x2: 1632, y2: -56 });
   TAXILANES.push(
-    [[50, -320], [640, -320]], [[50, -190], [640, -190]],                                    // cargo: in front of the building gates · in front of the stand row
-    [[50, -390], [50, -175]], [[640, -390], [640, -175]], [[340, -335], [340, -175]],         // cargo cross lanes
-    [[970, -315], [1295, -315]], [[970, -200], [1295, -200]],                                 // JAL hangar lanes (join the taxiway between the hangars)
-    [[1295, -315], [1625, -315]], [[1295, -200], [1625, -200]],                               // ANA hangar lanes
-    [[970, -330], [970, -185]], [[1625, -330], [1625, -185]]);
-  TAXIWAYS.push([[50, -175], [50, -50]], [[340, -175], [340, -50]], [[640, -175], [640, -50]],   // cargo apron ↔ north apron-edge taxiways
-    [[970, -185], [970, -50]], [[1625, -185], [1625, -50]]);                                      // hangar aprons ↔ north apron-edge taxiways
+    [[50, -204], [640, -204]], [[50, -74], [640, -74]],                                      // cargo: in front of the building gates · in front of the stand row
+    [[50, -274], [50, -50]], [[640, -274], [640, -50]], [[340, -219], [340, -50]],            // cargo cross lanes, down onto the north apron-edge taxiway
+    [[970, -189], [1295, -189]], [[970, -74], [1295, -74]],                                   // JAL hangar lanes (join the taxiway between the hangars)
+    [[1295, -189], [1625, -189]], [[1295, -74], [1625, -74]],                                 // ANA hangar lanes
+    [[970, -204], [970, -50]], [[1625, -204], [1625, -50]]);                                  // hangar side lanes, down onto the north apron-edge taxiway
   const apronRows = (area, x0, x1, skip) => {
     for (let x = x0; x <= x1; x += 25) {
       if (skip.some(k => Math.abs(x - k) < 18)) continue;
