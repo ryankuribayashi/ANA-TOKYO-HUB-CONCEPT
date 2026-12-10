@@ -710,6 +710,7 @@ export function createTerminal3D(container, opts = {}) {
   })();
 
   // control tower + landside roads/parking
+  const landLamps = [], nightMats = [];   // landside street lamps (world xyz) · [material, day emissive, night emissive]
   (function () {
     const LS = L.LANDSIDE, p = W(...LS.tower);
     // air traffic control tower (~120 m) on top of the approach-control centre
@@ -722,14 +723,14 @@ export function createTerminal3D(container, opts = {}) {
     [base, baseRoof, shaft, cab, cap, mast].forEach(m => { m.castShadow = true; m.receiveShadow = true; world.add(m); });
     const tl = document.createElement('div'); tl.className = 't3d-zone-label t3d-static-label'; tl.textContent = 'Air Traffic Control';
     const to = new CSS2DObject(tl); to.position.set(p.x, 45, p.z); scene.add(to);
-    // ── ATC compound: fenced, with the facilities that have to sit beside the tower ──
-    const [tx, ty] = LS.tower, C = { x1: tx - 88, x2: tx + 88, y1: ty - 96, y2: ty + 86 };   // plan rect (clear of the 690 / 920 taxiways)
+    // ── ATC compound (two grass fields south of T4): main compound with the tower + the facilities that have to sit
+    //    beside it, support compound across the 420 taxiway, staff car park; fenced, gates on the access road ──
+    const [tx, ty] = LS.tower, A = LS.atc, C = A.main, S = A.support, RY = A.roadY;
     const box = (cx, cy, w, d, h, mat, y0 = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), q = W(cx, cy); m.position.set(q.x, y0 + h / 2, q.z); m.castShadow = true; m.receiveShadow = true; world.add(m); return m; };
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.65 }), darkMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.3 });
-    // paved compound + access road from the landside service road along the north apron edge
-    const pad = new THREE.Mesh(new THREE.PlaneGeometry(C.x2 - C.x1, C.y2 - C.y1), new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.95 }));
-    pad.rotation.x = -Math.PI / 2; const pc = W((C.x1 + C.x2) / 2, (C.y1 + C.y2) / 2); pad.position.set(pc.x, 0.06, pc.z); pad.receiveShadow = true; world.add(pad);
-    // security fence (posts + mesh panels), with a gate on the south side
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.95 });
+    const pad = R => { const m = new THREE.Mesh(new THREE.PlaneGeometry(R.x2 - R.x1, R.y2 - R.y1), padMat); m.rotation.x = -Math.PI / 2; const c = W((R.x1 + R.x2) / 2, (R.y1 + R.y2) / 2); m.position.set(c.x, 0.06, c.z); m.receiveShadow = true; world.add(m); };
+    pad(C); pad(S);
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0xaab2ba, transparent: true, opacity: 0.45, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 });
     const posts = [];
     const fenceRun = (x1, y1, x2, y2) => {
@@ -738,34 +739,52 @@ export function createTerminal3D(container, opts = {}) {
       const n = Math.max(1, Math.round(len / 6));
       for (let i = 0; i <= n; i++) { const g = new THREE.CylinderGeometry(0.12, 0.12, 2.5, 5), q = a.clone().lerp(b, i / n); g.translate(q.x, 1.25, q.z); posts.push(g); }
     };
-    fenceRun(C.x1, C.y1, C.x2, C.y1); fenceRun(C.x2, C.y1, C.x2, C.y2); fenceRun(C.x1, C.y2, C.x1, C.y1);
-    fenceRun(C.x1, C.y2, tx - 10, C.y2); fenceRun(tx + 10, C.y2, C.x2, C.y2);                 // gate gap
+    const red = new THREE.MeshStandardMaterial({ color: 0xc8102e });
+    // main compound: gate on the west side where the access road comes up from under the 420 taxiway
+    fenceRun(C.x1, C.y1, C.x2, C.y1); fenceRun(C.x2, C.y1, C.x2, C.y2); fenceRun(C.x2, C.y2, C.x1, C.y2);
+    fenceRun(C.x1, C.y2, C.x1, RY + 7); fenceRun(C.x1, RY - 7, C.x1, C.y1);
+    [-7, 7].forEach(o => box(C.x1, RY + o, 1, 1, 3, red)); box(C.x1 + 9, RY - 9, 4, 3, 2.6, wallMat);                // gate posts + gatehouse
+    // support compound: gate on its south side, onto the access road
+    const gx = (S.x1 + S.x2) / 2;
+    fenceRun(S.x1, S.y1, S.x2, S.y1); fenceRun(S.x2, S.y1, S.x2, S.y2); fenceRun(S.x1, S.y2, S.x1, S.y1);
+    fenceRun(S.x1, S.y2, gx - 8, S.y2); fenceRun(gx + 8, S.y2, S.x2, S.y2);
+    [-8, 8].forEach(o => box(gx + o, S.y2, 1, 1, 3, red));
     world.add(new THREE.Mesh(mergeGeometries(posts), darkMat));
-    [-10, 10].forEach(o => box(tx + o, C.y2, 1, 1, 3, new THREE.MeshStandardMaterial({ color: 0xc8102e })));   // gate posts
-    box(tx + 16, C.y2 - 6, 4, 3, 2.6, wallMat);                                                                  // security gatehouse
-    // airport fire & rescue station: next to the tower so crews reach every runway within 3 minutes
-    box(tx - 58, ty + 52, 44, 20, 5.5, wallMat); box(tx - 58, ty + 52, 45, 21, 0.5, roofMatBase, 5.5);
-    const doors = []; for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(6.4, 4.2, 0.3), q = W(tx - 76 + i * 9, ty + 62.2); g.translate(q.x, 2.1, q.z); doors.push(g); }
+    // compound driveway from the gate to the tower and the fire station
+    const drive = new THREE.Mesh(new THREE.PlaneGeometry(C.x2 - C.x1 - 30, 6), new THREE.MeshStandardMaterial({ color: 0x3f4247, roughness: 0.9 }));
+    drive.rotation.x = -Math.PI / 2; const dq = W((C.x1 + C.x2 - 30) / 2, RY); drive.position.set(dq.x, 0.09, dq.z); world.add(drive);
+    // airport fire & rescue station: doors face the 09L parallel, so crews reach every runway within 3 minutes
+    box(tx + 47, C.y2 - 22, 44, 20, 5.5, wallMat); box(tx + 47, C.y2 - 22, 45, 21, 0.5, roofMatBase, 5.5);
+    const doors = []; for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(6.4, 4.2, 0.3), q = W(tx + 29 + i * 9, C.y2 - 11.8); g.translate(q.x, 2.1, q.z); doors.push(g); }
     world.add(new THREE.Mesh(mergeGeometries(doors), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 })));
-    box(tx - 34, ty + 46, 3, 3, 12, new THREE.MeshStandardMaterial({ color: 0xb91c1c }));                         // hose-drying tower
-    // approach radar (ASR) on a lattice mast, with its equipment shelter
-    box(tx + 62, ty - 70, 3, 3, 16, darkMat); box(tx + 62, ty - 70, 9, 1.6, 1.4, new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }), 16.4);
-    box(tx + 50, ty - 70, 10, 8, 3.2, wallMat);
-    // weather station: met office + radome + instrument enclosure
-    box(tx + 58, ty + 40, 26, 16, 4.2, wallMat); box(tx + 58, ty + 40, 27, 17, 0.4, roofMatBase, 4.2);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })), dq = W(tx + 70, ty + 34); dome.position.set(dq.x, 7.6, dq.z); dome.castShadow = true; world.add(dome);
-    box(tx + 70, ty + 34, 2.6, 2.6, 4.8, wallMat);
-    box(tx + 80, ty - 20, 8, 8, 1.2, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));                      // instrument enclosure
-    box(tx + 82, ty - 18, 0.3, 0.3, 6, darkMat);                                                                  // anemometer mast
-    // power: substation + standby generators so the tower never goes dark
-    box(tx - 62, ty - 66, 22, 14, 3.6, wallMat);
-    [0, 1, 2].forEach(i => box(tx - 70 + i * 8, ty - 50, 5, 3, 2.4, new THREE.MeshStandardMaterial({ color: 0x6b7280 })));
-    box(tx - 74, ty - 76, 1, 1, 6, darkMat); box(tx - 66, ty - 76, 1, 1, 6, darkMat);
-    // staff car park
-    const lot = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 })), lq = W(tx - 50, ty - 4);
+    box(tx + 74, C.y2 - 30, 3, 3, 12, new THREE.MeshStandardMaterial({ color: 0xb91c1c }));                            // hose-drying tower
+    // approach radar (ASR) on a lattice mast, with its equipment shelter (north-east corner)
+    box(C.x2 - 16, C.y1 + 16, 3, 3, 16, darkMat); box(C.x2 - 16, C.y1 + 16, 9, 1.6, 1.4, new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }), 16.4);
+    box(C.x2 - 32, C.y1 + 16, 10, 8, 3.2, wallMat);
+    // weather station: met office + radome + instrument enclosure (south-west)
+    box(C.x1 + 34, C.y2 - 18, 26, 16, 4.2, wallMat); box(C.x1 + 34, C.y2 - 18, 27, 17, 0.4, roofMatBase, 4.2);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })), mq = W(C.x1 + 52, C.y2 - 22); dome.position.set(mq.x, 7.6, mq.z); dome.castShadow = true; world.add(dome);
+    box(C.x1 + 52, C.y2 - 22, 2.6, 2.6, 4.8, wallMat);
+    box(C.x1 + 22, C.y1 + 16, 8, 8, 1.2, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));                        // instrument enclosure
+    box(C.x1 + 24, C.y1 + 18, 0.3, 0.3, 6, darkMat);                                                                  // anemometer mast
+    // support compound: substation + standby generators (the tower never goes dark), equipment workshop, antenna farm
+    box(S.x2 - 30, S.y1 + 22, 26, 16, 3.6, wallMat);
+    [0, 1, 2].forEach(i => box(S.x2 - 40 + i * 9, S.y1 + 44, 6, 3.4, 2.4, new THREE.MeshStandardMaterial({ color: 0x6b7280 })));
+    box(gx - 10, S.y1 + 24, 64, 24, 4.6, wallMat); box(gx - 10, S.y1 + 24, 65, 25, 0.4, roofMatBase, 4.6);
+    [[S.x1 + 18, S.y1 + 14], [S.x1 + 36, S.y1 + 30], [S.x1 + 18, S.y1 + 44]].forEach(([x, y]) => { box(x, y, 0.8, 0.8, 9, darkMat); box(x, y, 3, 3, 0.3, darkMat, 9); });
+    // staff car park (west field, south of the access road)
+    const P = A.lot, lot = new THREE.Mesh(new THREE.PlaneGeometry(P.w, P.d), new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 })), lq = W(P.x, P.y);
     lot.rotation.x = -Math.PI / 2; lot.position.set(lq.x, 0.08, lq.z); world.add(lot);
-    const bays = []; for (let i = 0; i <= 8; i++) { const g = new THREE.PlaneGeometry(0.25, 9); g.rotateX(-Math.PI / 2); const q = W(tx - 68 + i * 4.5, ty - 12); g.translate(q.x, 0.1, q.z); bays.push(g); const g2 = g.clone(); g2.translate(0, 0, 16); bays.push(g2); }
+    const bays = []; for (let x = P.x - P.w / 2 + 2; x <= P.x + P.w / 2 - 2; x += 4.5) [-1, 1].forEach(sd => { const g = new THREE.PlaneGeometry(0.25, 9); g.rotateX(-Math.PI / 2); const q = W(x, P.y + sd * 7); g.translate(q.x, 0.1, q.z); bays.push(g); });
     world.add(new THREE.Mesh(mergeGeometries(bays), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    const cars = [], rc = rng(5), cg = new THREE.BoxGeometry(0.5, 0.55, 1.15);
+    for (let x = P.x - P.w / 2 + 4; x <= P.x + P.w / 2 - 3; x += 4.5) [-1, 1].forEach(sd => { if (rc() < 0.7) cars.push([x, P.y + sd * 7]); });
+    const cm = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), cars.length), m4 = new THREE.Matrix4(), cc = new THREE.Color();
+    cars.forEach(([x, y], i) => { const q = W(x, y); m4.makeTranslation(q.x, 0.38, q.z); cm.setMatrixAt(i, m4); cm.setColorAt(i, cc.setHex([0xf2f2f2, 0x1f2937, 0x9ca3af, 0x1e3a8a][Math.floor(rc() * 4)])); });
+    world.add(cm);
+    // the tower stands on the approach-control centre (built above); lamps for the compounds at night
+    [[C.x1 + 10, C.y1 + 4], [C.x2 - 4, C.y1 + 4], [C.x2 - 4, C.y2 - 4], [C.x1 + 10, C.y2 - 4], [S.x1 + 4, S.y1 + 4], [S.x2 - 4, S.y1 + 4], [P.x - P.w / 2, P.y], [P.x + P.w / 2, P.y]]
+      .forEach(([x, y]) => { const q = W(x, y); landLamps.push(q.x, 4, q.z); box(x, y, 0.3, 0.3, 4, darkMat); });
     LS.roads.forEach(([a, b]) => strip(a, b, 9, mats.road, 0.08, 40));
     LS.parking.forEach(([x, y]) => {
       const g = new THREE.Mesh(new THREE.BoxGeometry(36, 5, 60), mats.concrete); const q = W(x, y); g.position.set(q.x, 2.5, q.z); g.castShadow = true; g.receiveShadow = true; world.add(g);
@@ -800,7 +819,8 @@ export function createTerminal3D(container, opts = {}) {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
     };
-    const asphalt = new THREE.MeshStandardMaterial({ color: 0x34373c, roughness: 0.92, side: THREE.DoubleSide });
+    const asphalt = new THREE.MeshStandardMaterial({ color: 0x34373c, roughness: 0.92, side: THREE.DoubleSide, emissive: 0xffb45a, emissiveIntensity: 0 });
+    nightMats.push([asphalt, 0, 0.16]);
     const concrete = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.85, side: THREE.DoubleSide });
     const deckSide = new THREE.MeshStandardMaterial({ color: 0xb4b9bf, roughness: 0.8, side: THREE.DoubleSide });
     const roadG = [], lineG = [], sideG = [], pierG = [];
@@ -819,6 +839,8 @@ export function createTerminal3D(container, opts = {}) {
       };
       [-1, 1].forEach(sd => line(sd * (width / 2 - 0.7), 0.3, false));
       for (let k = 1; k < lanes; k++) line(-width / 2 + width * k / lanes, 0.25, true);
+      if (width >= 5) { let nx = 0, sd = 1; pts.forEach((p, i) => { if (cum[i] < nx || hs[i] < -0.3) return; nx = cum[i] + (width >= 11 ? 22 : 18); sd = -sd;
+        const q = offset([pts[Math.max(0, i - 1)], p, pts[Math.min(n, i + 1)]], sd * (width / 2 - 0.4))[1], w = W(...q); landLamps.push(w.x, hs[i] + 2.6, w.z); }); }
       if (Math.max(...hs) < 0.5 && Math.min(...hs) > -0.1) return;
       const lo = hs.map(v => Math.max(0.09, v - 0.9)), hi = hs.map(v => v + 0.7), top = hs.map(() => 0.4);
       if (hs.every(v => v > 0.5)) sideG.push(strip3(Lft, Rgt, lo, lo), strip3(Lft, Lft, lo, hi), strip3(Rgt, Rgt, lo, hi));
@@ -1041,8 +1063,12 @@ export function createTerminal3D(container, opts = {}) {
 
     // 5. buildings — one district builder, used for the west (T6) and the east (domestic hall) landsides
     const district = D => {
-    const dark = new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.9 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7e6, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x23272d, roughness: 0.9, emissive: 0xffe2a8, emissiveIntensity: 0 });          // car-park decks: lit at night
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9cc7e6, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide, emissive: 0xfff1d0, emissiveIntensity: 0 });
+    nightMats.push([dark, 0, 0.45], [glass, 0, 0.55]);
+    // window glow: a separate emissive map with just the lit windows (a few by day, many at night)
+    const litTex = (rows, cols, seed, band) => canvasTex(256, 256, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); const r = rng(seed);
+      for (let yy = 0; yy < rows; yy++) for (let xx = 0; xx < cols; xx++) if (r() < 0.55) { c.fillStyle = r() < 0.5 ? '#ffe2a0' : '#fff6e0'; band ? c.fillRect(xx * 32 + 2, yy * 32 + 9, 28, 14) : c.fillRect(xx * 32 + 4, yy * 32 + 6, 24, 18); } });
     const pTex = canvasTex(128, 128, c => { c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#fff'; c.font = '900 100px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 64, 70); });
     const vehCols = [0xf2f2f2, 0x1f2937, 0x9ca3af, 0xb91c1c, 0x1e3a8a, 0xd1d5db, 0x374151];
     const vehicles = [], rv = rng(31);       // [x, y, h, len, wid, hgt, colour, rotY]
@@ -1064,7 +1090,9 @@ export function createTerminal3D(container, opts = {}) {
         for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) { c.fillStyle = (xx * 7 + yy * 3 + k) % 5 ? 'rgba(20,30,45,.55)' : 'rgba(255,226,160,.85)'; c.fillRect(xx * 32 + 4, yy * 32 + 6, 24, 18); }
       });
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set((h.w - 16) / 8, h.floors / 8);
-      box(h.x, h.y, h.w - 16, h.d - 14, H, new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0x6b5a3a, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.5 }), 4);
+      const lt = litTex(8, 8, 50 + k, false); lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.copy(tex.repeat);
+      const hm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: lt, emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.25, metalness: 0.5 }); nightMats.push([hm, 0.05, 1.1]);
+      box(h.x, h.y, h.w - 16, h.d - 14, H, hm, 4);
       box(h.x, h.y, h.w - 15, h.d - 13, 0.6, roofMatBase, 4 + H);
       box(h.x + 4, h.y, (h.w - 16) * 0.4, (h.d - 14) * 0.45, 1.8, concrete, 4.6 + H);
     });
@@ -1074,7 +1102,9 @@ export function createTerminal3D(container, opts = {}) {
       const tex = canvasTex(256, 256, c => { c.fillStyle = o.tint || '#a9b8c6'; c.fillRect(0, 0, 256, 256);
         for (let yy = 0; yy < 8; yy++) { c.fillStyle = 'rgba(18,28,42,.62)'; c.fillRect(0, yy * 32 + 8, 256, 16); c.fillStyle = 'rgba(255,230,170,.7)'; for (let xx = 0; xx < 8; xx++) if ((xx * 5 + yy * 3 + k) % 7 === 0) c.fillRect(xx * 32 + 2, yy * 32 + 9, 28, 14); } });
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(o.w / 10, o.floors / 8);
-      box(o.x, o.y, o.w, o.d, H, new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0x5a4a30, emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.55 }), y0);
+      const lt = litTex(8, 8, 90 + k, true); lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.copy(tex.repeat);
+      const om = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: lt, emissive: 0xffffff, emissiveIntensity: 0.04, roughness: 0.2, metalness: 0.55 }); nightMats.push([om, 0.04, 0.9]);
+      box(o.x, o.y, o.w, o.d, H, om, y0);
       box(o.x, o.y, o.w + 0.8, o.d + 0.8, 0.5, roofMatBase, y0 + H);
       box(o.x - o.w * 0.15, o.y, o.w * 0.3, o.d * 0.4, 1.4, concrete, y0 + H + 0.5);
       return H;
@@ -1145,10 +1175,14 @@ export function createTerminal3D(container, opts = {}) {
       road(eb, 13, 3, profile(eb, [[() => true, EH], [p => p[0] > TR.slideTo + 100, EH], [p => p[0] > TR.downX - 40, 0.09], [p => p[0] > TR.portalW - 50, 0.09], [p => p[0] > TR.portalW, -4.5],
         [p => p[0] > TR.portalE, -4.5], [p => p[0] > TR.portalE + 40, 0.09], [p => p[0] > L1.x1 - 1 && p[1] < L1.y2 - L1.r + 30, EH]]));
       // westbound: off the east loop's south side → tunnel → back west to the start
-      const wb = [[L1.x2 - L1.r - 20, L1.y2], ...sCurve([L1.x2 - L1.r - 20, L1.y2], [L1.x1 + 105, TR.yW]).slice(1), [TR.portalW + 10, TR.yW],
-        ...sCurve([TR.portalW - 50, TR.yW], [TR.downX - 60, TR.yWest]), [LS.expressIn.fromX, TR.yWest]];
-      road(wb, 13, 3, profile(wb, [[() => true, EH], [p => p[0] < L1.x2 - L1.r - 60, EH], [p => p[0] < L1.x1 + 125, 0.09], [p => p[0] < TR.portalE + 40, 0.09], [p => p[0] < TR.portalE, -4.5],
-        [p => p[0] < TR.portalW, -4.5], [p => p[0] < TR.portalW - 40, 0.09]]));
+      const wb = [[L1.x2 - L1.r - 20, L1.y2], ...sCurve([L1.x2 - L1.r - 20, L1.y2], [L1.x1 + 60, TR.yW]).slice(1), [TR.portalW + 10, TR.yW],
+        ...sCurve([TR.portalW - 50, TR.yW], [TR.downX - 60, TR.yWest]), [TR.flyFrom, TR.yWest],
+        // flyover: up over the rail line and the inbound viaduct, down into the gap beside the outbound, then merge into it
+        ...sCurve([TR.flyFrom, TR.yWest], [TR.gapTo, TR.gapY]).slice(1), [TR.mergeFrom, TR.gapY], ...sCurve([TR.mergeFrom, TR.gapY], [TR.mergeTo, LS.expressOut.y + 3]).slice(1)];
+      noPier.push(p => p[0] < TR.flyFrom && p[0] > TR.gapTo - 30 && p[1] > TR.gapY - 8 && p[1] < LS.rail.y + 12);   // no piers on the rail / inbound
+      road(wb, 13, 3, profile(wb, [[() => true, EH], [p => p[0] < L1.x1 + 195, EH], [p => p[0] < L1.x1 + 80, 0.09], [p => p[0] < TR.portalE + 40, 0.09], [p => p[0] < TR.portalE, -4.5],
+        [p => p[0] < TR.portalW, -4.5], [p => p[0] < TR.portalW - 40, 0.09], [p => p[0] < TR.flyFrom + 240, 0.09], [p => p[0] < TR.flyFrom + 20, TR.flyH],
+        [p => p[0] < TR.gapTo - 30, TR.flyH], [p => p[0] < TR.mergeFrom + 30, EH]]));
       // portals (concrete headwalls) + the tunnel on the map (follows the People mover toggle)
       [[TR.portalW, TR.yE], [TR.portalE, TR.yE], [TR.portalW, TR.yW], [TR.portalE, TR.yW]].forEach(([x, y]) => box(x, y, 2.5, 17, 3.4, concrete, -1));
       [TR.yE, TR.yW].forEach(y => { const dg = []; for (let x = TR.portalW; x < TR.portalE; x += 16) { const g = new THREE.PlaneGeometry(9, 2.4), q = W(x + 4.5, y); g.rotateX(-Math.PI / 2); g.translate(q.x, 0.27, q.z); dg.push(g); }
@@ -1163,6 +1197,19 @@ export function createTerminal3D(container, opts = {}) {
       const straight = [[L1.x1, L1.y1 + L1.r], [L1.x1, L2.y2 - L2.r]];
       road(straight, 13, 3, profile(straight, [[() => true, EH], [p => p[1] < L1.y1 + 50, EH], [p => p[1] < L2.y2 - L2.r + 16, 0.09]]));
       road(rrect(L2.x1, L2.x2, L2.y1, L2.y2, L2.r).reverse(), 13, 3);
+      // ramp by ANA HQ: off the office loop's east side, down past the corner and up onto the big loop's east side
+      if (EL.ramp) { const rp = [[L2.x2, L2.y2 - L2.r - 10], ...sCurveV([L2.x2, L2.y2 - L2.r], [L1.x2, L1.y1 + L1.r + 70]), [L1.x2, L1.y1 + L1.r + 100]];
+        road(rp, 9, 2, profile(rp, [[() => true, 0.09], [p => p[1] > L2.y2 - 30, 0.09], [p => p[1] > L1.y1 + L1.r + 20, EH]])); }
+      // one-lane access road to air traffic control: off the third way (eastbound) at ground level, through the median
+      // between the two carriageways and over their tunnels, under the 150 and 420 taxiway links into the compounds
+      {
+        const ay = LS.atc.roadY, acc = [[-152, TR.y + 6], [-135, 722], [-120, 740], [-100, 763], [-80, 785], [-60, 805], [-40, 822], [-20, 831], [0, ay], [LS.atc.main.x1 + 30, ay]];
+        const dip = (x0, x1) => [[p => p[0] > x0 - 22, 0.09], [p => p[0] > x0, -2.4], [p => p[0] > x1, -2.4], [p => p[0] > x1 + 22, 0.09]];
+        road(acc, 5, 1, profile(acc, [[() => true, 0.09], ...dip(139, 161), ...dip(409, 431)]));
+        [139, 161, 409, 431].forEach(x => box(x, ay, 1.4, 8, 2.8, concrete, -2.4));                                         // underpass headwalls
+        road([[(LS.atc.support.x1 + LS.atc.support.x2) / 2, LS.atc.support.y2], [(LS.atc.support.x1 + LS.atc.support.x2) / 2, ay]], 5, 1);   // support compound gate
+        road([[LS.atc.lot.x, ay], [LS.atc.lot.x, LS.atc.lot.y - LS.atc.lot.d / 2]], 5, 1);                                     // staff car park
+      }
       // domestic hall kerb: 3F departures branch (S-curves off and back onto the loop's west side), 1F arrivals + pickup
       const dep = [[L1.x1, KE.y2 + KE.sS + 30], ...sCurveV([L1.x1, KE.y2 + KE.sS], [KE.x, KE.y2]), ...sCurveV([KE.x, KE.y1], [L1.x1, KE.y1 - KE.sN]).slice(0), [L1.x1, KE.y1 - KE.sN - 12]];
       noPier.push(p => p[0] < KE.x + 12 && p[1] > KE.y1 - 5 && p[1] < KE.y2 + 5);
@@ -1235,7 +1282,7 @@ export function createTerminal3D(container, opts = {}) {
     const blue = [];
     L.TAXIWAYS.forEach(([p1, p2]) => { const a = W(...p1), b = W(...p2), len = a.distanceTo(b), d = b.clone().sub(a).normalize(), n = new THREE.Vector3(-d.z, 0, d.x);
       for (let s = 0; s <= len; s += 12) [-3.6, 3.6].forEach(o => { const p = a.clone().addScaledVector(d, s).addScaledVector(n, o); blue.push(p.x, 0.35, p.z); }); });
-    lights.add(pts(edge, 0xfff3d6, 2.2), pts(apron, 0xffd9a0, 7), pts(blue, 0x3b82f6, 1.6));
+    lights.add(pts(edge, 0xfff3d6, 2.2), pts(apron, 0xffd9a0, 7), pts(blue, 0x3b82f6, 1.6), pts(landLamps, 0xffcf80, 3.4));
     const star = []; const r = rng(7);
     for (let i = 0; i < 1500; i++) { const th = r() * Math.PI * 2, ph = Math.acos(r()), R = 9000; star.push(R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th)); }
     const stars = pts(star, 0xffffff, 14); stars.material.sizeAttenuation = false; stars.material.size = 1.6; stars.name = 'stars'; scene.add(stars);
@@ -1937,6 +1984,7 @@ export function createTerminal3D(container, opts = {}) {
       m.emissiveIntensity = night * (m.map === tex.glass ? 1.6 : 0.7);
     });
         lights.children.forEach(p => { p.visible = night > 0.3; });
+    nightMats.forEach(([m, d, n]) => { m.emissiveIntensity = d + (n - d) * THREE.MathUtils.smoothstep(night, 0.2, 0.8); });
     lights.userData.stars.visible = night > 0.6 && cc < 0.85;
     const fogCol = new THREE.Color().setHSL(0.58, 0.25 - cc * 0.15, 0.08 + day * (0.7 - cc * 0.2));
     scene.fog.color.copy(fogCol);
