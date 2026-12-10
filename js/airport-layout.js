@@ -26,18 +26,20 @@ const AIRPORT_LAYOUT = (function () {
     { id: '16L/34R', x1: 855, y1: 850, x2: 855, y2: -150, len: '4,000 m' },
     { id: '09L/27R', x1: 1305, y1: 960, x2: 305, y2: 960, len: '4,000 m' },
     { id: '09R/27L', x1: 1305, y1: 1050, x2: 305, y2: 1050, len: '4,000 m' },
-    { id: '09N/27N', x1: 1242, y1: -260, x2: 367, y2: -260, len: '3,500 m', proposed: true },
+    { id: '09N/27N', x1: 1242, y1: -470, x2: 367, y2: -470, len: '3,500 m', proposed: true },   // moved north to make room for cargo + hangars
   ];
   // taxiways (23 m = 6 units): apron-edge parallels, the N–S runway strip, crossings, runway parallels
   const TAXIWAYS = [
     [[40, 720], [1625, 720]], [[40, 750], [1625, 750]],            // south apron edge (dual)
-    [[40, -20], [1625, -20]], [[40, -50], [1625, -50]],            // north apron edge (dual)
-    ...[660, 690, 805, 920, 950].map(x => [[x, -200], [x, 1110]]), // N–S strip: 2 parallels · centre · 2 parallels
+    [[30, -20], [1640, -20]], [[30, -50], [1640, -50]],            // north apron edge (dual)
+    ...[660, 690, 920, 950].map(x => [[x, -410], [x, 1110]]),      // N–S strip: 2 parallels each side of the runway pair
+    [[805, -200], [805, 1110]],                                    //   … and the centre taxiway between the runways
     ...[130, 350, 570].map(y => [[635, y], [970, y]]),             // midfield crossings
     [[150, 900], [1460, 900]], [[150, 1110], [1460, 1110]],        // 09L / 09R parallels
-    [[150, -200], [1460, -200]],                                   // 09N parallel
+    [[30, -410], [1640, -410]],                                    // 09N parallel (north of the cargo area + hangars)
     [[150, 750], [150, 1110]], [[1460, 750], [1460, 1110]], [[420, 750], [420, 900]], [[1190, 750], [1190, 900]],
-    [[150, -50], [150, -200]], [[1460, -50], [1460, -200]], [[420, -50], [420, -200]], [[1190, -50], [1190, -200]],
+    [[30, -50], [30, -410]], [[1295, -50], [1295, -410]], [[1640, -50], [1640, -410]],   // north links (cargo west · between the hangars · east)
+    [[320, 900], [320, 1110]], [[1290, 900], [1290, 1110]],        // 09L / 09R end links (line-up at the thresholds)
   ];
   // apron taxilanes (painted yellow guidance lines on the apron, no separate pavement)
   const TAXILANES = [
@@ -63,7 +65,7 @@ const AIRPORT_LAYOUT = (function () {
   const LANDSIDE = {
     roads: [[[18, 150], [18, 550]], [[1642, 130], [1642, 570]]],
     parking: [[-28, 270], [-28, 430], [1690, 270], [1690, 430]],
-    tower: [1560, 810],
+    tower: [805, -300],          // air traffic control tower, midfield north between the cargo area and the hangars
   };
 
   // ── Buildings ─────────────────────────────────────────────────────────────
@@ -121,6 +123,10 @@ const AIRPORT_LAYOUT = (function () {
     // T5 — mirror of T4
     { zone: 't5', kind: 'ribbon', pts: mirrorPts(t4Shoe), w: T4.w, h: 4.4, crest: 3.0, label: 'T5', labelAt: [T4.cx, MIRROR_Y - T4.cy - T4.rc] },
     ...T4_PIERS.map(p => ({ zone: 't5', kind: 'ribbon', pts: mirrorPts([[p.rootX, p.y], [p.tipX, p.y]]), w: 11, h: 3.0, crest: 1.4, pier: true })),
+    // Cargo terminal (north of T5) and the ANA / JAL maintenance hangars (north of T3 / T2)
+    { zone: 'cargo', kind: 'box', x1: 70, y1: -388, x2: 620, y2: -352, h: 6, label: 'Cargo Terminal', sign: 'CARGO TERMINAL' },
+    { zone: 'hgjal', kind: 'hangar', x1: 990, y1: -390, x2: 1270, y2: -334, h: 10, label: 'JAL Hangar', airline: 'JAL' },
+    { zone: 'hgana', kind: 'hangar', x1: 1325, y1: -390, x2: 1610, y2: -334, h: 10, label: 'ANA Hangar', airline: 'ANA' },
     // T6 — semicircular hall + radial piers
     { zone: 't6', kind: 'halfdisc', cx: T6.cx, cy: T6.cy, r: T6.r, h: 5.0, crest: 4.0, label: 'T6', labelAt: [T6.cx + 70, T6.cy] },
     ...T6.pierAngles.map(a => ({ zone: 't6', kind: 'ribbon', w: T6.pierW, h: 3.0, crest: 1.4, pier: true,
@@ -237,6 +243,11 @@ const AIRPORT_LAYOUT = (function () {
     pier(40); n = ring('t6', cx, cy, r, [57.5], n); pier(75);
   })();
 
+  // Cargo terminal — freighter stands along the building's south face (301–319, nose-in, no jet bridges)
+  const CARGO_X = [];
+  for (let x = 90; x <= 600; x += 26) if (Math.abs(x - 340) > 16) CARGO_X.push(x);
+  CARGO_X.forEach((x, i) => { add('cargo', 301 + i, x, -352, 0, 1); GATES[GATES.length - 1].noBridge = true; });
+
   // Remote stands. West (R1–…): beside T6 plus a remote apron south of T4 — serves T4, T5, T6.
   // East (…): a remote apron south of T3 and T1/T2 — serves T3 and domestic. Towed aircraft
   // waiting between flights and any overflow park on the apron nearest their terminal.
@@ -254,6 +265,21 @@ const AIRPORT_LAYOUT = (function () {
   // T1 / T2: the empty concrete north and south of the check-in hall — two rows tail-to-tail each side
   [[8, 1], [88, -1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
   [[692, -1], [612, 1]].forEach(([y, ny]) => { for (let x = 1495; x <= 1615; x += 24) stand('dom', x, y, ny); });
+  // Cargo apron: four rows of freighter parking south of the terminal (two tail-to-tail pairs between lanes)
+  [[-290, 1], [-205, -1], [-175, 1], [-90, -1]].forEach(([y, ny]) => CARGO_X.forEach(x => stand('cargo', x, y, ny)));
+  // Hangar aprons: parked ANA / JAL (and group) aircraft in front of each hangar, same row pattern
+  const HG_X = { hgjal: [], hgana: [] };
+  for (let x = 1000; x <= 1262; x += 26) HG_X.hgjal.push(x);
+  for (let x = 1335; x <= 1600; x += 26) HG_X.hgana.push(x);
+  Object.entries(HG_X).forEach(([area, xs]) => [[-300, 1], [-215, -1], [-185, 1], [-100, -1]].forEach(([y, ny]) => xs.forEach(x => stand(area, x, y, ny))));
+  APRONS.push({ x1: 40, y1: -395, x2: 650, y2: -56 }, { x1: 962, y1: -395, x2: 1289, y2: -56 }, { x1: 1301, y1: -395, x2: 1632, y2: -56 });
+  TAXILANES.push(
+    [[50, -320], [640, -320]], [[50, -190], [640, -190]], [[50, -72], [640, -72]],           // cargo lanes (in front of each row pair)
+    [[50, -390], [50, -72]], [[640, -390], [640, -72]], [[340, -335], [340, -72]],            // cargo cross lanes
+    [[50, -72], [50, -50]], [[640, -72], [640, -50]], [[340, -72], [340, -50]],               // cargo apron → north apron-edge taxiways
+    [[970, -315], [1285, -315]], [[970, -200], [1285, -200]], [[970, -80], [1285, -80]],      // JAL hangar lanes
+    [[1305, -315], [1625, -315]], [[1305, -200], [1625, -200]], [[1305, -80], [1625, -80]],   // ANA hangar lanes
+    [[970, -330], [970, -50]], [[1285, -330], [1285, -50]], [[1305, -330], [1305, -50]], [[1625, -330], [1625, -50]]);
   const apronRows = (area, x0, x1, skip) => {
     for (let x = x0; x <= x1; x += 25) {
       if (skip.some(k => Math.abs(x - k) < 18)) continue;
@@ -269,7 +295,7 @@ const AIRPORT_LAYOUT = (function () {
     [[1478, 48], [1625, 48]], [[1478, 652], [1625, 652]], // T1/T2 remote rows (shared tail lane)
     [[1478, 106], [1625, 106]], [[1478, 594], [1625, 594]]);   // in front of the hall cap gates
   // number the stands area by area: west (T6 + south of T4) → T3 pocket → T1/T2 → east apron
-  const AREA_ORDER = ['t56', 'west', 'satellite', 't3n', 't3s', 'dom', 'east'];
+  const AREA_ORDER = ['t56', 'west', 'satellite', 't3n', 't3s', 'dom', 'east', 'cargo', 'hgjal', 'hgana'];
   REMOTE.sort((p, q) => AREA_ORDER.indexOf(p.area) - AREA_ORDER.indexOf(q.area)).forEach((r, i) => { r.num = 'R' + (i + 1); });
   const remoteRange = area => { const r = REMOTE.filter(x => x.area === area); return r.length ? r[0].num + '–' + r[r.length - 1].num : '—'; };
 
@@ -290,6 +316,7 @@ const AIRPORT_LAYOUT = (function () {
     'ANA|na': range(130, 147), 'JAL|na': range(148, 157), 'skyteam|na': range(158, 162), 'other|na': range(163, 167),
     'ANA|long': range(168, 185), 'JAL|long': range(186, 195), 'skyteam|long': range(196, 200), 'other|long': range(201, 205),
     'lcc': range(206, 239),
+    'cargo': CARGO_X.map((_, i) => 301 + i),
   };
   // when the home gates are full, try the rest of the same terminal before going remote
   const TERMINAL_GATES = { asia: range(74, 129), na: range(130, 167), long: range(168, 205) };
@@ -339,6 +366,23 @@ const AIRPORT_LAYOUT = (function () {
       desc: 'The south half of the shared domestic building: JAL\'s domestic pier, its half of the connecting concourse, and its half of the landside check-in hall at the east end. T2 (ANA) is the mirror-image north half. JAL\'s international check-in for T3–T5 is in this hall too, with the people mover running airside to every gate.',
       gates: '1–37 · 37 gates', remote: 'Beside the check-in hall (' + remoteRange('dom') + ') + east remote apron', region: 'Domestic Japan', peak: 'No JAL domestic schedule yet', capacity: 'Comfortable.', airlines: ['JAL'],
     },
+  };
+
+  ZONES.cargo = {
+    name: 'Cargo Terminal', status: 'ok', short: 'Cargo',
+    desc: 'A single long cargo terminal north of T5, on the merged plot between the north apron-edge taxiways and the northern runway. Freighters park nose-in along its south face for loading, with four more rows of remote freighter stands in front. Trucks reach the landside docks along the back of the building.',
+    gates: '301–' + (300 + CARGO_X.length) + ' · ' + CARGO_X.length + ' freighter positions at the building', remote: 'Cargo apron (' + remoteRange('cargo') + ')', region: 'Freighters: integrators and all-cargo airlines',
+    peak: '—', capacity: 'Freighter schedule not loaded yet.', airlines: [],
+  };
+  ZONES.hgjal = {
+    name: 'JAL Hangar', status: 'ok', short: 'JAL Hangar',
+    desc: 'JAL Engineering\'s maintenance hangar north of T3, a single long building with doors along its south face. JAL and group aircraft (J-Air, JTA) park on the apron in front between flights, overnight, and before and after checks.',
+    gates: 'Hangar (no passenger gates)', remote: 'Hangar apron (' + remoteRange('hgjal') + ')', region: 'Maintenance & parking — JAL group', peak: '—', capacity: 'Parking for JAL group aircraft between flights.', airlines: ['JAL', 'J-Air', 'JTA'],
+  };
+  ZONES.hgana = {
+    name: 'ANA Hangar', status: 'ok', short: 'ANA Hangar',
+    desc: 'ANA\'s maintenance hangar north of T2, a single long building with doors along its south face. ANA and group aircraft (ANA Wings) park on the apron in front between flights, overnight, and before and after checks.',
+    gates: 'Hangar (no passenger gates)', remote: 'Hangar apron (' + remoteRange('hgana') + ')', region: 'Maintenance & parking — ANA group', peak: '—', capacity: 'Parking for ANA group aircraft between flights.', airlines: ['ANA', 'ANA Wings'],
   };
 
   // ── Parking rules ─────────────────────────────────────────────────────────

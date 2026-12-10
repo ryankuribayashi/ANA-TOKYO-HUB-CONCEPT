@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=15';
+import { createTerminal3D } from './terminal3d.js?v=17';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -62,7 +62,7 @@ function showZone(id, open) {
 const ui = document.createElement('div');
 ui.className = 't3d-ui';
 const VIEW_BTNS = [['overview', 'Overview'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
-  ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['plan', 'Plan view']];
+  ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['plan', 'Plan view']];
 const pageTag = (document.querySelector('.t3d-hero-tag') || {}).textContent || 'Tokyo Mega Hub · Live 3D';
 const pageTitle = (document.querySelector('.t3d-hero h1') || {}).textContent || 'Terminal Map';
 ui.innerHTML = `
@@ -155,6 +155,12 @@ if (!webglOK()) {
       const ORDER = ['Domestic', 'Star Alliance', 'Oneworld', 'SkyTeam', 'Independent', 'LCC'];
       Object.entries(stats).forEach(([id, s]) => {
         const z = L.ZONES[id]; if (!z) return;
+        if (id === 'hgana' || id === 'hgjal') {          // hangars: parking, not gates
+          z.status = 'ok';
+          z.peak = s.parked ? `${s.parked} aircraft parked at once at ${hm(s.parkedAt)} (${day})` : 'No aircraft parked here today';
+          z.capacity = `${s.parked || 0} of ${L.REMOTE.filter(r => r.area === id).length} hangar apron stands used at the busiest moment.`;
+          return;
+        }
         z.status = s.status;
         const remTxt = s.remoteAtPeak ? ` + ${s.remoteAtPeak} boarding at remote stands` : '';
         z.peak = `${Math.min(s.peak, s.gates)} of ${s.gates} gates in use at ${hm(s.peakAt)}${remTxt} · ${s.flights} flights (${day})`;
