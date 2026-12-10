@@ -26,20 +26,20 @@ const AIRPORT_LAYOUT = (function () {
     { id: '16L/34R', x1: 855, y1: 850, x2: 855, y2: -150, len: '4,000 m' },
     { id: '09L/27R', x1: 1305, y1: 960, x2: 305, y2: 960, len: '4,000 m' },
     { id: '09R/27L', x1: 1305, y1: 1050, x2: 305, y2: 1050, len: '4,000 m' },
-    { id: '09N/27N', x1: 1242, y1: -470, x2: 367, y2: -470, len: '3,500 m' },   // runway 5 (north), open for take-offs and landings
+    { id: '09N/27N', x1: 1242, y1: -355, x2: 367, y2: -355, len: '3,500 m' },   // runway 5 (north), open for take-offs and landings
   ];
   // taxiways (23 m = 6 units): apron-edge parallels, the N–S runway strip, crossings, runway parallels
   const TAXIWAYS = [
     [[40, 720], [1625, 720]], [[40, 750], [1625, 750]],            // south apron edge (dual)
     [[30, -20], [1640, -20]], [[30, -50], [1640, -50]],            // north apron edge (dual)
-    ...[660, 690, 920, 950].map(x => [[x, -410], [x, 1110]]),      // N–S strip: 2 parallels each side of the runway pair
+    ...[660, 690, 920, 950].map(x => [[x, -300], [x, 1110]]),      // N–S strip: 2 parallels each side of the runway pair
     [[805, -200], [805, 1110]],                                    //   … and the centre taxiway between the runways
     ...[130, 350, 570].map(y => [[635, y], [970, y]]),             // midfield crossings
     [[150, 900], [1460, 900]], [[150, 1110], [1460, 1110]],        // 09L / 09R parallels
-    [[30, -410], [1640, -410]],                                    // 09N parallel (north of the cargo area + hangars)
-    ...[380, 620, 805, 1000, 1230].map(x => [[x, -410], [x, -470]]),   // 09N entry / exit links (ends + rapid exits)
+    [[30, -300], [1640, -300]],                                    // 09N parallel (north of the cargo area + hangars)
+    ...[380, 620, 805, 1000, 1230].map(x => [[x, -300], [x, -355]]),   // 09N entry / exit links (ends + rapid exits)
     [[150, 750], [150, 1110]], [[1460, 750], [1460, 1110]], [[420, 750], [420, 900]], [[1190, 750], [1190, 900]],
-    [[30, -50], [30, -410]], [[1295, -50], [1295, -410]], [[1640, -50], [1640, -410]],   // north links (cargo west · between the hangars · east)
+    [[30, -50], [30, -300]], [[1295, -50], [1295, -300]], [[1640, -50], [1640, -300]],   // north links (cargo west · between the hangars · east)
     [[320, 900], [320, 1110]], [[1290, 900], [1290, 1110]],        // 09L / 09R end links (line-up at the thresholds)
   ];
   // apron taxilanes (painted yellow guidance lines on the apron, no separate pavement)
@@ -107,30 +107,31 @@ const AIRPORT_LAYOUT = (function () {
       flyFrom: -800, gapTo: -960, gapY: 598, mergeFrom: -1150, mergeTo: -1260, flyH: 12.5 },   // westbound return: flyover → merges into the outbound
     // East landside beside the domestic hall: loop1 (elevated, customers) and loop2 (ground level, offices + airline HQs)
     east: {
-      loop1: { x1: 1755, x2: 2070, y1: 10, y2: 720, r: 90 },
+      loop1: { x1: 1755, x2: 2045, y1: 10, y2: 720, r: 90 },
       loop2: { x1: 1755, x2: 2150, y1: -136, y2: -6, r: 60 },
       kerb: { x: 1641, pickX: 1657, y1: 200, y2: 500, face: 1611, sS: 100, sN: 70 },
-      streets: [[[1858, 10], [1858, 720]], [[1958, 10], [1958, 720]], [[1755, 250], [2070, 250]], [[1755, 480], [2070, 480]]],
+      streets: [[[1845, 10], [1845, 720]], [[1943, 10], [1943, 720]], [[1755, 266], [2045, 266]], [[1755, 412], [2045, 412]]],
       garages: [
-        { x: 1810, y: 140, w: 76, d: 86, floors: 7, signX: -1, bridge: [[1755, 150], [1772, 150]] },
-        { x: 1810, y: 600, w: 76, d: 86, floors: 6, signX: -1, bridge: [[1755, 580], [1772, 580]] },
-        { x: 2008, y: 365, w: 80, d: 96, floors: 5 },
+        { x: 1800, y: 210, w: 70, d: 80, floors: 7, signX: -1, bridge: [[1755, 210], [1765, 210]] },
+        { x: 1800, y: 464, w: 70, d: 80, floors: 6, signX: -1, bridge: [[1755, 464], [1765, 464]] },
+        { x: 1990, y: 340, w: 80, d: 96, floors: 5 },
       ],
       hotels: [
-        { x: 1908, y: 140, w: 76, d: 60, floors: 22, tint: '#8fb3cf' },
-        { x: 1908, y: 365, w: 70, d: 70, floors: 28, tint: '#c4ab84' },
-        { x: 2008, y: 145, w: 76, d: 56, floors: 18, tint: '#d3dbe2' },
+        { x: 1893, y: 210, w: 76, d: 60, floors: 22, tint: '#8fb3cf' },
+        { x: 1893, y: 340, w: 70, d: 70, floors: 28, tint: '#c4ab84' },
+        { x: 1990, y: 212, w: 80, d: 56, floors: 18, tint: '#d3dbe2' },
       ],
       blocks: [
-        { kind: 'mall', x: 1908, y: 597, w: 86, d: 80, h: 5, face: -1 },
-        { kind: 'rental', x: 2008, y: 520, w: 76, d: 30, h: 3.4, face: -1, lot: { x: 2008, y: 597, w: 76, d: 74 } },
+        { kind: 'mall', x: 1893, y: 464, w: 80, d: 76, h: 5, face: -1 },
+        { kind: 'rental', x: 1990, y: 445, w: 80, d: 24, h: 3.4, face: -1, lot: { x: 1990, y: 490, w: 80, d: 50 } },
       ],
-      bus: { x: 1810, y: 365, w: 56, d: 110 },
-      taxi: { x: 1810, y: 455, w: 56, d: 30 },
-      fuel: { x: 2000, y: 678, w: 22, d: 14 },
+      bus: { x: 1800, y: 340, w: 56, d: 110 },
+      taxi: { x: 1800, y: 540, w: 56, d: 30 },
+      fuel: { x: 1990, y: 560, w: 22, d: 14 },
+      parks: [{ x1: 1765, x2: 2035, y1: 20, y2: 165 }, { x1: 1765, x2: 2035, y1: 580, y2: 710 }],
       walks: [
-        [[2008, 260], [1612, 260]], [[2008, 350], [1612, 350]], [[2008, 440], [1612, 440]],   // skywalks over the rail station into the hall
-        [[1858, 140], [1858, 597]], [[1958, 140], [1958, 597]],
+        [[1990, 238], [1612, 238]], [[1990, 340], [1612, 340]], [[1990, 448], [1612, 448]],   // skywalks over the rail station into the hall
+        [[1845, 210], [1845, 464]], [[1943, 210], [1943, 464]],
       ],
       ramp: true,                                     // office loop (east side, by ANA HQ) → up onto the big loop's east side
       // office loop: JAL HQ (west) and ANA HQ (east) kept apart, offices between, and a few just outside the loops
@@ -138,7 +139,7 @@ const AIRPORT_LAYOUT = (function () {
       offices: [
         { x: 1932, y: -71, w: 36, d: 70, floors: 12, tint: '#b7c3cf' }, { x: 1978, y: -71, w: 36, d: 70, floors: 16, tint: '#9fb0c2' },
         { x: 1830, y: -200, w: 70, d: 44, floors: 10 }, { x: 1955, y: -205, w: 90, d: 40, floors: 8, tint: '#c2ccd6' }, { x: 2080, y: -200, w: 70, d: 44, floors: 12 },
-        { x: 2160, y: 250, w: 60, d: 80, floors: 9 }, { x: 2160, y: 470, w: 60, d: 80, floors: 7, tint: '#c2ccd6' },
+        { x: 2110, y: 250, w: 60, d: 80, floors: 9 }, { x: 2110, y: 470, w: 60, d: 80, floors: 7, tint: '#c2ccd6' },
       ],
     },
     // air traffic control: moved into the two grass fields south of T4 (between the 150 / 420 / 660 taxiway links,
