@@ -154,6 +154,29 @@ const AIRPORT_LAYOUT = (function () {
       fuelFarm: { x1: -430, x2: -120, y1: -445, y2: -325 },
       deice: [{ x1: 694, x2: 916, y1: -294, y2: -212, bays: 3 }, { x1: 1382, x2: 1456, y1: 906, y2: 1104, bays: 3 }, { x1: 154, x2: 240, y1: 906, y2: 1104, bays: 3 }],   // pads touch the taxiways beside them
     },
+    // support facilities (satellite fire stations, flight kitchen, baggage centre, ground-equipment depots, run-up pen,
+    // government offices + utilities north of the office loop, staff car parks + staff bus stops)
+    support: {
+      fire: [
+        { x: -25, y: -252, face: 'e', apron: 38, covers: 'runway 5 (west end), the cargo terminal and the truck yard' },
+        { x: 1680, y: -240, face: 'w', apron: 23, covers: 'runway 5 (east end), the hangars and the run-up pen' },
+        { x: 1485, y: 872, face: 'w', apron: 13, covers: 'runways 09L / 09R (east ends) and the T3 / T1 south aprons' },
+      ],
+      eastRoad: [[1641, 525], [1641, 772], [1631, 782], [1475, 782]],
+      kitchen: { x: 1540, y: 812, w: 62, d: 32 },
+      baggage: { x: 1608, y: 818, w: 40, d: 46 },
+      depots: [{ x: 85, y: 800, w: 70, d: 34, sx: 85, sy: 770, sw: 66, sd: 12 }, { x: 1548, y: 868, w: 72, d: 30, sx: 1607, sy: 868, sw: 34, sd: 24 }],
+      runup: { x: 1470, y: -385, w: 70, d: 56, stubTo: -305 },
+      northRoad: [[[1920, -136], [1920, -330]], [[1815, -330], [2265, -330]]],
+      gov: [
+        { name: 'Airport police', x: 1850, y: -268, w: 64, d: 36, floors: 6, tint: '#c9d1d9', rows: ['Police station for the airport, its roads and rail stations'] },
+        { name: 'Customs', x: 2000, y: -268, w: 64, d: 36, floors: 7, tint: '#b9c6d2', rows: ['Customs offices and the cargo inspection unit'] },
+        { name: 'Immigration & quarantine', x: 2120, y: -268, w: 60, d: 36, floors: 5, tint: '#d3d9df', rows: ['Immigration, animal / plant quarantine and the health office'] },
+      ],
+      utilities: { power: { x: 1880, y: -395, w: 90, d: 66 }, substation: { x: 2000, y: -392, w: 70, d: 60 }, water: { x: 2120, y: -392, w: 80, d: 60 }, waste: { x: 2232, y: -392, w: 56, d: 50 } },
+      staffLots: [{ x: -300, y: -40, w: 100, d: 110 }, { x: -180, y: -40, w: 90, d: 110 }, { x: 2235, y: -268, w: 70, d: 36 }],
+      busStops: [[-232, -40], [-60, -277], [1280, -277], [1651, 640], [60, 828], [1928, -300], [1715, -276]],
+    },
     // air traffic control: moved into the two grass fields south of T4 (between the 150 / 420 / 660 taxiway links,
     // the south apron-edge taxiway and the 09L parallel). Main compound (tower, fire & rescue, radar, met) in the east
     // field, support compound (power, workshop, antennas) + staff car park in the west field. One-lane access road off

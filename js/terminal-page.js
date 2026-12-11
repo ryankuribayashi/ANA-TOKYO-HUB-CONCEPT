@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=30';
+import { createTerminal3D } from './terminal3d.js?v=32';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -61,15 +61,19 @@ function showZone(id, open) {
 // ── Overlay UI ────────────────────────────────────────────────────────────
 const ui = document.createElement('div');
 ui.className = 't3d-ui';
-const VIEW_BTNS = [['overview', 'Overview'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
-  ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['lswest', 'T6 Landside'], ['lseast', 'T1·T2 Landside'], ['express', 'Express rail'], ['atc', 'ATC'], ['fuel', 'Fuel farm'], ['deice', 'De-icing'], ['plan', 'Plan view']];
+// view buttons, grouped into small drop-down menus so the header stays one compact row
+const VIEW_GROUPS = [
+  ['Terminals', [['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'], ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6']]],
+  ['Airside', [['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['fuel', 'Fuel farm'], ['deice', 'De-icing'], ['atc', 'ATC & fire']]],
+  ['Landside', [['lswest', 'T6 Landside'], ['lseast', 'T1 · T2 Landside'], ['express', 'Express rail'], ['support', 'Support & utilities']]],
+];
 const pageTag = (document.querySelector('.t3d-hero-tag') || {}).textContent || 'Tokyo Mega Hub · Live 3D';
 const pageTitle = (document.querySelector('.t3d-hero h1') || {}).textContent || 'Terminal Map';
 ui.innerHTML = `
   <div class="t3d-title t3d-glass">
     <div class="t3d-title-tag">${pageTag}</div>
     <h1>${pageTitle}</h1>
-    <div class="t3d-views">${VIEW_BTNS.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}<button class="t3d-btn t3d-info-btn" id="t3dInfoBtn">ⓘ Airport info</button></div>
+    <div class="t3d-views"><button class="t3d-btn" data-view="overview">Overview</button>${VIEW_GROUPS.map(([g, items]) => `<div class="t3d-menu"><button class="t3d-btn t3d-menu-btn" aria-haspopup="true">${g} ▾</button><div class="t3d-menu-list t3d-glass">${items.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}</div></div>`).join('')}<button class="t3d-btn" data-view="plan">Plan</button><button class="t3d-btn t3d-info-btn" id="t3dInfoBtn">ⓘ Info</button></div>
   </div>
   <div class="t3d-drawer t3d-glass" id="t3dDrawer" data-pane="zone" aria-hidden="true">
     <button class="t3d-drawer-x" id="t3dDrawerX" aria-label="Close panel">×</button>
@@ -181,7 +185,9 @@ if (!webglOK()) {
     onSelectFlight: f => {
       const card = $('t3dCard');
       if (!f) { card.classList.remove('show'); return; }
-      $('t3dCardBody').innerHTML = f.synthetic
+      $('t3dCardBody').innerHTML = f.place
+        ? `<div class="t3d-card-no">${f.title}${f.tag ? `<i>${f.tag}</i>` : ''}</div>${f.rows.map(r => `<div class="t3d-card-row">${r}</div>`).join('')}`
+        : f.synthetic
         ? `<div class="t3d-card-no">${f.no.replace(' (illustrative)', '')}<i>Illustrative</i></div>
            <div class="t3d-card-row">${f.aircraft}</div><div class="t3d-card-row">${f.where}</div>
            <div class="t3d-card-row" style="opacity:.6">Low-cost and Asian partner traffic is illustrative, so those gates aren't empty. ANA, JAL and the long-haul foreign carriers come from the real timetable.</div>`
@@ -204,14 +210,17 @@ if (!webglOK()) {
     onWeather: (w, flowNorth) => {
       if (!w) { $('t3dWx').textContent = 'Weather unavailable — clear sky shown'; return; }
       $('t3dWx').textContent = `${w.text} · ${Math.round(w.temp)}°C · wind ${Math.round(w.windDir)}° ${Math.round(w.windKt)} kt · vis ${w.visibility >= 10000 ? '10+' : (w.visibility / 1000).toFixed(1)} km`;
-      $('t3dFlow').textContent = flowNorth ? 'Flow north/west · runways 34L · 34R · 27L · 27R · 27N' : 'Flow south/east · runways 16R · 16L · 09L · 09R · 09N';
+      $('t3dFlow').textContent = flowNorth ? 'Flow N/W · 34L 34R 27L 27R 27N' : 'Flow S/E · 16R 16L 09L 09R 09N';
     },
   });
   window.__t3d = viewer;
   showZone(firstZone);
 
+  const closeMenus = () => ui.querySelectorAll('.t3d-menu.open').forEach(m => m.classList.remove('open'));
+  ui.querySelectorAll('.t3d-menu-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const m = b.parentNode, was = m.classList.contains('open'); closeMenus(); if (!was) m.classList.add('open'); }));
+  document.addEventListener('click', closeMenus);
   ui.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    const v = b.dataset.view;
+    const v = b.dataset.view; closeMenus();
     if (L.ZONES[v]) viewer.selectZone(v, true); else { closeDrawer(); viewer.view(v); }
   }));
   const setFilter = f => { viewer.setFilter(f); ui.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('on', b.dataset.filter === f)); };
