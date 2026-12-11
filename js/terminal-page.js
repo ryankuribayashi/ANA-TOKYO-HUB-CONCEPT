@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=28';
+import { createTerminal3D } from './terminal3d.js?v=30';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -62,7 +62,7 @@ function showZone(id, open) {
 const ui = document.createElement('div');
 ui.className = 't3d-ui';
 const VIEW_BTNS = [['overview', 'Overview'], ['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'],
-  ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['plan', 'Plan view']];
+  ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6'], ['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['lswest', 'T6 Landside'], ['lseast', 'T1·T2 Landside'], ['express', 'Express rail'], ['atc', 'ATC'], ['fuel', 'Fuel farm'], ['deice', 'De-icing'], ['plan', 'Plan view']];
 const pageTag = (document.querySelector('.t3d-hero-tag') || {}).textContent || 'Tokyo Mega Hub · Live 3D';
 const pageTitle = (document.querySelector('.t3d-hero h1') || {}).textContent || 'Terminal Map';
 ui.innerHTML = `

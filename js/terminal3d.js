@@ -836,7 +836,7 @@ export function createTerminal3D(container, opts = {}) {
           const w = W(x, y); xs[k] = w.x; ys[k] = h; zs[k] = w.z; vis[k] = h > -0.3 ? 1 : 0;
         }
         for (let k = 0; k < N; k++) { const a = Math.min(k, N - 2); yaw[k] = Math.atan2(xs[a + 1] - xs[a], zs[a + 1] - zs[a]); }
-        carRoutes.push({ xs, ys, zs, yaw, vis, N, len, v: tf.v * (1 + li * 0.07), w: tf.w, side: tf.side, kind: tf.kind, bus: !!tf.bus, slots: Math.max(1, Math.floor(len / 7)), seed: (carRoutes.length * 0.137) % 1 });
+        carRoutes.push({ xs, ys, zs, yaw, vis, N, len, v: tf.v * (1 + li * 0.07), w: tf.w, side: tf.side, kind: tf.kind, bus: !!tf.bus, truck: !!tf.truck, slots: Math.max(1, Math.floor(len / 7)), seed: (carRoutes.length * 0.137) % 1 });
       });
     };
     const noPier = [];                       // predicates on plan points: no expressway piers there (rail, sidings…)
@@ -1258,6 +1258,71 @@ export function createTerminal3D(container, opts = {}) {
         new THREE.Mesh(mergeGeometries(sideG), deckSide), new THREE.Mesh(mergeGeometries(pierG), concrete));
       district(EL);
     }
+    // ── Cargo / hangar service road, truck yard, fuel farm, de-icing pads ─────
+    {
+      const SV = LS.service, RY = SV.y;
+      // service road: off the ground road under the T6 loop, north to the truck yard, then east behind the cargo terminal
+      // and the hangars (underpasses beneath every taxiway link it meets) to the office loop on the east side
+      const feeder = [[SV.feederX, LS.loop.y1], [SV.feederX, SV.yard.y2 + 4]];
+      TF('cargo', 'all', 3, 0.8, { twoWay: true, truck: true }); road(feeder, 9, 2);
+      const svc = [[SV.yard.x2, RY], ...SV.east];
+      const dips = SV.under.flatMap(([a, b]) => [[p => p[0] > a - 20, 0.09], [p => p[0] > a, -2.6], [p => p[0] > b, -2.6], [p => p[0] > b + 20, 0.09]]);
+      TF('cargo', 'all', 3.2, 0.8, { twoWay: true, truck: true }); road(svc, 9, 2, profile(svc, [[() => true, 0.09], ...dips]));
+      SV.under.forEach(([a, b]) => [a, b].forEach(x => box(x, RY, 1.4, 11, 3, concrete, -2.6)));             // underpass headwalls
+      // truck yard (marshalling) + freight forwarders' warehouses
+      const Y = SV.yard, lotMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 });
+      box((Y.x1 + Y.x2) / 2, (Y.y1 + Y.y2) / 2, Y.x2 - Y.x1, Y.y2 - Y.y1, 0.07, lotMat);
+      SV.forwarders.forEach(w => { box(w.x, w.y, w.w, w.d, w.h, new THREE.MeshStandardMaterial({ color: 0xd4d8dc, roughness: 0.7 })); box(w.x, w.y, w.w + 1, w.d + 1, 0.4, roofMatBase, w.h);
+        for (let yy = w.y - w.d / 2 + 5; yy < w.y + w.d / 2 - 3; yy += 7) box(w.x + w.w / 2 + 0.6, yy, 1.2, 4, 2.2, new THREE.MeshStandardMaterial({ color: 0x8a939c })); });
+      const trucks = [], rt = rng(61), tcol = [0xf8fafc, 0xe5e7eb, 0x9ca3af, 0x1e3a8a, 0xb91c1c, 0x0f766e];
+      for (let x = Y.x1 + 30; x < Y.x2 - 4; x += 2.4) for (const yy of [Y.y1 + 14, Y.y1 + 34, Y.y2 - 30, Y.y2 - 12]) if (rt() < 0.65) trucks.push([x, yy, 0, tcol[Math.floor(rt() * tcol.length)]]);
+      // trucks backed up to the cargo terminal's landside docks
+      const cg = L.BUILDINGS.find(b => b.zone === 'cargo');
+      for (let x = cg.x1 + 8; x < cg.x2 - 4; x += 9) if (rt() < 0.7) trucks.push([x, cg.y1 - 3.6, Math.PI / 2, tcol[Math.floor(rt() * tcol.length)]]);
+      const tm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }), trucks.length * 2);
+      const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), cc = new THREE.Color(), Yax = new THREE.Vector3(0, 1, 0);
+      trucks.forEach(([x, y, ry, col], i) => { const w = W(x, y), dz = ry ? 0 : 1, dx = ry ? 1 : 0; qq.setFromAxisAngle(Yax, ry ? 0 : Math.PI / 2);
+        // trailer (along y when docked, along x in the yard) + cab
+        const tw = W(x, y), cw = ry ? W(x, y - 2.3) : W(x - 2.3, y);
+        m4.compose(new THREE.Vector3(tw.x, 0.55, tw.z), new THREE.Quaternion().setFromAxisAngle(Yax, ry ? 0 : Math.PI / 2), new THREE.Vector3(0.62, 0.95, 3.4)); tm.setMatrixAt(i * 2, m4); tm.setColorAt(i * 2, cc.setHex(col));
+        m4.compose(new THREE.Vector3(cw.x, 0.45, cw.z), new THREE.Quaternion().setFromAxisAngle(Yax, ry ? 0 : Math.PI / 2), new THREE.Vector3(0.62, 0.8, 0.9)); tm.setMatrixAt(i * 2 + 1, m4); tm.setColorAt(i * 2 + 1, cc.setHex(0xe2e8f0)); });
+      tm.castShadow = true; world.add(tm);
+      // hangar staff car parks along the service road
+      const staff = [];
+      SV.staffLots.forEach(P => { box((P.x1 + P.x2) / 2, P.y, P.x2 - P.x1, 7, 0.07, lotMat); for (let x = P.x1 + 1.5; x < P.x2 - 1; x += 1.5) if (rt() < 0.75) staff.push([x, P.y]); });
+      const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.55, 1.15), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), staff.length);
+      staff.forEach(([x, y], i) => { const w = W(x, y); m4.makeTranslation(w.x, 0.35, w.z); sm.setMatrixAt(i, m4); sm.setColorAt(i, cc.setHex(tcol[Math.floor(rt() * tcol.length)])); }); world.add(sm);
+      // fuel farm: bunded tank groups, pump house, truck loading rack; feeds the stand hydrants by underground pipeline
+      const FF = SV.fuelFarm, white = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5, metalness: 0.3 });
+      box((FF.x1 + FF.x2) / 2, (FF.y1 + FF.y2) / 2, FF.x2 - FF.x1, FF.y2 - FF.y1, 0.06, new THREE.MeshStandardMaterial({ color: 0x9a9585, roughness: 1 }));
+      const cols = 4, rows = 2, cw = (FF.x2 - FF.x1 - 70) / cols, rh = (FF.y2 - FF.y1) / rows;
+      for (let rI = 0; rI < rows; rI++) for (let cI = 0; cI < cols; cI++) {
+        const cx = FF.x1 + 70 + cw * (cI + 0.5), cy = FF.y1 + rh * (rI + 0.5), R = Math.min(cw, rh) * 0.36, w = W(cx, cy);
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 6, 28), white); t.position.set(w.x, 3, w.z); t.castShadow = true; world.add(t);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(R + 0.2, 1.4, 28), white); roof.position.set(w.x, 6.7, w.z); world.add(roof);
+        [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([sx, sy]) => box(cx + sx * cw / 2, cy + sy * rh / 2, sx ? 0.8 : cw, sy ? 0.8 : rh, 0.9, concrete));   // bund walls
+      }
+      box(FF.x1 + 22, FF.y1 + 30, 26, 16, 3.6, concrete); box(FF.x1 + 22, FF.y1 + 30, 27, 17, 0.4, roofMatBase, 3.6);       // pump house
+      box(FF.x1 + 22, FF.y2 - 32, 30, 14, 0.4, roofMatBase, 3.2);                                                            // loading rack canopy
+      [-10, 0, 10].forEach(o => box(FF.x1 + 22 + o, FF.y2 - 32, 0.6, 0.6, 3.2, concrete));
+      road([[SV.feederX, SV.yard.y1], [SV.feederX, FF.y2]], 7, 1);
+      // de-icing pads by the runway ends: bays with spray trucks, a control booth and glycol tanks
+      const padMat = new THREE.MeshStandardMaterial({ color: 0x7c8287, roughness: 0.9 }), yel = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const truckMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+      SV.deice.forEach(P => {
+        const cx = (P.x1 + P.x2) / 2, cy = (P.y1 + P.y2) / 2, wv = P.x2 - P.x1, hv = P.y2 - P.y1, vert = hv > wv;
+        box(cx, cy, wv, hv, 0.1, padMat);
+        for (let k = 0; k < P.bays; k++) {
+          const bx = vert ? cx : P.x1 + wv * (k + 0.5) / P.bays, by = vert ? P.y1 + hv * (k + 0.5) / P.bays : cy, bw = vert ? wv - 10 : wv / P.bays - 8, bh = vert ? hv / P.bays - 8 : hv - 10;
+          [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([sx, sy]) => box(bx + sx * bw / 2, by + sy * bh / 2, sx ? 0.5 : bw, sy ? 0.5 : bh, 0.03, yel, 0.1));
+          [-1, 1].forEach(sd => { const tx = vert ? bx + sd * (bw / 2 - 3) : bx + sd * (bw / 2 - 4), ty = vert ? by + sd * (bh / 2 - 4) : by + sd * (bh / 2 - 3);
+            box(tx, ty, 1.2, 3.0, 1.2, truckMat, 0.1); box(tx, ty + (vert ? 0 : 0.6), 0.35, 2.6, 0.35, truckMat, 2.2); box(tx, ty, 0.9, 0.9, 0.8, new THREE.MeshStandardMaterial({ color: 0xe5e7eb }), 1.3); });              // truck + boom
+        }
+        const bxo = vert ? P.x2 + 6 : P.x1 + 8, byo = vert ? P.y1 + 8 : P.y2 + 6;
+        box(bxo, byo, 4, 4, 2.4, concrete); box(bxo, byo, 4.4, 4.4, 1.3, new THREE.MeshStandardMaterial({ color: 0x9cc7e6, transparent: true, opacity: 0.7 }), 2.4);
+        [0, 1].forEach(i => { const g = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4, 16), white), q = W(bxo + (vert ? 0 : 6 + i * 4), byo + (vert ? 6 + i * 4 : 0)); g.position.set(q.x, 2, q.z); world.add(g); });
+      });
+    }
     // cars: one instanced mesh, a fixed slot per ~7 units of lane; a slot is filled when its hash is under the demand
     {
       const total = carRoutes.reduce((a, r) => a + r.slots, 0);
@@ -1268,8 +1333,8 @@ export function createTerminal3D(container, opts = {}) {
       // demand by side (west = T6 / T4 / T5, east = domestic hall / T3) and kind, per minute of the day, from the plan
       let dem = null;
       const buildDemand = plan => {
-        const mk = () => ({ dep: new Float32Array(1440), arr: new Float32Array(1440) }), D = { west: mk(), east: mk() };
-        const sideOf = it => /dom|asia/.test(it.pool || '') ? 'east' : /na|long|lcc/.test(it.pool || '') ? 'west' : null;
+        const mk = () => ({ dep: new Float32Array(1440), arr: new Float32Array(1440) }), D = { west: mk(), east: mk(), cargo: mk() };
+        const sideOf = it => it.pool === 'cargo' ? 'cargo' : /dom|asia/.test(it.pool || '') ? 'east' : /na|long|lcc/.test(it.pool || '') ? 'west' : null;
         const add = (arr, a, b, k = 1) => { for (let m = a; m < b; m++) arr[((m % 1440) + 1440) % 1440] += k / (b - a); };
         plan.items.forEach(it => {
           const sd = sideOf(it); if (!sd) return;
@@ -1291,9 +1356,9 @@ export function createTerminal3D(container, opts = {}) {
             if ((i * 0.6180339887 + r.seed) % 1 >= d) { im.setMatrixAt(id, zero); continue; }
             const sv = (i * sp + r.v * now) % r.len, f = sv / 2, k = Math.min(r.N - 2, Math.floor(f)), t = f - k;
             if (!r.vis[k]) { im.setMatrixAt(id, zero); continue; }
-            const bus = r.bus && i % 3 === 0;
-            pos.set(r.xs[k] + (r.xs[k + 1] - r.xs[k]) * t, r.ys[k] + (r.ys[k + 1] - r.ys[k]) * t + (bus ? 0.5 : 0.36), r.zs[k] + (r.zs[k + 1] - r.zs[k]) * t);
-            q.setFromAxisAngle(Y, r.yaw[k]); sc.set(bus ? 0.65 : 0.5, bus ? 0.84 : 0.55, bus ? 3.0 : 1.15);
+            const bus = r.bus && i % 3 === 0, trk = r.truck && i % 2 === 0;
+            pos.set(r.xs[k] + (r.xs[k + 1] - r.xs[k]) * t, r.ys[k] + (r.ys[k + 1] - r.ys[k]) * t + (bus ? 0.5 : trk ? 0.55 : 0.36), r.zs[k] + (r.zs[k + 1] - r.zs[k]) * t);
+            q.setFromAxisAngle(Y, r.yaw[k]); sc.set(bus ? 0.65 : trk ? 0.62 : 0.5, bus ? 0.84 : trk ? 0.95 : 0.55, bus ? 3.0 : trk ? 3.6 : 1.15);
             m.compose(pos, q, sc); im.setMatrixAt(id, m);
           }
         });
@@ -2008,6 +2073,63 @@ export function createTerminal3D(container, opts = {}) {
     obj.children[0].rotation.x = pitch;
   }
 
+  // ── Ground service vehicles at the stands, following each turnaround ─────
+  // After block-in: belt loaders + baggage tractors/carts (cargo: main-deck loader + ULD dollies), stairs + bus at
+  // remote stands, catering trucks; before departure: fuel truck under the right wing, loading, then the pushback
+  // tug at the nose. Vehicles sit on the aircraft's right (service) side; passengers use the left.
+  const gse = (function () {
+    const MAX = 6000, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.25 }), MAX);
+    im.frustumCulled = false; im.castShadow = true; im.count = 0; world.add(im);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color();
+    const C = { tug: 0xf5f5f4, cart: 0x9ca3af, cover: 0x1e3a8a, belt: 0x6b7280, cater: 0xf8fafc, fuel: 0xe5e7eb, fuelBand: 0xdc2626, push: 0xfacc15, stairs: 0xf1f5f9, bus: 0x0b3d91, gpu: 0x4b5563, kloader: 0xf59e0b, uld: 0xcbd5e1 };
+    let n = 0;
+    // one box in the aircraft frame: a = metres-ish back from the nose, b = to the right, size [len, wid, ht], z0 = height of its base
+    const put = (F, a, b, len, wid, ht, col, yaw = 0, z0 = 0, pitch = 0) => {
+      if (n >= MAX) return;
+      pos.set(F.nx - F.fx * a + F.rx * b, z0 + ht / 2, F.nz - F.fz * a + F.rz * b);
+      e.set(pitch, F.ry + yaw, 0, 'YXZ'); q.setFromEuler(e); sc.set(wid, ht, len);
+      m.compose(pos, q, sc); im.setMatrixAt(n, m); im.setColorAt(n, cc.setHex(col)); n++;
+    };
+    const train = (F, a0, b, k, uld) => {                                   // tractor + k carts (or ULD dollies) along the fuselage
+      put(F, a0, b, 0.8, 0.45, 0.45, C.tug);
+      for (let i = 0; i < k; i++) { const a = a0 + 1.05 + i * 1.0; put(F, a, b, 0.85, 0.5, 0.12, C.cart, 0, 0.12); if (uld) put(F, a, b, 0.75, 0.62, 0.45, C.uld, 0, 0.24); else put(F, a, b, 0.75, 0.46, 0.3, C.cover, 0, 0.24); }
+    };
+    const beltLoader = (F, a, fw, sill) => put(F, a, fw + 1.2, 2.2, 0.4, 0.18, C.belt, Math.PI / 2 + 0.25, sill * 0.45, -Math.atan2(sill, 2.2) * 0.8);
+    function update(min, active, gateByNum) {
+      n = 0;
+      active.forEach(({ obj, it }) => {
+        if (it.phase || it.kind === 'check' || !obj.visible) return;
+        const sp = SPECS[it.spec]; if (!sp) return;
+        const Lp = sp.L * acScale, fw = sp.r * acScale + 0.2, span = sp.S * acScale, ry = obj.rotation.y;
+        const fx = Math.sin(ry), fz = Math.cos(ry), F = { ry, fx, fz, rx: -fz, rz: fx, nx: obj.position.x + fx * (Lp / 2 + 0.6), nz: obj.position.z + fz * (Lp / 2 + 0.6) };
+        const depT = it.pushAt != null ? it.pushAt : it.kind === 'dep' ? it.t : it.turn ? it.turn.t : null;
+        const since = cyc(min - it.s), toDep = depT != null ? cyc(depT - min) : 9999, arrived = it.kind === 'arr' && since < 30;
+        const remote = typeof it.gate === 'string', cargo = it.pool === 'cargo', sill = sp.r * acScale * 1.3;
+        if (toDep < 6) { put(F, -1.6, 0, 1.7, 0.95, 0.45, C.push, 0); return; }                                 // pushback tug only
+        put(F, 1.0, -fw - 0.7, 0.6, 0.4, 0.4, C.gpu);                                                         // ground power unit
+        const loading = depT != null && toDep < 40 && toDep >= 8;
+        if (arrived || loading) {
+          if (cargo) {                                                                                         // main-deck loader at the left rear door + ULD dollies
+            put(F, 0.72 * Lp, -fw - 1.4, 2.2, 1.0, 0.5, C.kloader, 0, 0); put(F, 0.72 * Lp, -fw - 1.4, 1.8, 0.9, 0.2, C.kloader, 0, sill * 0.9);
+            train(F, 0.72 * Lp - 4, -fw - 4.2, 4, true); train(F, 0.25 * Lp - 2, fw + 3.6, 3, true); beltLoader(F, 0.25 * Lp, fw, sill);
+          } else {
+            beltLoader(F, 0.27 * Lp, fw, sill); train(F, 0.27 * Lp - 1.5, fw + 3.4, Lp > 15 ? 4 : 3);
+            beltLoader(F, 0.7 * Lp, fw, sill); train(F, 0.7 * Lp - 1.5, fw + 3.4, Lp > 15 ? 3 : 2);
+          }
+        }
+        if (!cargo && (arrived ? since >= 8 : loading && toDep >= 25)) {                                        // catering trucks, body raised to the door sill
+          [0.1 * Lp + 1, 0.86 * Lp].forEach(a => { put(F, a, fw + 1.6, 1.4, 0.6, 0.5, C.cater, Math.PI / 2); put(F, a, fw + 1.5, 1.2, 0.62, 0.7, C.cater, Math.PI / 2, sill * 0.75); });
+        }
+        if (depT != null && toDep < 55 && toDep >= 20) { put(F, 0.45 * Lp, 0.3 * span, 2.6, 0.62, 0.7, C.fuel); put(F, 0.45 * Lp, 0.3 * span, 2.62, 0.64, 0.12, C.fuelBand, 0, 0.45); }
+        if (remote && !cargo && (arrived && since < 20 || depT != null && toDep < 30 && toDep >= 8)) {           // stairs + apron bus on the left
+          put(F, 0.1 * Lp + 0.5, -fw - 1.0, 1.7, 0.5, sill, C.stairs, -Math.PI / 2, 0, 0);
+          put(F, 0.32 * Lp, -fw - 6, 3.0, 0.7, 0.8, C.bus); if (Lp > 15) put(F, 0.6 * Lp, -fw - 6, 3.0, 0.7, 0.8, C.bus);
+        }
+      });
+      im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
+    return { update };
+  })();
   function refreshTraffic() {
     const { min, date } = nowMinutesJST();
     const dayKey = date.toISOString().slice(0, 10);
@@ -2020,6 +2142,7 @@ export function createTerminal3D(container, opts = {}) {
       if (!active.has(id)) { const obj = makeAircraft(it.spec, it.livery); obj.userData.flight = it; aircraftGroup.add(obj); active.set(id, { obj, it }); }
     });
     active.forEach(({ obj, it }) => (it.phase ? placeMove : placeGround)(obj, it, min));
+    gse.update(min, active, gateByNum);
     // HUD counts
     let ana = 0, jal = 0, oth = 0, mv = 0;
     active.forEach(({ it }) => { if (it.phase) mv++; else if (it.carrier === 'ANA') ana++; else if (it.carrier === 'JAL') jal++; else oth++; });
@@ -2175,6 +2298,12 @@ export function createTerminal3D(container, opts = {}) {
   const VIEWS = {
     overview: () => flyTo(new THREE.Vector3(-330, 980, 1180), new THREE.Vector3(0, 0, 0)),
     plan: () => flyTo(new THREE.Vector3(0, 2650, -80), new THREE.Vector3(0, 0, -140)),
+    lswest: () => flyTo(new THREE.Vector3(-760, 330, 260), new THREE.Vector3(-1010, 0, -90)),
+    lseast: () => flyTo(new THREE.Vector3(1320, 360, 300), new THREE.Vector3(1060, 0, -90)),
+    express: () => flyTo(new THREE.Vector3(150, 1500, 1050), new THREE.Vector3(150, 0, -150)),
+    atc: () => flyTo(new THREE.Vector3(-300, 200, 640), new THREE.Vector3(-430, 0, 405)),
+    fuel: () => flyTo(new THREE.Vector3(-880, 260, -540), new THREE.Vector3(-1090, 0, -790)),
+    deice: () => flyTo(new THREE.Vector3(-25, 230, -560), new THREE.Vector3(-25, 0, -680)),
   };
   function zoneBox(zone) {
     const box = new THREE.Box3(); (zoneMeshes[zone] || []).forEach(m => box.expandByObject(m)); return box;

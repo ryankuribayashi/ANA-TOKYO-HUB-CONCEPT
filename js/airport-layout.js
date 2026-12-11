@@ -138,9 +138,21 @@ const AIRPORT_LAYOUT = (function () {
       hq: [{ airline: 'JAL', x: 1830, y: -71, w: 60, d: 40, floors: 26 }, { airline: 'ANA', x: 2075, y: -71, w: 60, d: 40, floors: 26 }],
       offices: [
         { x: 1932, y: -71, w: 36, d: 70, floors: 12, tint: '#b7c3cf' }, { x: 1978, y: -71, w: 36, d: 70, floors: 16, tint: '#9fb0c2' },
-        { x: 1830, y: -200, w: 70, d: 44, floors: 10 }, { x: 1955, y: -205, w: 90, d: 40, floors: 8, tint: '#c2ccd6' }, { x: 2080, y: -200, w: 70, d: 44, floors: 12 },
+        { x: 1872, y: -205, w: 66, d: 44, floors: 10 }, { x: 1975, y: -205, w: 80, d: 40, floors: 8, tint: '#c2ccd6' }, { x: 2080, y: -200, w: 70, d: 44, floors: 12 },
         { x: 2110, y: 250, w: 60, d: 80, floors: 9 }, { x: 2110, y: 470, w: 60, d: 80, floors: 7, tint: '#c2ccd6' },
       ],
+    },
+    // cargo / hangar service road: feeder north from the T6 loop's ground road (x feederX) to the truck yard, then east along y
+    // behind the cargo terminal and the hangars, under the taxiway links (under: [x from, x to]), into the office loop
+    service: {
+      feederX: -240, y: -286,
+      yard: { x1: -330, x2: -80, y1: -300, y2: -210 },
+      forwarders: [{ x: -305, y: -275, w: 44, d: 44, h: 4.5 }, { x: -305, y: -228, w: 44, d: 30, h: 4 }],
+      east: [[1700, -286], [1740, -280], [1770, -240], [1790, -180], [1810, -150], [1840, -138]],
+      under: [[8, 52], [632, 978], [1273, 1317], [1618, 1662]],
+      staffLots: [{ x1: 1000, x2: 1260, y: -272 }, { x1: 1335, x2: 1600, y: -272 }],
+      fuelFarm: { x1: -430, x2: -120, y1: -445, y2: -325 },
+      deice: [{ x1: 694, x2: 916, y1: -294, y2: -212, bays: 3 }, { x1: 1382, x2: 1456, y1: 906, y2: 1104, bays: 3 }, { x1: 154, x2: 240, y1: 906, y2: 1104, bays: 3 }],   // pads touch the taxiways beside them
     },
     // air traffic control: moved into the two grass fields south of T4 (between the 150 / 420 / 660 taxiway links,
     // the south apron-edge taxiway and the 09L parallel). Main compound (tower, fire & rescue, radar, met) in the east
