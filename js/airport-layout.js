@@ -175,6 +175,14 @@ const AIRPORT_LAYOUT = (function () {
       ],
       utilities: { power: { x: 1880, y: -395, w: 90, d: 66 }, substation: { x: 2000, y: -392, w: 70, d: 60 }, water: { x: 2120, y: -392, w: 80, d: 60 }, waste: { x: 2232, y: -392, w: 56, d: 50 } },
       staffLots: [{ x: -300, y: -40, w: 100, d: 110 }, { x: -180, y: -40, w: 90, d: 110 }, { x: 2235, y: -268, w: 70, d: 36 }],
+      // access roads to the buildings that sit off the main roads (all join a public road)
+      drives: [
+        [[1850, -286], [1850, -330]], [[2000, -286], [2000, -330]], [[2120, -286], [2120, -330]], [[2235, -286], [2235, -330]],     // government offices + staff lot
+        [[1880, -362], [1880, -330]], [[1975, -362], [1975, -330]], [[2092, -384], [2092, -330]], [[2232, -367], [2232, -330]],     // power, substation, water, waste
+        [[1540, 796], [1540, 782]], [[1608, 795], [1608, 782]],                                                                    // flight kitchen, baggage centre
+        [[1512, 868], [1504, 868], [1504, 782]], [[1496, 880], [1504, 880]],                                                       // east GSE depot, fire station 3
+        [[-25, -272], [-25, -286]], [[1680, -260], [1680, -286]],                                                                   // fire stations 1 + 2
+      ],
       busStops: [[-232, -40], [-60, -277], [1280, -277], [1651, 640], [60, 828], [1928, -300], [1715, -276]],
     },
     // air traffic control: moved into the two grass fields south of T4 (between the 150 / 420 / 660 taxiway links,

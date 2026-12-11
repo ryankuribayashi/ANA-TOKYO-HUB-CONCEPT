@@ -706,7 +706,7 @@ export function createTerminal3D(container, opts = {}) {
   })();
 
   // control tower + landside roads/parking
-  const landLamps = [], nightMats = [], approachPts = [], greenPts = [], stopPts = [];
+  const landLamps = [], nightMats = [], approachPts = [], greenPts = [], stopPts = [], rabbitSeqs = [], holdGroups = [];
   // clickable landside / support buildings: mesh.userData.info = { title, tag, rows: [...] | () => [...] }
   const depsToday = () => state.plan ? state.plan.items.reduce((n, it) => n + (it.kind === 'dep' || (it.kind === 'arr' && it.turn && it.turn.kind === 'dep') ? 1 : 0), 0) : 0;
   let demandNow = () => 0.5;
@@ -801,11 +801,13 @@ export function createTerminal3D(container, opts = {}) {
     L.RUNWAYS.forEach(r => {
       const ends = [[r.x1, r.y1, r.x1 - r.x2, r.y1 - r.y2], [r.x2, r.y2, r.x2 - r.x1, r.y2 - r.y1]];
       ends.forEach(([ex, ey, dx, dy]) => {
-        const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, px = -uy, py = ux;
+        const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, px = -uy, py = ux, seq = [];
+        rabbitSeqs.push({ end: ex === r.x1 && ey === r.y1 ? 0 : 1, pts: seq });
         for (let k = -3; k <= 3; k++) greenPts.push(...W(ex + px * k * 2.2, ey + py * k * 2.2).toArray().map((v, i) => i === 1 ? 0.45 : v));
         for (let s = 7.5; s <= 150; s += 7.5) {
           const x = ex + ux * s, y = ey + uy * s;
           if (inPad(x, y) || L.RUNWAYS.some(o => o !== r && (o.x1 === o.x2 ? Math.abs(x - o.x1) < 22 && y > Math.min(o.y1, o.y2) && y < Math.max(o.y1, o.y2) : Math.abs(y - o.y1) < 22 && x > Math.min(o.x1, o.x2) && x < Math.max(o.x1, o.x2)))) break;
+          { const c = W(x, y); seq.unshift([c.x, c.z]); }
           const row = s === 75 ? [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5] : [-1, 0, 1];
           row.forEach(k => { const q = W(x + px * k * (s === 75 ? 1.6 : 0.8), y + py * k * (s === 75 ? 1.6 : 0.8)); approachPts.push(q.x, 0.9, q.z); if (k === 0 || s === 75) posts.push([q.x, q.z]); });
         }
@@ -830,6 +832,7 @@ export function createTerminal3D(container, opts = {}) {
         // two solid + two dashed yellow bars across the taxiway (solid on the runway side)
         [0, 0.7].forEach(o => box(tV ? hx : hx - sd * o, tV ? hy - sd * o : hy, tV ? TWH * 2 : 0.3, tV ? 0.3 : TWH * 2, 0.02, yel, 0.13));
         [1.6, 2.3].forEach(o => { for (let k = -2; k <= 2; k++) box(tV ? hx + k * 2.2 : hx - sd * o, tV ? hy - sd * o : hy + k * 2.2, tV ? 1.2 : 0.3, tV ? 0.3 : 1.2, 0.02, yel, 0.13); });
+        { const c = W(hx, hy); holdGroups.push({ x: c.x, z: c.z, i0: stopPts.length / 3, n: 5 }); }
         for (let k = -2; k <= 2; k++) { const q = W(tV ? hx + k * 2.4 : hx, tV ? hy : hy + k * 2.4); stopPts.push(q.x, 0.35, q.z); }
         // red mandatory sign beside the taxiway (both faces)
         const sx = tV ? hx - (TWH + 3) : hx, sy = tV ? hy : hy - (TWH + 3);
@@ -1453,6 +1456,8 @@ export function createTerminal3D(container, opts = {}) {
       SP.staffLots.forEach(Lt => { info(box(Lt.x, Lt.y, Lt.w, Lt.d, 0.07, lotM), { title: 'Staff car park', tag: 'Staff', rows: ['Staff shuttles run from here to the terminals, cargo area and hangars'] });
         for (let x = Lt.x - Lt.w / 2 + 1.5; x < Lt.x + Lt.w / 2 - 1; x += 1.5) for (let y = Lt.y - Lt.d / 2 + 3; y < Lt.y + Lt.d / 2 - 2; y += 5) if (rv() < 0.7) add(x, y, 1.15, 0.5, 0.55, [0xf2f2f2, 0x1f2937, 0x9ca3af, 0x1e3a8a, 0xb91c1c][Math.floor(rv() * 5)], Math.PI / 2); });
       SP.busStops.forEach(([x, y]) => { info(box(x, y, 5, 1.6, 0.25, roofMatBase, 2.4), { title: 'Staff bus stop', tag: 'Staff', rows: ['Staff shuttle every 10 minutes, around the clock'] }); box(x - 2.2, y, 0.25, 0.25, 2.4, concrete); box(x + 2.2, y, 0.25, 0.25, 2.4, concrete); });
+      // driveways: every building off the main roads gets its own access road
+      (SP.drives || []).forEach(d => { TF('east', 'all', 2.5, 0.06, { twoWay: true }); road(d, 6, 2, undefined, false); });
       const vg = new THREE.BoxGeometry(1, 1, 1), vm = new THREE.InstancedMesh(vg, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }), vehicles.length), m4 = new THREE.Matrix4(), cc = new THREE.Color(), Yv = new THREE.Vector3(0, 1, 0);
       vehicles.forEach(([x, y, l, wd, ht, col, ry], i) => { const w = W(x, y); m4.compose(new THREE.Vector3(w.x, ht / 2 + 0.1, w.z), new THREE.Quaternion().setFromAxisAngle(Yv, ry), new THREE.Vector3(wd, ht, l)); vm.setMatrixAt(i, m4); vm.setColorAt(i, cc.setHex(col)); });
       vm.castShadow = true; world.add(vm);
@@ -1552,7 +1557,10 @@ export function createTerminal3D(container, opts = {}) {
     const blue = [];
     L.TAXIWAYS.forEach(([p1, p2]) => { const a = W(...p1), b = W(...p2), len = a.distanceTo(b), d = b.clone().sub(a).normalize(), n = new THREE.Vector3(-d.z, 0, d.x);
       for (let s = 0; s <= len; s += 12) [-3.6, 3.6].forEach(o => { const p = a.clone().addScaledVector(d, s).addScaledVector(n, o); blue.push(p.x, 0.35, p.z); }); });
-    lights.add(pts(edge, 0xfff3d6, 2.2), pts(apron, 0xffd9a0, 7), pts(blue, 0x3b82f6, 1.6), pts(landLamps, 0xffcf80, 3.4), pts(approachPts, 0xfff7e0, 2.6), pts(greenPts, 0x22c55e, 2.4), pts(stopPts, 0xff2d2d, 2.2));
+    lights.add(pts(edge, 0xfff3d6, 2.2), pts(apron, 0xffd9a0, 7), pts(blue, 0x3b82f6, 1.6), pts(landLamps, 0xffcf80, 3.4), pts(approachPts, 0xfff7e0, 2.6), pts(greenPts, 0x22c55e, 2.4));
+    { const st = pts(stopPts, 0xff2d2d, 2.6), rb = pts(new Array(rabbitSeqs.length * 3).fill(0), 0xffffff, 7); st.frustumCulled = rb.frustumCulled = false;
+      lights.add(st, rb); lights.userData.stop = st; lights.userData.rabbit = rb; }
+    lights.children.forEach((p, i) => { if (i === 0 || p.material.color.getHex() === 0xfff7e0 || p.material.color.getHex() === 0x22c55e || p === lights.userData.stop || p === lights.userData.rabbit) p.userData.lowVis = true; });
     const star = []; const r = rng(7);
     for (let i = 0; i < 1500; i++) { const th = r() * Math.PI * 2, ph = Math.acos(r()), R = 9000; star.push(R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th)); }
     const stars = pts(star, 0xffffff, 14); stars.material.sizeAttenuation = false; stars.material.size = 1.6; stars.name = 'stars'; scene.add(stars);
@@ -1654,6 +1662,37 @@ export function createTerminal3D(container, opts = {}) {
     if (r === 'na' || r === 'latam') return carrier + '|na';
     return carrier + '|long';
   }
+  // ── De-icing: in freezing weather a departure whose taxi route runs past a de-icing pad pulls into one of its
+  //    bays, is sprayed for DEICE_DWELL minutes, then carries on to the runway ──
+  const DEICE_DWELL = 5;
+  const deiceOn = () => { const w = state.weather; if (!w) return false; const c = w.code; return w.temp <= 3 || (c >= 71 && c <= 77) || c === 85 || c === 86 || c === 66 || c === 67; };
+  const DEICE_PADS = ((L.LANDSIDE.service || {}).deice || []).map(P => {
+    const vert = (P.y2 - P.y1) > (P.x2 - P.x1), bays = [];
+    for (let k = 0; k < P.bays; k++) { const t = (k + 0.5) / P.bays; bays.push(vert ? [(P.x1 + P.x2) / 2, P.y1 + (P.y2 - P.y1) * t] : [P.x1 + (P.x2 - P.x1) * t, (P.y1 + P.y2) / 2]); }
+    return { x1: P.x1, x2: P.x2, y1: P.y1, y2: P.y2, bays };
+  });
+  function alongDist(path, s) {
+    const { pts, cum } = path; s = Math.max(0, Math.min(path.L, s)); let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+    const A = pts[lo], B = pts[hi], seg = cum[hi] - cum[lo] || 1, t = Math.min(1, Math.max(0, (s - cum[lo]) / seg));
+    return { x: A[0] + (B[0] - A[0]) * t, y: A[1] + (B[1] - A[1]) * t, h: Math.atan2(B[0] - A[0], B[1] - A[1]) };
+  }
+  const easeIO = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  function deiceDetour(path, seed) {
+    if (!path || !DEICE_PADS.length) return null;
+    let best = null;
+    path.pts.forEach((p, i) => {
+      if (path.cum[i] < 40 || path.cum[i] > path.L - 140) return;
+      DEICE_PADS.forEach(P => { const d = Math.hypot(Math.max(P.x1 - p[0], 0, p[0] - P.x2), Math.max(P.y1 - p[1], 0, p[1] - P.y2)); if (d < 40 && (!best || d < best.d)) best = { d, i, P }; });
+    });
+    if (!best) return null;
+    const bay = best.P.bays[seed % best.P.bays.length], s0 = path.cum[best.i];
+    let j = best.i; while (j < path.pts.length - 1 && path.cum[j] < s0 + 90) j++;
+    const p = TAXI.smooth([...path.pts.slice(0, best.i + 1), bay, ...path.pts.slice(j)]);
+    let k = 0, bd = Infinity; p.pts.forEach((q, i) => { const d = Math.hypot(q[0] - bay[0], q[1] - bay[1]); if (d < bd) { bd = d; k = i; } });
+    p.stopS = p.cum[k]; return p;
+  }
+  const outRoute = (gate, rwy, half, seed) => { const p = TAXI.route('out', gate, rwy, half); return state.deice ? (deiceDetour(p, seed) || p) : p; };
   function buildPlan(jstDate) {
     const dow = jstDate.getUTCDay(), items = [];
     const scheds = [['ANA', G('SCHEDULE') || {}], ['JAL', G('JAL_SCHEDULE') || {}]], AP = G('AIRPORTS') || {}, AC = G('ACFT') || {};
@@ -1843,10 +1882,10 @@ export function createTerminal3D(container, opts = {}) {
       }
       const dep = it.kind === 'dep' ? it : it.turn && it.turn.merged ? it.turn : null;
       if (dep) {
-        const rwy = hash(dep.no) % 3, path = TAXI.route('out', it.gate, rwy, SPECS[it.spec].L * acScale / 2), dur = path ? taxiMinutes(path.L) : 8;
+        const rwy = hash(dep.no) % 3, path = outRoute(it.gate, rwy, SPECS[it.spec].L * acScale / 2, hash(dep.no)), dur = path ? taxiMinutes(path.L) + (path.stopS != null ? DEICE_DWELL : 0) : 8;
         const acc = TAXI.runwayAccess('takeoff', rwy), base = { ...dep, gate: it.gate, spec: it.spec, livery: it.livery, acName: it.acName };
         const rm = { ...base, id: dep.id + 'R', phase: 'takeoff', s: dep.t + dur, e: dep.t + dur + 4.5, rwy, lineupAt: acc ? acc.s + 14 : 40 };
-        if (path) moves.push({ ...base, id: dep.id + 'T', phase: 'taxiout', s: dep.t, e: dep.t + dur, rwy, _path: path, _pathKey: 'taxiout|' + state.flowNorth + '|' + acScale.toFixed(2), rwyMove: rm, gateItem: it });
+        if (path) moves.push({ ...base, id: dep.id + 'T', phase: 'taxiout', s: dep.t, e: dep.t + dur, rwy, _path: path, _pathKey: 'taxiout|' + state.flowNorth + '|' + acScale.toFixed(2) + '|' + !!state.deice, rwyMove: rm, gateItem: it });
         else rm.solo = true;
         moves.push(rm);
       }
@@ -1994,7 +2033,7 @@ export function createTerminal3D(container, opts = {}) {
       } else pts = [...pts, [onRwy[0] + ux * 14, onRwy[1] + uy * 14]];
       return smooth(pts);
     }
-    return { route, runwayAccess, standFoot, nodes, edges, footCache, adj, adjIn, dijkstra, links: segs.filter(x => x.link) };
+    return { route, runwayAccess, standFoot, nodes, edges, footCache, adj, adjIn, dijkstra, smooth, links: segs.filter(x => x.link) };
   })();
   // paint the lead-in lines the stand markings couldn't draw (no lane square in front of the stand within 30–85)
   (function () {
@@ -2164,8 +2203,9 @@ export function createTerminal3D(container, opts = {}) {
     obj.rotation.set(0, Math.atan2(-g.nx, -g.ny), 0);                                        // nose toward the building
   }
   function placeTaxi(obj, it, min) {
-    const key = it.phase + '|' + state.flowNorth + '|' + acScale.toFixed(2);
-    if (!it._path || it._pathKey !== key) { it._path = TAXI.route(it.phase === 'taxiin' ? 'in' : 'out', it.gate, it.rwy, SPECS[it.spec].L * acScale / 2); it._pathKey = key; }
+    const key = it.phase + '|' + state.flowNorth + '|' + acScale.toFixed(2) + (it.phase === 'taxiout' ? '|' + !!state.deice : '');
+    if (!it._path || it._pathKey !== key) { const half = SPECS[it.spec].L * acScale / 2; it._path = it.phase === 'taxiin' ? TAXI.route('in', it.gate, it.rwy, half) : outRoute(it.gate, it.rwy, half, hash(it.no)); it._pathKey = key; }
+    it._spraying = false;
     if (!it._path) return;
     // live yielding: if another taxiing aircraft is just ahead, hold (fall a little behind schedule),
     // then catch up — never by more than a third of the remaining taxi time, so it still arrives on time
@@ -2184,7 +2224,14 @@ export function createTerminal3D(container, opts = {}) {
       lag = blocked ? Math.min(room, lag + dt) : Math.max(0, Math.min(room, lag - dt * 0.6));
       it._lag = lag;
     }
-    const p = Math.min(1, Math.max(0, (cyc(min - it.s) - lag) / (it.e - it.s))), q = alongPath(it._path, p), w = W(q.x, q.y);
+    const el = cyc(min - it.s) - lag, T = it.e - it.s, P = it._path; let q;
+    if (P.stopS != null) {                                   // taxi → de-icing bay (sprayed for DEICE_DWELL min) → runway
+      const M = Math.max(0.5, T - DEICE_DWELL), tA = M * P.stopS / P.L;
+      if (el < tA) q = alongDist(P, P.stopS * easeIO(el / tA));
+      else if (el < tA + DEICE_DWELL) { q = alongDist(P, P.stopS - 0.5); it._spraying = true; }
+      else q = alongDist(P, P.stopS + (P.L - P.stopS) * easeIO((el - tA - DEICE_DWELL) / Math.max(0.1, M - tA)));
+    } else q = alongPath(P, Math.min(1, Math.max(0, el / T)));
+    const w = W(q.x, q.y);
     obj.position.set(w.x, 0, w.z); obj.rotation.set(0, q.h, 0); obj.children[0].rotation.x = 0;
   }
   function placeMove(obj, it, min) {
@@ -2266,6 +2313,143 @@ export function createTerminal3D(container, opts = {}) {
     }
     return { update };
   })();
+  // ── Support traffic: catering trucks from the flight kitchen, fuel bowsers from the fuel farm and baggage trains
+  //    from the sorting centre drive to the stands along the taxiway network, timed to each turnaround ──
+  const supportFleet = (function () {
+    const SP = L.LANDSIDE.support, SV = L.LANDSIDE.service; if (!SP || !SV) return null;
+    const N = TAXI.nodes, nb = N.map(() => []);
+    TAXI.edges.forEach(([i, j]) => { const d = Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1]); nb[i].push([j, d]); nb[j].push([i, d]); });
+    const nearest = (x, y) => { let b = -1, bd = Infinity; N.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd && nb[i].length) { bd = d; b = i; } }); return b; };
+    const tree = src => {
+      const dist = new Float64Array(N.length).fill(Infinity), prev = new Int32Array(N.length).fill(-1), h = [[0, src]]; dist[src] = 0;
+      while (h.length) {
+        let mi = 0; for (let k = 1; k < h.length; k++) if (h[k][0] < h[mi][0]) mi = k;
+        const [d, u] = h[mi]; h[mi] = h[h.length - 1]; h.pop(); if (d > dist[u]) continue;
+        nb[u].forEach(([v, w]) => { if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; h.push([d + w, v]); } });
+      }
+      return { dist, prev };
+    };
+    const FF = SV.fuelFarm, K = SP.kitchen, B = SP.baggage;
+    const src = {
+      cater: { p: [K.x, K.y - K.d / 2 - 4] }, bag: { p: [B.x, B.y - B.d / 2 - 4] }, fuel: { p: [FF.x2 + 6, (FF.y1 + FF.y2) / 2] },
+    };
+    Object.values(src).forEach(s => { s.n = nearest(...s.p); s.t = tree(s.n); });
+    const cache = {};
+    const offsetPts = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / l * o, p[1] + (b[0] - a[0]) / l * o]; });
+    function pathTo(kind, gnum) {
+      const key = kind + gnum; if (key in cache) return cache[key];
+      const g = gateByNum[gnum], S = src[kind], f = g && TAXI.standFoot(g); if (!f) return (cache[key] = null);
+      const t = S.t, u0 = t.dist[f.i] <= t.dist[f.j] ? f.i : f.j; if (!isFinite(t.dist[u0])) return (cache[key] = null);
+      const chain = []; for (let u = u0; u >= 0; u = t.prev[u]) chain.push(N[u]);
+      chain.reverse();
+      const park = [g.x + g.nx * 22 - g.ny * 9, g.y + g.ny * 22 + g.nx * 9];
+      const mid = offsetPts(chain, 4.5);
+      const p = TAXI.smooth([S.p, ...mid, ...(f.k ? [f.k] : []), f.p, park], 8);
+      return (cache[key] = p.L > 30 ? p : null);
+    }
+    const SPEED = 110;                                    // plan units per minute (~26 km/h)
+    let trips = [], planRef = null;
+    function build() {
+      planRef = state.plan; trips = [];
+      planRef.items.forEach(it => {
+        if (typeof it.gate !== 'number' || !gateByNum[it.gate] || it.kind === 'check') return;
+        const dur = cyc(it.e - it.s); if (dur < 25) return;
+        const visit = (kind, a, b) => { const P = pathTo(kind, it.gate); if (!P) return; const tr = Math.min(25, P.L / SPEED); trips.push({ kind, P, it, s: cyc(a - tr), e: cyc(a), dir: 1 }, { kind, P, it, s: cyc(b), e: cyc(b + tr), dir: -1 }); };
+        const dep = it.kind === 'dep' || it.turn, arr = it.kind === 'arr' || it.kind === 'stay';
+        visit('cater', it.s + Math.min(10, dur * 0.2), it.s + Math.min(10, dur * 0.2) + Math.min(22, dur * 0.4));
+        if (dep && dur > 60) visit('fuel', it.e - 55, it.e - 20);
+        const P = pathTo('bag', it.gate);
+        if (P && P.L < 2200) { if (arr) visit('bag', it.s + 3, it.s + 24); if (dep) visit('bag', it.e - 45, it.e - 14); }
+      });
+    }
+    const MAX = 5000, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.25 }), MAX);
+    im.frustumCulled = false; im.castShadow = true; im.count = 0; world.add(im);
+    const mist = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffb066, size: 1.3, transparent: true, opacity: 0.75, depthWrite: false }));
+    mist.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 2400), 3)); mist.frustumCulled = false; world.add(mist);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color(), Yv = new THREE.Vector3(0, 1, 0);
+    let n = 0;
+    const put = (x, z, h, a, b, len, wid, ht, col, y0 = 0) => {   // a = forward offset, b = right offset (in the vehicle frame)
+      if (n >= MAX) return; const fx = Math.sin(h), fz = Math.cos(h);
+      pos.set(x + fx * a - fz * b, y0 + ht / 2 + 0.05, z + fz * a + fx * b); q.setFromAxisAngle(Yv, h); sc.set(wid, ht, len);
+      m.compose(pos, q, sc); im.setMatrixAt(n, m); im.setColorAt(n, cc.setHex(col)); n++;
+    };
+    function update(min) {
+      if (!state.plan) return;
+      if (state.plan !== planRef) build();
+      n = 0;
+      trips.forEach(t => {
+        if (!inWin(min, t.s, t.e) || !visibleCarrier(t.it)) return;
+        const u = cyc(min - t.s) / (cyc(t.e - t.s) || 1), s = (t.dir > 0 ? easeIO(u) : 1 - easeIO(u)) * t.P.L, r = alongDist(t.P, s), w = W(r.x, r.y), h = r.h + (t.dir > 0 ? 0 : Math.PI);
+        if (t.kind === 'cater') { put(w.x, w.z, h, 0.9, 0, 0.7, 0.62, 0.62, 0x1e3a8a); put(w.x, w.z, h, -0.35, 0, 1.6, 0.66, 0.85, 0xf8fafc, 0.25); }
+        else if (t.kind === 'fuel') { put(w.x, w.z, h, 1.1, 0, 0.6, 0.62, 0.62, 0xdc2626); put(w.x, w.z, h, -0.4, 0, 2.0, 0.6, 0.62, 0xe5e7eb, 0.2); }
+        else { put(w.x, w.z, h, 1.6, 0, 0.8, 0.45, 0.45, 0xf5f5f4); for (let k = 0; k < 3; k++) put(w.x, w.z, h, 0.6 - k * 1.0, 0, 0.85, 0.5, 0.42, 0x1e3a8a, 0.1); }
+      });
+      // de-icing: two spray trucks at the wingtips and a mist of fluid while an aircraft sits in a bay
+      const mp = mist.geometry.attributes.position.array; let k = 0;
+      active.forEach(({ obj, it }) => {
+        if (!it._spraying || !obj.visible) return; const sp = SPECS[it.spec]; if (!sp) return;
+        const span = sp.S * acScale, Lp = sp.L * acScale, h = obj.rotation.y;
+        [-1, 1].forEach(sd => { put(obj.position.x, obj.position.z, h, -Lp * 0.05, sd * (span / 2 + 1.5), 2.0, 0.8, 0.9, 0xf97316); put(obj.position.x, obj.position.z, h, -Lp * 0.05, sd * (span / 2 + 0.8), 0.3, 0.3, 2.6, 0xf97316, 0.9); });
+        for (let i = 0; i < 300 && k < 2400; i++, k++) {
+          const a = (Math.random() - 0.5) * Lp, b = (Math.random() - 0.5) * span, fx = Math.sin(h), fz = Math.cos(h);
+          mp[k * 3] = obj.position.x + fx * a - fz * b; mp[k * 3 + 1] = 1.5 + Math.random() * 5; mp[k * 3 + 2] = obj.position.z + fz * a + fx * b;
+        }
+      });
+      mist.geometry.setDrawRange(0, k); mist.geometry.attributes.position.needsUpdate = true;
+      im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
+    return { update, trips: () => trips.length };
+  })();
+  // ── Airfield light animation: sequenced flashers ("rabbit") running in toward the threshold of the runways in use,
+  //    and stop bars that switch off while an aircraft is cleared across / onto the runway ──
+  function airfieldAnim(nowMs) {
+    const R = lights.userData.rabbit, S = lights.userData.stop; if (!R || !S) return;
+    const ra = R.geometry.attributes.position.array, ph = (nowMs % 500) / 500;
+    rabbitSeqs.forEach((sq, k) => {
+      const on = sq.end === (state.flowNorth ? 0 : 1), p = sq.pts[Math.min(sq.pts.length - 1, Math.floor(ph * sq.pts.length))];
+      ra[k * 3] = p[0]; ra[k * 3 + 1] = on ? 1.1 : -50; ra[k * 3 + 2] = p[1];
+    });
+    R.geometry.attributes.position.needsUpdate = true;
+    if (nowMs - (airfieldAnim.last || 0) < 200) return; airfieldAnim.last = nowMs;
+    const sa = S.geometry.attributes.position.array, movers = [];
+    active.forEach(({ obj, it }) => { if (it.phase === 'taxiout' || it.phase === 'taxiin' || it.phase === 'takeoff') movers.push(obj.position); });
+    holdGroups.forEach(hg => {
+      const clear = movers.some(p => Math.abs(p.x - hg.x) < 26 && Math.abs(p.z - hg.z) < 26);
+      for (let i = hg.i0; i < hg.i0 + hg.n; i++) sa[i * 3 + 1] = clear ? -50 : 0.35;
+    });
+    S.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // ── Sound (off until the user turns it on): airport hum, jet roar from take-offs / landings near the camera,
+  //    a whine from taxiing aircraft, and rain. All synthesised; no audio files. ──
+  const sound = (function () {
+    let ctx = null, gHum, gJet, gTaxi, gRain, on = false;
+    const noise = (c, brown) => { const b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let l = 0;
+      for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + 0.02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
+      const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s; };
+    const chain = (src, type, f, q) => { const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; src.connect(fl).connect(g).connect(ctx.destination); return g; };
+    function start() {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!gHum) { gHum = chain(noise(ctx, true), 'lowpass', 300); gJet = chain(noise(ctx, true), 'lowpass', 900); gTaxi = chain(noise(ctx, false), 'bandpass', 3200, 6); gRain = chain(noise(ctx, false), 'highpass', 2500); }
+      ctx.resume();
+    }
+    function set(v) { on = v; if (v) start(); else if (ctx) [gHum, gJet, gTaxi, gRain].forEach(g => g && g.gain.setTargetAtTime(0, ctx.currentTime, 0.2)); }
+    function update() {
+      if (!on || !ctx) return;
+      let jet = 0, taxi = 0; const c = camera.position;
+      active.forEach(({ obj, it }) => {
+        if (!it.phase) return; const d = c.distanceTo(obj.position);
+        if (it.phase === 'takeoff' || it.phase === 'landing') jet += (it.phase === 'takeoff' ? 1 : 0.55) * Math.max(0, 1 - d / 1600) ** 2;
+        else taxi += Math.max(0, 1 - d / 500) ** 2;
+      });
+      const zoom = Math.max(0, 1 - c.y / 1800), t = ctx.currentTime;
+      gHum.gain.setTargetAtTime(0.05 + 0.06 * zoom, t, 0.5);
+      gJet.gain.setTargetAtTime(Math.min(0.9, jet * 0.9), t, 0.4);
+      gTaxi.gain.setTargetAtTime(Math.min(0.08, taxi * 0.05), t, 0.4);
+      gRain.gain.setTargetAtTime(precip.visible && precip.userData.speed > 60 ? 0.07 : 0, t, 0.8);
+    }
+    return { set, update, get on() { return on; } };
+  })();
   function refreshTraffic() {
     const { min, date } = nowMinutesJST();
     const dayKey = date.toISOString().slice(0, 10);
@@ -2311,7 +2495,13 @@ export function createTerminal3D(container, opts = {}) {
       m.emissive.setHex(night > 0.35 ? 0xffffff : 0x000000);
       m.emissiveIntensity = night * (m.map === tex.glass ? 1.6 : 0.7);
     });
-        lights.children.forEach(p => { p.visible = night > 0.3; });
+    const lowVis = (state.weather?.visibility ?? 25000) < 2500;
+    lights.children.forEach(p => { p.visible = night > 0.3 || (lowVis && p.userData.lowVis); });
+    { const ap = lights.children.find(p => p.material.color.getHex() === 0xfff7e0); if (ap) ap.material.size = lowVis ? 3.4 : 2.6; }
+    if (lights.userData.rabbit) lights.userData.rabbit.material.size = lowVis ? 9 : 7;
+    { const c = state.weather?.code, snowy = (c >= 71 && c <= 77) || c === 85 || c === 86;               // snow lies on the grass
+      if (mats.grass.userData.snowy !== snowy) { mats.grass.userData.snowy = snowy;
+        mats.grass.map = snowy ? (tex.snowField || (tex.snowField = canvasTex(256, 256, (cx, w, h) => { noise(cx, w, h, '#e4e9ee', 0.05, 9000); }, true))) : tex.grass; mats.grass.needsUpdate = true; } }
     nightMats.forEach(([m, d, n]) => { m.emissiveIntensity = d + (n - d) * THREE.MathUtils.smoothstep(night, 0.2, 0.8); });
     lights.userData.stars.visible = night > 0.6 && cc < 0.85;
     const fogCol = new THREE.Color().setHSL(0.58, 0.25 - cc * 0.15, 0.08 + day * (0.7 - cc * 0.2));
@@ -2338,15 +2528,25 @@ export function createTerminal3D(container, opts = {}) {
     try {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${NRT.lat}&longitude=${NRT.lon}&current=temperature_2m,weather_code,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,precipitation&wind_speed_unit=kn&timezone=Asia%2FTokyo`;
       const j = await (await fetch(u)).json(), c = j.current;
-      state.weather = { temp: c.temperature_2m, code: c.weather_code, text: WX[c.weather_code] || '—', cloud: c.cloud_cover, visibility: c.visibility,
+      state.liveWeather = { temp: c.temperature_2m, code: c.weather_code, text: WX[c.weather_code] || '—', cloud: c.cloud_cover, visibility: c.visibility,
         windKt: c.wind_speed_10m, windDir: c.wind_direction_10m, precip: c.precipitation };
-      // land and take off into the wind: a wind from the south/east sector flips the flow
-      const wd = c.wind_direction_10m; state.flowNorth = !(wd > 100 && wd < 260);
-      const code = c.weather_code, rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95, snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
-      precip.visible = rain || snow;
-      precip.material.color.setHex(snow ? 0xffffff : 0xcfd8e3); precip.material.size = snow ? 1.8 : 1.0; precip.userData.speed = snow ? 25 : 160;
-      updateSky(); opts.onWeather && opts.onWeather(state.weather, state.flowNorth);
+      applyWeather();
     } catch (e) { opts.onWeather && opts.onWeather(null); }
+  }
+  // weather presets for the "Weather" picker (wind stays live, so the runway flow doesn't jump around)
+  const WX_PRESETS = { clear: { code: 0, cloud: 5, visibility: 30000 }, rain: { code: 63, cloud: 95, visibility: 6000, precip: 4 }, fog: { code: 45, cloud: 100, visibility: 400 },
+    snow: { code: 73, cloud: 100, visibility: 1500, temp: -2, precip: 2 }, storm: { code: 95, cloud: 100, visibility: 3000, precip: 9 } };
+  function applyWeather() {
+    const base = state.liveWeather || { temp: 12, code: 1, cloud: 20, visibility: 25000, windKt: 5, windDir: 320, precip: 0 }, ov = WX_PRESETS[state.wxPreset];
+    const w = ov ? { ...base, ...ov, temp: ov.temp ?? base.temp } : { ...base };
+    w.text = WX[w.code] || '—'; w.preset = ov ? state.wxPreset : null; state.weather = w;
+    // land and take off into the wind: a wind from the south/east sector flips the flow
+    const wd = w.windDir; state.flowNorth = !(wd > 100 && wd < 260);
+    const code = w.code, rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95, snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+    precip.visible = rain || snow; state.storm = code >= 95;
+    precip.material.color.setHex(snow ? 0xffffff : 0xcfd8e3); precip.material.size = snow ? 1.1 : 1.0; precip.userData.speed = snow ? 25 : code >= 95 ? 220 : 160;
+    const dz = deiceOn(); if (dz !== !!state.deice) { state.deice = dz; state.dayKey = null; }   // rebuild the day's plan with / without de-icing stops
+    updateSky(); opts.onWeather && opts.onWeather(state.weather, state.flowNorth);
   }
 
   // ── Labels ───────────────────────────────────────────────────────────────
@@ -2453,6 +2653,54 @@ export function createTerminal3D(container, opts = {}) {
     flyTo(new THREE.Vector3(c.x - r * 0.35, r * 0.75, c.z + r * 0.9), new THREE.Vector3(c.x, 0, c.z));
   }
 
+  // ── Departures board + search ────────────────────────────────────────────
+  const hhmmB = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const termOf = gnum => { const g = gateByNum[gnum]; if (!g) return 'Remote'; return ({ t1: 'T1', t2: 'T2', t3: 'T3', t4: 'T4', t5: 'T5', t6: 'T6', cargo: 'Cargo' })[g.zone] || (g.zone || '').toUpperCase() || 'Remote'; };
+  function board(term = 'all') {
+    const now = nowMinutesJST().min, nextTrains = (off, k = 3) => { const out = []; let t = Math.ceil((now - off) / 15) * 15 + off; for (let i = 0; i < k; i++, t += 15) out.push({ t: hhmmB(t), in: Math.round(t - now) }); return out; };
+    const flights = [];
+    if (state.plan) state.plan.moves.forEach(m => {
+      if (m.phase !== 'taxiout' || m.synthetic || !visibleCarrier(m)) return;
+      const dt = cyc(m.t - now + 30) - 30; if (dt < -15 || dt > 90) return;
+      const T = termOf(m.gate); if (term !== 'all' && T !== term) return;
+      const tk = cyc(now - m.s) < cyc(m.e - m.s) && inWin(now, m.s, m.e);
+      flights.push({ t: hhmmB(m.t), dt, no: m.no, carrier: m.carrier, city: m.city, dest: m.dest, gate: m.gate, term: T,
+        status: tk ? 'Taxiing' : dt < -2 ? 'Departed' : dt < 10 ? 'Final call' : dt < 35 ? 'Boarding' : 'On time' });
+    });
+    flights.sort((a, b) => a.dt - b.dt);
+    return { now: hhmmB(now), express: { t6City: nextTrains(13), t6T12: nextTrains(8.5), t12: nextTrains(3.5) }, flights: flights.slice(0, 14), deice: !!state.deice };
+  }
+  const VIEW_NAMES = { overview: 'Overview', t1: 'Terminal 1 · JAL', t2: 'Terminal 2 · ANA', t3: 'Terminal 3', t4: 'Terminal 4', t5: 'Terminal 5', t6: 'Terminal 6', cargo: 'Cargo terminal',
+    hgana: 'ANA hangar', hgjal: 'JAL hangar', lswest: 'T6 landside', lseast: 'T1 · T2 landside', express: 'Express rail', atc: 'Air traffic control', fuel: 'Fuel farm', deice: 'De-icing pads', support: 'Support & utilities' };
+  function search(q) {
+    q = (q || '').trim().toLowerCase(); const nq = q.replace(/\s+/g, ''); if (nq.length < 2 && !/^\d+$/.test(nq)) return [];
+    const out = [], seen = new Set(), add = r => { const k = r.label.toLowerCase(); if (!seen.has(k) && out.length < 9) { seen.add(k); out.push(r); } };
+    const gm = q.match(/^(?:gate\s*)?(\d{1,3})$/); if (gm && gateByNum[+gm[1]]) add({ kind: 'gate', label: 'Gate ' + gm[1], sub: termOf(+gm[1]), ref: +gm[1] });
+    Object.entries(VIEW_NAMES).forEach(([k, v]) => { if (v.toLowerCase().includes(q) || k === nq) add({ kind: 'view', label: v, sub: 'View', ref: k }); });
+    if (state.plan) {
+      const now = nowMinutesJST().min, live = new Set([...active.values()].map(a => a.it.no));
+      [...state.plan.moves, ...state.plan.items].forEach(it => {
+        if (!it.no || it.synthetic || !it.no.toLowerCase().replace(/\s+/g, '').includes(nq)) return;
+        const dep = it.phase === 'taxiout' || it.kind === 'dep', where = live.has(it.no) ? 'On the airfield now' : (dep ? 'Departs ' : 'Arrives ') + hhmmB(it.t) + ' · gate ' + it.gate;
+        if (live.has(it.no) || it.phase === 'taxiout' || (it.kind === 'arr' && !it.phase)) add({ kind: 'flight', label: it.no + ' · ' + (it.city || ''), sub: where, ref: it.no, gate: it.gate });
+      });
+    }
+    infoMeshes.forEach((m, i) => { const d = m.userData.info; if ((d.title + ' ' + (d.tag || '')).toLowerCase().includes(q)) add({ kind: 'place', label: d.title, sub: d.tag || 'Place', ref: i }); });
+    return out;
+  }
+  function go(r) {
+    const near = (x, z, d = 70) => flyTo(new THREE.Vector3(x + d * 0.6, d * 1.1, z + d), new THREE.Vector3(x, 0, z));
+    if (r.kind === 'view') return VIEWS[r.ref] ? VIEWS[r.ref]() : flyToZone(r.ref);
+    if (r.kind === 'gate') { const g = gateByNum[r.ref]; const p = W(g.x + g.nx * 25, g.y + g.ny * 25); return near(p.x, p.z); }
+    if (r.kind === 'flight') {
+      const a = [...active.values()].find(a => a.it.no === r.ref);
+      if (a) { const p = a.obj.position; near(p.x, p.z, a.obj.position.y > 20 ? 260 : 80); opts.onSelectFlight && opts.onSelectFlight(describe(a.it)); return; }
+      const g = gateByNum[r.gate]; if (g) { const p = W(g.x + g.nx * 25, g.y + g.ny * 25); near(p.x, p.z); } return;
+    }
+    if (r.kind === 'place') { const m = infoMeshes[r.ref], p = new THREE.Vector3(); m.updateWorldMatrix(true, false); new THREE.Box3().setFromObject(m).getCenter(p); near(p.x, p.z, 120);
+      const d = m.userData.info; opts.onSelectFlight && opts.onSelectFlight({ place: true, title: d.title, tag: d.tag || '', rows: typeof d.rows === 'function' ? d.rows() : (d.rows || []) }); }
+  }
+
   // ── Loop ─────────────────────────────────────────────────────────────────
   let last = performance.now(), lastTraffic = 0, lastSky = 0, running = true;
   function resize() {
@@ -2479,6 +2727,8 @@ export function createTerminal3D(container, opts = {}) {
     // people mover trains (ping-pong between the end stations)
     const tmin = state.simTime / 60000;
     if (railAnim) railAnim(tmin);
+    airfieldAnim(now); if (supportFleet) supportFleet.update(nowMinutesJST().min); if (now - (sound.last || 0) > 100) { sound.last = now; sound.update(); }
+    if (state.storm && Math.random() < 0.004) { hemi.intensity += 2.5; setTimeout(() => updateSky(), 90); }
     if (carAnim) carAnim(nowMinutesJST().min);
     mover.trains.forEach(t => {
       const tt = ((tmin + t.phase) % t.T + t.T) % t.T, sg = t.segs.find(g => tt < g.t1) || t.segs[t.segs.length - 1];
@@ -2527,5 +2777,8 @@ export function createTerminal3D(container, opts = {}) {
     get state() { return state; },
     lookAt: (px, py, pz, tx, tz) => flyTo(new THREE.Vector3(px, py, pz), new THREE.Vector3(tx, 0, tz), 900),
     _taxi: TAXI, _along: alongPath, _scene: scene,
+    setWeather: preset => { state.wxPreset = WX_PRESETS[preset] ? preset : null; applyWeather(); refreshTraffic(); },
+    setSound: on => sound.set(on),
+    board, search, go,
   };
 }

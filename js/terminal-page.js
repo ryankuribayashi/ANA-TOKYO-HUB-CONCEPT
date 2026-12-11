@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=32';
+import { createTerminal3D } from './terminal3d.js?v=35';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -74,6 +74,7 @@ ui.innerHTML = `
     <div class="t3d-title-tag">${pageTag}</div>
     <h1>${pageTitle}</h1>
     <div class="t3d-views"><button class="t3d-btn" data-view="overview">Overview</button>${VIEW_GROUPS.map(([g, items]) => `<div class="t3d-menu"><button class="t3d-btn t3d-menu-btn" aria-haspopup="true">${g} ▾</button><div class="t3d-menu-list t3d-glass">${items.map(([k, t]) => `<button class="t3d-btn" data-view="${k}">${t}</button>`).join('')}</div></div>`).join('')}<button class="t3d-btn" data-view="plan">Plan</button><button class="t3d-btn t3d-info-btn" id="t3dInfoBtn">ⓘ Info</button></div>
+    <div class="t3d-search"><input id="t3dSearch" type="search" placeholder="Search a flight, gate or place…" autocomplete="off" aria-label="Search"><div class="t3d-search-list t3d-glass" id="t3dSearchList"></div></div>
   </div>
   <div class="t3d-drawer t3d-glass" id="t3dDrawer" data-pane="zone" aria-hidden="true">
     <button class="t3d-drawer-x" id="t3dDrawerX" aria-label="Close panel">×</button>
@@ -87,7 +88,11 @@ ui.innerHTML = `
     <div class="t3d-wx-line"><span class="t3d-live-dot" id="t3dLiveDot"></span><span id="t3dMode">Live · Narita local time</span></div>
     <div class="t3d-wx-line" id="t3dWx">Loading weather…</div>
     <div class="t3d-wx-line" id="t3dFlow"></div>
+    <div class="t3d-wx-line t3d-wx-pick"><label for="t3dWxSel">Weather</label><select id="t3dWxSel"><option value="">Live</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="fog">Fog</option><option value="snow">Snow</option><option value="storm">Storm</option></select></div>
   </div>
+  <div class="t3d-board t3d-glass" id="t3dBoard"><button class="t3d-card-x" id="t3dBoardX" aria-label="Close">×</button>
+    <div class="t3d-board-head"><b>Departures</b><select id="t3dBoardTerm" aria-label="Terminal"><option value="all">All terminals</option><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option><option>T6</option></select></div>
+    <div id="t3dBoardBody"></div></div>
   <div class="t3d-card t3d-glass" id="t3dCard"><button class="t3d-card-x" aria-label="Close">×</button><div id="t3dCardBody"></div></div>
   <div class="t3d-hint t3d-glass">Drag to orbit · right-drag to pan · scroll to zoom · click a terminal or an aircraft</div>
   <div class="t3d-timebar t3d-glass">
@@ -102,6 +107,8 @@ ui.innerHTML = `
     </span>
     <button class="t3d-btn" id="t3dGates">Gate numbers</button>
     <button class="t3d-btn on" id="t3dMover">People mover</button>
+    <button class="t3d-btn" id="t3dBoardBtn">Board</button>
+    <button class="t3d-btn" id="t3dSound" aria-pressed="false">🔇 Sound</button>
     <span class="t3d-count" id="t3dCount"></span>
   </div>`;
 mount.appendChild(ui);
@@ -209,7 +216,8 @@ if (!webglOK()) {
     },
     onWeather: (w, flowNorth) => {
       if (!w) { $('t3dWx').textContent = 'Weather unavailable — clear sky shown'; return; }
-      $('t3dWx').textContent = `${w.text} · ${Math.round(w.temp)}°C · wind ${Math.round(w.windDir)}° ${Math.round(w.windKt)} kt · vis ${w.visibility >= 10000 ? '10+' : (w.visibility / 1000).toFixed(1)} km`;
+      $('t3dWxSel').value = w.preset || '';
+      $('t3dWx').textContent = `${w.preset ? '◆ ' : ''}${w.text} · ${Math.round(w.temp)}°C · wind ${Math.round(w.windDir)}° ${Math.round(w.windKt)} kt · vis ${w.visibility >= 10000 ? '10+' : (w.visibility / 1000).toFixed(1)} km`;
       $('t3dFlow').textContent = flowNorth ? 'Flow N/W · 34L 34R 27L 27R 27N' : 'Flow S/E · 16R 16L 09L 09R 09N';
     },
   });
@@ -236,6 +244,31 @@ if (!webglOK()) {
   slider.addEventListener('input', () => { sliding = true; viewer.setMinute(+slider.value); if (!playing) viewer.setSpeed(0); });
   slider.addEventListener('change', () => { sliding = false; });
   $('t3dGates').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); viewer.setGateLabels(on); });
+  // departures board
+  const renderBoard = () => {
+    const b = viewer.board($('t3dBoardTerm').value), tr = a => a.slice(0, 2).map(x => `<span>${x.t}<small> ${x.in}′</small></span>`).join('');
+    $('t3dBoardBody').innerHTML = `
+      <div class="t3d-board-rail"><div><i>Express</i> T6 → city</div><div>${tr(b.express.t6City)}</div><div><i>Express</i> T6 → T1·T2</div><div>${tr(b.express.t6T12)}</div><div><i>Express</i> T1·T2 → T6 · city</div><div>${tr(b.express.t12)}</div></div>
+      ${b.deice ? '<div class="t3d-board-note">❄ De-icing in progress · allow extra taxi time</div>' : ''}
+      <table class="t3d-board-tab"><tbody>${b.flights.length ? b.flights.map(f => `<tr data-no="${f.no}" data-gate="${f.gate}"><td>${f.t}</td><td><b>${f.no}</b></td><td>${f.city}</td><td>${f.term} · ${f.gate}</td><td class="st st-${f.status.replace(/\s/g, '').toLowerCase()}">${f.status}</td></tr>`).join('') : '<tr><td>No departures in the next 90 minutes</td></tr>'}</tbody></table>`;
+    $('t3dBoardBody').querySelectorAll('tr[data-no]').forEach(r => r.addEventListener('click', () => viewer.go({ kind: 'flight', ref: r.dataset.no, gate: +r.dataset.gate })));
+  };
+  let boardTimer = null;
+  const setBoard = on => { $('t3dBoard').classList.toggle('show', on); $('t3dBoardBtn').classList.toggle('on', on); clearInterval(boardTimer); if (on) { renderBoard(); boardTimer = setInterval(renderBoard, 2000); } };
+  $('t3dBoardBtn').addEventListener('click', () => setBoard(!$('t3dBoard').classList.contains('show')));
+  $('t3dBoardX').addEventListener('click', () => setBoard(false));
+  $('t3dBoardTerm').addEventListener('change', renderBoard);
+  // search
+  const sIn = $('t3dSearch'), sList = $('t3dSearchList'); let sRes = [];
+  const showRes = () => { sRes = viewer.search(sIn.value); sList.innerHTML = sRes.map((r, i) => `<button data-i="${i}"><b>${r.label}</b><small>${r.sub}</small></button>`).join('') || (sIn.value.trim().length > 1 ? '<div class="t3d-search-none">No matches</div>' : ''); sList.classList.toggle('show', !!sList.innerHTML); };
+  const pick = i => { if (!sRes[i]) return; viewer.go(sRes[i]); sList.classList.remove('show'); sIn.blur(); closeDrawer(); };
+  sIn.addEventListener('input', showRes); sIn.addEventListener('focus', showRes);
+  sIn.addEventListener('keydown', e => { if (e.key === 'Enter') pick(0); if (e.key === 'Escape') { sList.classList.remove('show'); sIn.blur(); } });
+  sList.addEventListener('mousedown', e => { const b = e.target.closest('button[data-i]'); if (b) { e.preventDefault(); pick(+b.dataset.i); } });
+  sIn.addEventListener('blur', () => setTimeout(() => sList.classList.remove('show'), 150));
+  // weather picker + sound
+  $('t3dWxSel').addEventListener('change', e => viewer.setWeather(e.target.value || null));
+  $('t3dSound').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); e.currentTarget.textContent = on ? '🔊 Sound' : '🔇 Sound'; e.currentTarget.setAttribute('aria-pressed', on); viewer.setSound(on); });
   $('t3dMover').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); viewer.setMover(on); });
   ui.querySelector('.t3d-card-x').addEventListener('click', () => $('t3dCard').classList.remove('show'));
 }
