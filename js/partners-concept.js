@@ -50,6 +50,9 @@
   add({ al: 'OS', airline: 'Austrian Airlines', alliance: 'star', region: 'long', tokyo: 'NRT', from: 'VIE', city: 'Vienna', inNo: 'OS25', outNo: 'OS26',
     arr: '08:50', dep: '11:10', arrDays: notIn([0, 2, 4, 5]), ac: '772', acName: 'Boeing 777-200ER', tail: '#e30613' });   // ANA VIE → Austrian the rest
   set('LO79', { arrDays: notIn([1, 3, 5, 6]) });              // ANA WAW → LOT the rest
+  // ── T5: Middle East & Africa — ANA flies CAI Mon/Wed/Fri and ADD Tue/Thu/Sat; Star partners fly the other days
+  set('MS964', { arrDays: notIn([1, 3, 5]), conf: 'concept' });    // EgyptAir Cairo on ANA's off days
+  set('ET672', { arrDays: notIn([2, 4, 6]), conf: 'concept' });    // Ethiopian Addis Ababa (via Seoul) on ANA's off days
   set('IB281', { arrDays: notIn([1, 3, 5, 0]) });             // JAL MAD → Iberia the rest
   like('IB281', { from: 'BCN', city: 'Barcelona', inNo: 'IB287', outNo: 'IB288', arr: '19:40', dep: '22:40', arrDays: notIn([2, 4, 6, 0]) });   // JAL BCN → Iberia the rest
 })();

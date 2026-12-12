@@ -182,7 +182,7 @@ body.gl-full { overflow: hidden; background: #02060f; }
 </div>
 
 <script src="js/airports.js?v=11"></script>
-<script src="js/flights.js?v=21"></script>
+<script src="js/flights.js?v=22"></script>
 <script src="js/domestic.js?v=1"></script>
 <script src="js/jp-airports.js?v=1"></script>
 <script>
@@ -216,9 +216,10 @@ function freqLabel(s, code) {
 /* the regions (button order) — Osaka KIX is its own "region": everything flown from the second hub */
 const KIX_CODES = typeof KIX_SCHEDULE!=='undefined' ? [...new Set([...Object.keys(KIX_SCHEDULE), ...Object.keys(typeof KIX_PARTNER_OPS!=='undefined'?KIX_PARTNER_OPS:{})])] : [];
 const REGIONS = [
-  { id:'asia',     label:'Asia',            color:'#F59E0B', codes:['HKG','BKK','KUL','ICN','SIN','PEK','PUS','HAN','SGN','CGK','MNL','GMP','PVG','TPE','CEB','CTU','CAN','HGH','MFM','TSA','TSN','DEL','HYD','BOM','BLR'] },
+  { id:'asia',     label:'Asia',            color:'#F59E0B', codes:['HKG','BKK','KUL','ICN','SIN','PEK','PUS','HAN','SGN','CGK','MNL','GMP','PVG','TPE','CEB','CTU','CAN','SZX','HGH','MFM','TSA','TSN','DEL','HYD','BOM','BLR'] },
   { id:'na',       label:'North America',   color:'#3B82F6', codes:['ORD','LAX','SFO','HNL','IAH','JFK','SEA','YVR','DEN','EWR','YYZ','IAD','MEX','YUL','ATL','DTW','MSP','SLC','BOS'] },
   { id:'europe',   label:'Europe',          color:'#10B981', codes:['FRA','LHR','CDG','BRU','IST','MUC','GVA','MXP','FCO','WAW','ZRH','ARN','VIE'] },
+  { id:'mea',      label:'Middle East & Africa', color:'#8B5CF6', codes:['CAI','ADD'], note:'3× weekly each — EgyptAir and Ethiopian fly the other days' },
   { id:'oceania',  label:'Oceania',         color:'#06B6D4', codes:['AKL','SYD'] },
   { id:'latam',    label:'South America',   color:'#A855F7', codes:(typeof freedomOps==='function' ? freedomOps('ANA').map(o=>o.dest) : []), note:'Fifth-freedom flights: the Tokyo aircraft continues from Houston' },
   // every domestic route on the terminal map: the trunk routes in flights.js + the Haneda domestic timetable

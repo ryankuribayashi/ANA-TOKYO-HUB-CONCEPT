@@ -194,7 +194,7 @@ body.gl-full { overflow: hidden; background: #02060f; }
 </div>
 
 <script src="js/airports.js?v=11"></script>
-<script src="js/flights.js?v=21"></script>
+<script src="js/flights.js?v=22"></script>
 <script src="js/domestic.js?v=1"></script>
 <script src="js/jp-airports.js?v=1"></script>
 <script>
@@ -205,7 +205,7 @@ const JD_REGIONS = {
   na:      ['ORD','LAX','SFO','HNL','JFK','DFW','SEA','YVR','BOS','SAN','CLT','PHL','MIA','YYZ','LAS','MEX','PHX'],
   europe:  ['LHR','CDG','HEL','MAD','BCN','FRA','AMS','CPH'],
   me:      ['DOH'],
-  oceania: ['SYD','MEL','AKL','BNE','PER','NAN','DRW'],
+  oceania: ['SYD','MEL','AKL','BNE','PER','NAN','DRW','CNS'],
   // fifth-freedom cities flown onward from Dallas by the Tokyo aircraft
   latam:   (typeof freedomOps==='function' ? freedomOps('JAL').map(o=>o.dest) : []),
 };

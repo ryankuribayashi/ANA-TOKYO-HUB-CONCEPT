@@ -243,7 +243,7 @@ body { background: var(--off-white, #FAF9F5); }
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="js/airports.js?v=1"></script>
-<script src="js/flights.js?v=21"></script>
+<script src="js/flights.js?v=22"></script>
 <script>
 // JAL destinations: Tokyo routes plus fifth-freedom cities (e.g. GIG via DFW)
 function jalServes(code) { return !!JAL_SCHEDULE[code] || (typeof FREEDOM_OPS !== 'undefined' && Object.values(FREEDOM_OPS).some(o => o.carrier === 'JAL' && o.dest === code)); }
