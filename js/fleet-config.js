@@ -124,10 +124,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 7,
-   "recFleet": 8,
+   "minFleet": 5,
+   "recFleet": 6,
    "weeklyDeps": 28,
-   "timetableNeed": 7
+   "timetableNeed": 5
   },
   {
    "group": "ANA_NRT",
@@ -185,10 +185,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 31,
-   "recFleet": 36,
+   "minFleet": 35,
+   "recFleet": 40,
    "weeklyDeps": 154,
-   "timetableNeed": 31
+   "timetableNeed": 35
   },
   {
    "group": "ANA_NRT",
@@ -246,10 +246,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 27,
-   "recFleet": 31,
+   "minFleet": 28,
+   "recFleet": 32,
    "weeklyDeps": 252,
-   "timetableNeed": 27
+   "timetableNeed": 28
   },
   {
    "group": "ANA_NRT",
@@ -291,10 +291,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 33,
-   "recFleet": 38,
+   "minFleet": 31,
+   "recFleet": 36,
    "weeklyDeps": 149,
-   "timetableNeed": 33
+   "timetableNeed": 31
   },
   {
    "group": "ANA_NRT",
@@ -344,22 +344,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 21,
-   "recFleet": 24,
+   "minFleet": 25,
+   "recFleet": 29,
    "weeklyDeps": 210,
-   "timetableNeed": 21
-  },
-  {
-   "group": "ANA_KIX",
-   "carrier": "ANA",
-   "code": 9,
-   "seats": 325,
-   "design": null,
-   "classes": null,
-   "minFleet": 8,
-   "recFleet": 10,
-   "weeklyDeps": 35,
-   "timetableNeed": 8
+   "timetableNeed": 25
   },
   {
    "group": "ANA_KIX",
@@ -368,10 +356,10 @@ const FLEET_CONFIG = {
    "seats": 295,
    "design": null,
    "classes": null,
-   "minFleet": 9,
-   "recFleet": 11,
+   "minFleet": 12,
+   "recFleet": 14,
    "weeklyDeps": 105,
-   "timetableNeed": 9
+   "timetableNeed": 12
   },
   {
    "group": "ANA_KIX",
@@ -413,10 +401,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 13,
-   "recFleet": 15,
-   "weeklyDeps": 53,
-   "timetableNeed": 13
+   "minFleet": 23,
+   "recFleet": 26,
+   "weeklyDeps": 109,
+   "timetableNeed": 23
   },
   {
    "group": "ANA_KIX",
@@ -466,10 +454,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 15,
-   "recFleet": 17,
-   "weeklyDeps": 140,
-   "timetableNeed": 15
+   "minFleet": 9,
+   "recFleet": 11,
+   "weeklyDeps": 70,
+   "timetableNeed": 9
   },
   {
    "group": "ANA_DOM",
@@ -519,10 +507,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 23,
-   "recFleet": 26,
-   "weeklyDeps": 322,
-   "timetableNeed": 23
+   "minFleet": 21,
+   "recFleet": 24,
+   "weeklyDeps": 336,
+   "timetableNeed": 21
   },
   {
    "group": "ANA_DOM",
@@ -572,10 +560,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 29,
-   "recFleet": 33,
-   "weeklyDeps": 357,
-   "timetableNeed": 29
+   "minFleet": 23,
+   "recFleet": 26,
+   "weeklyDeps": 385,
+   "timetableNeed": 23
   },
   {
    "group": "JAL",
@@ -633,10 +621,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 29,
-   "recFleet": 33,
+   "minFleet": 31,
+   "recFleet": 36,
    "weeklyDeps": 140,
-   "timetableNeed": 29
+   "timetableNeed": 31
   },
   {
    "group": "JAL",
@@ -686,10 +674,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 32,
-   "recFleet": 37,
+   "minFleet": 36,
+   "recFleet": 41,
    "weeklyDeps": 132,
-   "timetableNeed": 32
+   "timetableNeed": 36
   },
   {
    "group": "JAL",
@@ -755,10 +743,10 @@ const FLEET_CONFIG = {
      "pitchIn": 33
     }
    ],
-   "minFleet": 21,
-   "recFleet": 24,
+   "minFleet": 19,
+   "recFleet": 22,
    "weeklyDeps": 161,
-   "timetableNeed": 21
+   "timetableNeed": 19
   },
   {
    "group": "JAL",
@@ -914,10 +902,10 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 20,
-   "recFleet": 23,
+   "minFleet": 17,
+   "recFleet": 20,
    "weeklyDeps": 266,
-   "timetableNeed": 20
+   "timetableNeed": 17
   },
   {
    "group": "JAL_DOM",
@@ -967,12 +955,12 @@ const FLEET_CONFIG = {
      "pitchIn": 32
     }
    ],
-   "minFleet": 18,
-   "recFleet": 21,
-   "weeklyDeps": 252,
-   "timetableNeed": 18
+   "minFleet": 14,
+   "recFleet": 16,
+   "weeklyDeps": 224,
+   "timetableNeed": 14
   }
  ],
- "sizedFromTimetable": "2026-12-12T06:32:57.227Z"
+ "sizedFromTimetable": "2026-12-12T06:50:26.111Z"
 };
 if (typeof module !== 'undefined') module.exports = FLEET_CONFIG;

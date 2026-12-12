@@ -57,7 +57,7 @@ function destTurn(code, dur, domestic) {
 // South Asia airports run 24 h; others 05:00–24:00.
 const CURFEW = {
   SYD: [360, 1380], FRA: [300, 1380], LHR: [360, 1410], MUC: [360, 1440], ZRH: [360, 1410], GVA: [360, 1440],
-  ITM: [420, 1260], FUK: [420, 1320], CTS: [390, 1320], NGO: [390, 1440], OKA: [360, 1440],
+  ITM: [420, 1260], FUK: [420, 1320], CTS: [0, 1440], NGO: [0, 1440], OKA: [0, 1440], // Itami and Fukuoka have real night curfews; New Chitose, Chubu and Naha run 24 h
 };
 const H24_REGIONS = new Set(['asia', 'sa', 'me']);
 // banks (JST minutes). Arrival wave feeds the departure wave that follows it.
@@ -296,7 +296,21 @@ function routeCost(r) {
       else if (gap < 0.65 * ideal) c += (0.65 * ideal - gap) * 3;
     }
   }
+  if (r.domestic) c += domSpread(r, deps);
   return c + tc;
+}
+// Domestic shuttles: spread every route's departures evenly from the first bank (~06:00) to a last
+// departure around 22:30 — or the last one that still lands before the destination's curfew.
+const DOM_FIRST = 360, DOM_LAST = 1350, DOM_W = Number(process.env.DOM_W || 4);
+function domLatest(r) { if (r.curfew[0] === 0 && r.curfew[1] === 1440) return DOM_LAST; return Math.min(DOM_LAST, r.curfew[1] - (r.tz - 9) * 60 - r.e.dur - 5); }
+function domSpread(r, deps) {
+  const n = deps.length, last = domLatest(r);
+  let c = Math.max(0, last - deps[n - 1]) * 40 + Math.max(0, deps[n - 1] - last) * 40 + Math.abs(deps[0] - DOM_FIRST) * 20;
+  if (n > 1) {
+    const ideal = (last - DOM_FIRST) / (n - 1);
+    for (let i = 0; i < n - 1; i++) { c += Math.abs(deps[i + 1] - deps[i] - ideal) * 15; }
+  }
+  return c * DOM_W;
 }
 
 // ── Optimise (simulated annealing) ──────────────────────────────────────────
@@ -406,6 +420,20 @@ for (const sl of slots.filter(x => x.chain)) {
   }
 }
 
+// Domestic polish: a late-evening departure only works together with a night-stop at the
+// outstation (back to Tokyo next morning), so try departure + ground time together
+for (let pass = 0; pass < 3; pass++) for (const sl of slots.filter(x => x.r.domestic)) {
+  for (let dep = 0; dep < N; dep++) {
+    const base = dep * STEP + 2 * sl.r.e.dur + sl.minTurn;
+    const extras = [0, sl.extra];
+    for (let back = 6 * 60; back <= 9 * 60 + 30; back += 30) {      // next-morning return into the hub
+      const x = Math.round((back + 1440 - base) / STEP);
+      if (x >= 0 && x <= 192) extras.push(x);
+    }
+    for (const extra of extras) tryState(sl, { dep, extra, ch: null });
+  }
+}
+
 // JAL transpacific waves: moving a day-return to an evening departure also needs a night-stop
 // at the outstation, so try departure time + ground time together
 for (let pass = 0; pass < 2; pass++)
@@ -420,7 +448,7 @@ for (const sl of slots) {
   if (outside(dep, [HUB_OPEN, HUB_CLOSE - 1]) || outside(mod(arr, 1440), [HUB_OPEN, HUB_CLOSE - 1])) issues.push(`${r.sc.carrier} ${r.sc.hub}-${r.dest}: outside hub hours`);
   if (outside(local(dep + r.e.dur, r.tz), r.curfew) || outside(local(arr - r.e.dur, r.tz), r.curfew)) issues.push(`${r.sc.carrier} ${r.sc.hub}-${r.dest}: destination curfew`);
 }
-for (const r of routes) if (r._c >= 2e4) issues.push(`${r.sc.carrier} ${r.sc.hub}-${r.dest}: frequencies too close together`);
+for (const r of routes) if (routeCost(r) - (r.domestic ? domSpread(r, r.slots.map(x => x.dep * STEP).sort((a, b) => a - b)) : 0) >= 2e4) issues.push(`${r.sc.carrier} ${r.sc.hub}-${r.dest}: frequencies too close together`);
 let rwOver = 0; for (const k of Object.keys(rw)) { const cap = k.split('|').length === 3 ? CAP.carrier : CAP[k.split('|')[1]]; for (const v of rw[k]) if (v > cap) rwOver += v - cap; }
 if (rwOver) issues.push(`${rwOver} runway-slot overflows`);
 
