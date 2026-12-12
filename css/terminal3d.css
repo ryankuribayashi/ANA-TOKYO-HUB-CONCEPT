@@ -291,3 +291,5 @@ body.t3d-full .t3d-viewer::after {
 .t3d-board-tab .st-boarding { color: #4ade80; } .t3d-board-tab .st-finalcall { color: #fbbf24; } .t3d-board-tab .st-taxiing { color: #60a5fa; } .t3d-board-tab .st-departed { color: rgba(255,255,255,0.4); }
 .t3d-ui.drawer-open .t3d-board { display: none; }
 @media (max-width: 820px) { .t3d-board { left: 14px; right: 14px; width: auto; bottom: 120px; max-height: 45%; } }
+.t3d-card-link { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700; color: #fff; text-decoration: none; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; padding: 6px 10px; }
+.t3d-card-link:hover { background: rgba(255,255,255,0.18); }

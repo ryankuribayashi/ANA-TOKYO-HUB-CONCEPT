@@ -1,0 +1,82 @@
+/* Live flights on the destinations globe (js/globe-live.js) — shared by destinations.html and jal-destinations.html */
+.gl-stage { --gl-acc: var(--gold, #C9A84C); }
+.gl-has-live .gl-legend { display: none; }
+.gl-has-live .gl-hint { bottom: 84px; }
+.gl-glass.gl-timebar, .gl-fcard, .gl-board { color: #fff; }
+.gl-timebar { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 7; display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap; transition: right .45s cubic-bezier(.2,.8,.2,1); }
+.gl-panel-open .gl-timebar { right: 472px; }
+.gl-clock { display: flex; align-items: baseline; gap: 6px; padding-right: 6px; border-right: 1px solid rgba(255,255,255,0.12); margin-right: 2px; white-space: nowrap; }
+.gl-clock b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.gl-clock small { font-size: 11px; color: rgba(255,255,255,0.6); }
+.gl-mode { font-size: 11px; color: rgba(255,255,255,0.7); display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
+.gl-mode i { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 8px #22C55E; animation: glPulse 1.6s infinite; }
+.gl-mode i.off { background: #9CA3AF; box-shadow: none; animation: none; }
+@keyframes glPulse { 50% { opacity: .35; } }
+.gl-timebar input[type=range] { flex: 1 1 180px; min-width: 120px; accent-color: var(--gl-acc); }
+.gl-timebar select { font: 600 12px Inter, sans-serif; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); border-radius: 7px; padding: 6px 8px; }
+.gl-timebar select option { color: #111; }
+.gl-tb { font: 600 12px Inter, sans-serif; color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.13); border-radius: 7px; padding: 6px 10px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.gl-tb:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.gl-tb.on { background: var(--gl-acc); border-color: var(--gl-acc); color: #0b1220; }
+#glLive.on { background: #DC2626; border-color: #DC2626; color: #fff; }
+.gl-seg { display: inline-flex; gap: 2px; background: rgba(255,255,255,0.05); border-radius: 9px; padding: 2px; }
+.gl-seg .gl-tb { border-color: transparent; }
+.gl-count { font-size: 11.5px; color: rgba(255,255,255,0.72); white-space: nowrap; margin-left: auto; }
+.gl-count b { color: #fff; }
+
+.gl-search { position: relative; margin-top: 10px; }
+.gl-search input { width: 100%; box-sizing: border-box; font: 500 13px Inter, sans-serif; color: #fff; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 9px; padding: 9px 12px 9px 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23ffffff99' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='4.5'/%3E%3Cpath d='m9.5 9.5 3.5 3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px 50%; }
+.gl-search input::placeholder { color: rgba(255,255,255,0.45); }
+.gl-search input:focus { outline: none; border-color: var(--gl-acc); }
+.gl-search-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 9; display: none; max-height: 340px; overflow: auto; padding: 4px; }
+.gl-search-list.show { display: block; }
+.gl-search-list button { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; width: 100%; text-align: left; background: none; border: 0; color: #fff; font: 13px Inter, sans-serif; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
+.gl-search-list button:hover { background: rgba(255,255,255,0.1); }
+.gl-search-list button span { color: rgba(255,255,255,0.8); }
+.gl-search-list button small { grid-column: 1 / -1; font-size: 11px; color: rgba(255,255,255,0.55); }
+.gl-search-none { padding: 10px 12px; font-size: 12px; color: rgba(255,255,255,0.55); }
+
+.gl-fl-label { font: 700 10px Inter, sans-serif; color: #fff; background: rgba(4,12,28,0.78); border: 1px solid; border-radius: 4px; padding: 1px 5px; pointer-events: none; white-space: nowrap; transform: translateY(-2px); }
+.gl-fl-label.sel { font-size: 12px; padding: 2px 7px; background: rgba(4,12,28,0.92); }
+.gl-labels.gl-fl-hover { cursor: pointer; }
+
+.gl-fcard { position: absolute; right: 16px; bottom: 74px; transition: right .45s cubic-bezier(.2,.8,.2,1); z-index: 7; width: 330px; padding: 14px 16px; display: none; }
+.gl-fcard.show { display: block; animation: glIn .2s ease-out; }
+@keyframes glIn { from { opacity: 0; transform: translateY(8px); } }
+.gl-fcard-x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: rgba(255,255,255,0.6); font-size: 20px; cursor: pointer; line-height: 1; }
+.gl-fc-no { font-size: 20px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.gl-fc-no i { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 2px 7px; border-radius: 4px; }
+.gl-fc-no em { font-style: normal; font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,0.6); }
+.gl-fc-route { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; font-size: 11.5px; color: rgba(255,255,255,0.7); }
+.gl-fc-route span { display: flex; flex-direction: column; } .gl-fc-route span:last-child { text-align: right; }
+.gl-fc-route b { font-size: 22px; color: #fff; letter-spacing: .02em; }
+.gl-fc-route .gl-fc-arrow { font-size: 16px; color: var(--gl-acc); }
+.gl-fc-bar { height: 4px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.gl-fc-bar i { display: block; height: 100%; background: var(--gl-acc); transition: width .5s; }
+.gl-fc-times { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,0.65); margin: 6px 0 8px; gap: 8px; }
+.gl-fc-times b { color: #fff; font-size: 12.5px; }
+.gl-fc-st { font-size: 12.5px; font-weight: 700; padding: 7px 9px; border-radius: 7px; background: rgba(255,255,255,0.07); margin-bottom: 8px; }
+.st-air { color: #7DD3FC; } .st-board { color: #FCD34D; } .st-taxi { color: #FDBA74; } .st-parked { color: #86EFAC; } .st-sched, .st-done { color: rgba(255,255,255,0.7); }
+.gl-fc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.gl-fc-grid span { font-size: 13px; font-weight: 800; background: rgba(255,255,255,0.05); border-radius: 7px; padding: 6px 8px; }
+.gl-fc-grid small { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+.gl-fc-row { font-size: 11.5px; color: rgba(255,255,255,0.7); margin-bottom: 10px; }
+.gl-fc-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.gl-tb-link { background: rgba(255,255,255,0.1); }
+
+.gl-board { position: absolute; left: 16px; bottom: 74px; z-index: 7; width: 420px; max-height: calc(100% - 330px); min-height: 160px; overflow: auto; padding: 12px 14px; display: none; }
+.gl-panel-open .gl-fcard { right: 472px; }
+.gl-board.show { display: block; animation: glIn .2s ease-out; }
+.gl-board-head { display: flex; align-items: center; justify-content: space-between; margin: 0 26px 8px 0; font-size: 14px; }
+.gl-board-tab { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.gl-board-tab td { padding: 6px 4px; border-top: 1px solid rgba(255,255,255,0.07); white-space: nowrap; }
+.gl-board-tab tr { cursor: pointer; } .gl-board-tab tr:hover td { background: rgba(255,255,255,0.06); }
+.gl-board-tab td:nth-child(3) { white-space: normal; color: rgba(255,255,255,0.85); }
+.bs { font-weight: 700; text-align: right; }
+.bs-boarding, .bs-finalcall { color: #FCD34D; } .bs-taxiing, .bs-landing { color: #FDBA74; } .bs-departed, .bs-enroute { color: #7DD3FC; } .bs-landed, .bs-atgate { color: #86EFAC; } .bs-ontime, .bs-scheduled { color: rgba(255,255,255,0.6); }
+@media (max-width: 820px) {
+  .gl-timebar { left: 8px; right: 8px; bottom: 8px; gap: 6px; } .gl-panel-open .gl-timebar { right: 8px; }
+  .gl-count, #glLabels, #glRoutes { display: none; }
+  .gl-fcard { left: 8px; right: 8px; width: auto; bottom: 110px; } .gl-board { left: 8px; right: 8px; width: auto; bottom: 110px; }
+}

@@ -1,6 +1,7 @@
 // Destinations page: full-screen route globe + region list / destination panel. Page data comes from window.DEST_CFG.
 
-import { createGlobe } from './globe.js?v=7';
+import { createGlobe } from './globe.js?v=9';
+import { initLive } from './globe-live.js?v=2';
 const C = window.DEST_CFG, REGIONS = C.regions, FLAGS = C.flags;
 const $ = id => document.getElementById(id);
 document.body.classList.add('gl-full');
@@ -26,7 +27,13 @@ const globe = createGlobe($('glStage'), {
   hubs: Object.values(HUBS).map(h => ({ ...h, region: null })), pins, start: { lat: 35.68, lng: 139.77 },
   onPick: code => openDest(code),
   onRegionClick: (reg) => openRegion(reg),
+  // live flights (js/globe-live.js): the terminal map's timetable flying round the globe
+  onFrame: dt => live && live.frame(dt),
+  onPickFlight: id => live && live.select(id),
+  onFollowEnd: () => live && live.followEnded(),
 });
+let live = null;
+try { live = initLive(globe, $('glStage'), C); } catch (e) { console.error('live flights', e); }
 setTimeout(() => $('glLoading').style.opacity = 0, 600);
 globe.setVisible(BASE);
 // a route arc from Tokyo to everything Tokyo flies (fifth-freedom: via the US gateway), and from Osaka for KIX-only cities
@@ -41,9 +48,9 @@ const setBtn = id => document.querySelectorAll('.gl-rb').forEach(b => b.classLis
 
 const panel = $('glPanel'), narrow = () => window.innerWidth <= 820, panelW = () => narrow() ? 0 : 456;
 let curRegion = null, curCode = null, sortBy = 'city';
-function openPanel() { panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); globe.setPanel(panelW()); $('glHint').style.opacity = 0; }
+function openPanel() { $('glStage').classList.add('gl-panel-open'); panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); globe.setPanel(panelW()); $('glHint').style.opacity = 0; }
 function closePanel() {
-  panel.classList.remove('open', 'detail'); panel.setAttribute('aria-hidden', 'true'); globe.setPanel(0); curRegion = curCode = null; setBtn('all'); globe.setVisible(BASE);
+  $('glStage').classList.remove('gl-panel-open'); panel.classList.remove('open', 'detail'); panel.setAttribute('aria-hidden', 'true'); globe.setPanel(0); curRegion = curCode = null; setBtn('all'); globe.setVisible(BASE);
   globe.flyHome(); $('glHint').style.opacity = 1;
 }
 function regionRows(r) {
@@ -95,4 +102,4 @@ $('glBook').addEventListener('click', () => {
   if (curCode) sessionStorage.setItem('preselect-to', JSON.stringify({ code: curCode, city: AIRPORTS[curCode]?.city }));
   window.location.href = C.bookUrl || 'index.html';
 });
-window.__globe = globe;
+window.__globe = globe; window.__live = live;

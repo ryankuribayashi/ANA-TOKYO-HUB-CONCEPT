@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=35';
+import { createTerminal3D } from './terminal3d.js?v=36';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -201,7 +201,8 @@ if (!webglOK()) {
         : `<div class="t3d-card-no">${f.no}<i style="background:${f.tail || (f.carrier === 'JAL' ? '#C8102E' : '#0B3D91')}">${f.carrier}</i></div>
            ${f.airline ? `<div class="t3d-card-row" style="opacity:.8">${f.airline} · ${({ star: 'Star Alliance', oneworld: 'oneworld', skyteam: 'SkyTeam' })[f.alliance] || 'No alliance'}</div>` : ''}
            <div class="t3d-card-row"><b>${f.route}</b></div><div class="t3d-card-row">${f.time}</div>
-           <div class="t3d-card-row">${f.aircraft}</div><div class="t3d-card-row">${f.where}</div>${f.next ? `<div class="t3d-card-row" style="opacity:.75">${f.next}</div>` : ''}`;
+           <div class="t3d-card-row">${f.aircraft}</div><div class="t3d-card-row">${f.where}</div>${f.next ? `<div class="t3d-card-row" style="opacity:.75">${f.next}</div>` : ''}
+           ${f.carrier === 'ANA' || f.carrier === 'JAL' ? `<a class="t3d-card-link" href="${f.carrier === 'JAL' ? 'jal-destinations.html' : 'destinations.html'}?flight=${encodeURIComponent(f.no)}&at=${Math.round(viewer.state.simTime)}">🌐 Track it on the globe →</a>` : ''}`;
       card.classList.add('show');
     },
     onTraffic: t => {
@@ -222,6 +223,20 @@ if (!webglOK()) {
     },
   });
   window.__t3d = viewer;
+  // deep link from the destinations globe: ?flight=NH%2010&at=<ms> → that moment, that flight
+  (function deepLink() {
+    const q = new URLSearchParams(location.search), no = q.get('flight'), at = +q.get('at');
+    if (!no && !at) return;
+    if (at) { viewer.setTime(at); playing = false; }
+    if (!no) return;
+    let tries = 0;
+    const go = () => {
+      const hit = viewer.search(no).find(r => r.kind === 'flight' && r.ref.replace(/\s+/g, '') === no.replace(/\s+/g, ''));
+      if (hit) { viewer.go(hit); return; }
+      if (++tries < 20) setTimeout(go, 400);
+    };
+    setTimeout(go, 1200);
+  })();
   showZone(firstZone);
 
   const closeMenus = () => ui.querySelectorAll('.t3d-menu.open').forEach(m => m.classList.remove('open'));

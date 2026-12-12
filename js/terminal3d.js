@@ -2770,6 +2770,7 @@ export function createTerminal3D(container, opts = {}) {
     setMover: on => { mover.group.visible = on; railOverlay.visible = on; mover.labelsOn = null; },
     setLive: () => { state.live = true; state.speed = 1; updateSky(); refreshTraffic(); },
     setSpeed: s => { if (state.live) { state.live = false; } state.speed = s; },
+    setTime: ms => { state.simTime = ms; state.live = false; state.speed = 0; updateSky(); refreshTraffic(); },   // jump to an exact moment (deep links)
     setMinute: m => {                         // jump to a JST minute of the current sim day
       const d = new Date(state.simTime + 9 * 3600000); d.setUTCHours(0, 0, 0, 0);
       state.simTime = d.getTime() - 9 * 3600000 + m * 60000; state.live = false; updateSky(); refreshTraffic();
