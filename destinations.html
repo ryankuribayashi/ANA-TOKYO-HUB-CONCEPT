@@ -22,6 +22,10 @@ body.gl-full { overflow: hidden; background: #02060f; }
 .gl-pin-label b { font-weight: 800; letter-spacing: .04em; }
 .gl-pin-label span { margin-left: 5px; color: rgba(255,255,255,0.72); font-weight: 500; }
 .gl-pin-label.show, .gl-pin-label.hover { display: block; }
+.gl-pin-label.compact { padding: 1px 5px; font-size: 10px; } .gl-pin-label.compact span { display: none; }
+.gl-pin-label.compact.hover span, .gl-pin-label.compact.sel span { display: inline; }
+.gl-rsep { width: 1px; align-self: stretch; background: rgba(255,255,255,0.18); margin: 2px 4px; }
+.gl-rb-hub { border-style: dashed; }
 .gl-pin-label.hub { background: rgba(201,168,76,0.92); color: #0A1628; border-color: transparent; }
 .gl-pin-label.sel { background: #fff; color: #0A1628; } .gl-pin-label.sel span { color: #4B5563; }
 .gl-pin-label:hover { border-color: var(--gold); }
@@ -165,10 +169,10 @@ body.gl-full { overflow: hidden; background: #02060f; }
   <div class="gl-title gl-glass">
     <div class="gl-tag">Tokyo Mega Hub · Route network</div>
     <h1>Destinations</h1>
-    <div class="gl-stats"><b id="glTotal">0</b> destinations · <b id="glCountries">0</b> countries &amp; territories · hubs Tokyo NRT + Osaka KIX</div>
+    <div class="gl-stats"><b id="glTotal">0</b> destinations · <b id="glCountries">0</b> countries &amp; territories from Tokyo NRT · plus a separate Osaka KIX network</div>
     <div class="gl-regions" id="glRegions"></div>
   </div>
-  <div class="gl-legend gl-glass"><span><i style="background:#C9A84C"></i>Tokyo hub</span><span><i style="background:#3B82F6"></i>Osaka hub</span><span>Pins = destinations · lines = routes</span></div>
+  <div class="gl-legend gl-glass"><span><i style="background:#C9A84C"></i>Tokyo hub</span><span>Pick a region to see its routes</span></div>
   <div class="gl-hint gl-glass" id="glHint">Drag to spin · scroll to zoom · pick a region or click a pin</div>
   <aside class="gl-panel" id="glPanel" aria-hidden="true">
     <div class="gl-ph" id="glPh"></div>
@@ -179,6 +183,8 @@ body.gl-full { overflow: hidden; background: #02060f; }
 
 <script src="js/airports.js?v=11"></script>
 <script src="js/flights.js?v=21"></script>
+<script src="js/domestic.js?v=1"></script>
+<script src="js/jp-airports.js?v=1"></script>
 <script>
 /* ─── Shared data (classic script: page globals used by the module below) ─── */
 const FLAGS = {
@@ -201,26 +207,34 @@ function toHH(m) { const n=((m%1440)+1440)%1440; return String(Math.floor(n/60))
 function bankLabel(mins) { if (mins>=360&&mins<690) return ['morning','☀ Morning']; if (mins>=690&&mins<1020) return ['afternoon','🌤 Afternoon']; return ['night','🌙 Night']; }
 function foLocal(jst, code) { return toHH(jst + (((typeof TZ!=='undefined' && TZ[code]) ?? 9) - 9) * 60); }
 function freedomFor(code) { return typeof freedomOps==='function' ? freedomOps('ANA').find(o=>o.dest===code) : null; }
-const WEEKLY_4_5_SET = new Set(['PHL','LAS','SLC','PHX','CLT','PDX','MTY','SJC','PTY','IND','STL','MCI','ANC','AUS','TAE','KWJ','CJU','HKT','KHH','RGN','KTM','MLE','CMB','ULN','PNH','VTE','CNS']);
+// same rule as the terminal map: a route runs every day unless the schedule lists its days
 function freqLabel(s, code) {
   if (!s) return '—'; if (s.days) return `${s.days.length}× weekly`;
-  if (s.outDeps.length >= 3) return `${s.outDeps.length}× daily`; if (s.outDeps.length === 2) return '2× daily';
-  return WEEKLY_4_5_SET.has(code) ? '4–5× weekly' : 'Daily';
+  if (s.outDeps.length >= 2) return `${s.outDeps.length}× daily`;
+  return 'Daily';
 }
 /* the regions (button order) — Osaka KIX is its own "region": everything flown from the second hub */
 const KIX_CODES = typeof KIX_SCHEDULE!=='undefined' ? [...new Set([...Object.keys(KIX_SCHEDULE), ...Object.keys(typeof KIX_PARTNER_OPS!=='undefined'?KIX_PARTNER_OPS:{})])] : [];
 const REGIONS = [
-  { id:'asia',     label:'Asia',            color:'#F59E0B', codes:['HKG','BKK','KUL','ICN','SIN','PEK','PUS','HAN','SGN','CGK','MNL','GMP','PVG','TPE','CEB','CTU','CAN','HGH','MFM','TSA','TSN','DEL','HYD','BOM'] },
+  { id:'asia',     label:'Asia',            color:'#F59E0B', codes:['HKG','BKK','KUL','ICN','SIN','PEK','PUS','HAN','SGN','CGK','MNL','GMP','PVG','TPE','CEB','CTU','CAN','HGH','MFM','TSA','TSN','DEL','HYD','BOM','BLR'] },
   { id:'na',       label:'North America',   color:'#3B82F6', codes:['ORD','LAX','SFO','HNL','IAH','JFK','SEA','YVR','DEN','EWR','YYZ','IAD','MEX','YUL','ATL','DTW','MSP','SLC','BOS'] },
   { id:'europe',   label:'Europe',          color:'#10B981', codes:['FRA','LHR','CDG','BRU','IST','MUC','GVA','MXP','FCO','WAW','ZRH','ARN','VIE'] },
   { id:'oceania',  label:'Oceania',         color:'#06B6D4', codes:['AKL','SYD'] },
   { id:'latam',    label:'South America',   color:'#A855F7', codes:(typeof freedomOps==='function' ? freedomOps('ANA').map(o=>o.dest) : []), note:'Fifth-freedom flights: the Tokyo aircraft continues from Houston' },
-  { id:'domestic', label:'Japan',           color:'#EC4899', codes:['OKA','FUK','ITM','NGO','CTS'] },
-  { id:'kix',      label:'Osaka KIX',       color:'#60A5FA', codes:KIX_CODES, hub:'KIX', note:'Flights from the Osaka hub' },
+  // every domestic route on the terminal map: the trunk routes in flights.js + the Haneda domestic timetable
+  { id:'domestic', label:'Japan',           color:'#EC4899', domestic:true, codes:[...new Set([...Object.keys(SCHEDULE).filter(c=>SCHEDULE[c].domestic), ...DOM_ROUTES.codes('ANA')])], note:'All domestic routes from Tokyo' },
+  { id:'kix',      label:'Osaka KIX hub',   color:'#60A5FA', codes:KIX_CODES, hub:'KIX', note:'A separate network from the Osaka hub' },
 ];
+// any Tokyo route missing from the lists above goes to the region its airport lies in
+Object.keys(SCHEDULE).forEach(c => {
+  if (SCHEDULE[c].domestic || REGIONS.some(r => !r.hub && r.codes.includes(c)) || !AIRPORTS[c]) return;
+  const { lat, lng } = AIRPORTS[c], id = lng < -30 ? (lat < 12 ? 'latam' : 'na') : (lng < 65 && lat > 30) ? 'europe' : (lat < -10 && lng > 110) ? 'oceania' : 'asia';
+  REGIONS.find(r => r.id === id).codes.push(c);
+});
 
 /* ─── Detail panel content for one destination (same data as before) ─── */
 function destDetailHTML(code) {
+  if(!SCHEDULE[code] && DOM_ROUTES.has('ANA',code)) return DOM_ROUTES.detailHTML('ANA',code,SCHEDULE);
   const ap=AIRPORTS[code], s=SCHEDULE?SCHEDULE[code]:null, v=typeof VIA_CONNECTIONS!=='undefined'?VIA_CONNECTIONS[code]:null, fo=s?null:freedomFor(code);
   let html='';
   if(s){
@@ -279,6 +293,7 @@ function rowData(code, hub) {
       times:(s.outDeps||[]).map(toHH), tz:'JST from KIX', price:s.prices?.e, dur:s.dur, no:(s.nos||[])[0], badge: kpo&&!ks ? kpo.name : '' };
   }
   const s=SCHEDULE[code];
+  if(!s && DOM_ROUTES.has('ANA',code)) return { ...base, ...DOM_ROUTES.row('ANA',code,SCHEDULE) };
   if(s) return { ...base, freq:freqLabel(s,code), ac:[...new Set(s.ac)].map(a=>ACFT_SHORT[a]).join(' · '), times:s.outDeps.map(toHH), tz:'JST', price:s.prices?.e, dur:s.dur, no:s.nos[0] };
   const fo=freedomFor(code);
   if(fo) return { ...base, freq:'Daily', ac:ACFT_SHORT[fo.ac[0]], times:[foLocal(fo.outDeps[0],fo.via)], tz:'local, from '+fo.via, price:fo.prices?.e, dur:fo.dur, no:fo.nos[0], badge:'5th freedom' };
@@ -288,20 +303,20 @@ function rowData(code, hub) {
 }
 
 window.DEST_CFG = {
-  regions: REGIONS, flags: FLAGS, rowData, detailHTML: destDetailHTML, bookUrl: 'index.html',
+  regions: REGIONS, flags: FLAGS, rowData, detailHTML: destDetailHTML, bookUrl: 'index.html', allLabel: 'All · Tokyo',
   hubs: { NRT: { code: 'NRT', lat: 35.7647, lng: 140.3865, color: '#C9A84C', label: 'Tokyo NRT' }, KIX: { code: 'KIX', lat: 34.4347, lng: 135.244, color: '#3B82F6', label: 'Osaka KIX', labelLeft: true } },
   // route segments drawn for a destination: Tokyo (or the US gateway for fifth-freedom cities) and Osaka
   routes(code) {
     const out = [], fo = !SCHEDULE[code] && freedomFor(code);
     if (fo) out.push(['NRT', fo.via], [fo.via, code]);
-    else if (SCHEDULE[code] || (typeof VIA_CONNECTIONS !== 'undefined' && VIA_CONNECTIONS[code])) out.push(['NRT', code]);
+    else if (SCHEDULE[code] || DOM_ROUTES.has('ANA', code) || (typeof VIA_CONNECTIONS !== 'undefined' && VIA_CONNECTIONS[code])) out.push(['NRT', code]);
     if (KIX_CODES.includes(code)) out.push(['KIX', code, '#60A5FA']);
     return out;
   },
 };
 </script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/destinations-page.js?v=1"></script>
+<script type="module" src="js/destinations-page.js?v=3"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

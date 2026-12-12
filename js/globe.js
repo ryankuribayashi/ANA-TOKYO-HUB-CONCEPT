@@ -105,7 +105,7 @@ export function createGlobe(container, opts = {}) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = h;
     const hit = new THREE.Mesh(hitGeo, hitMat); hit.position.y = h; hit.userData.code = p.code; hitMeshes.push(hit);
     g.add(stem, headM, glow, hit); pinGroup.add(g);
-    const el = document.createElement('div'); el.className = 'gl-pin-label' + (hub ? ' hub' : ''); el.innerHTML = hub ? `<b>${p.label || p.code}</b>` : `<b>${p.code}</b><span>${p.city || ''}</span>`;
+    const el = document.createElement('div'); el.className = 'gl-pin-label' + (hub ? ' hub' : '') + (p.compact ? ' compact' : ''); el.innerHTML = hub ? `<b>${p.label || p.code}</b>` : `<b>${p.code}</b><span>${p.city || ''}</span>`;
     if (hub) el.style.background = p.color;
     el.addEventListener('click', e => { e.stopPropagation(); opts.onPick && opts.onPick(p.code); });
     const lab = new CSS2DObject(el); lab.position.y = h + 0.006; lab.center.set(p.labelLeft ? 1.08 : -0.08, 0.5); g.add(lab);
@@ -179,23 +179,26 @@ export function createGlobe(container, opts = {}) {
   labels.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; lastUser = performance.now(); if (fly) { fly = null; controls.enabled = true; } });
   controls.addEventListener('start', () => { lastUser = performance.now(); });
   labels.domElement.addEventListener('pointermove', e => {
-    setPtr(e); const h = ray.intersectObjects(hitMeshes)[0], eh = ray.intersectObject(earth)[0];
+    setPtr(e); const h = ray.intersectObjects(hitMeshes.filter(m => pins[m.userData.code].g.visible))[0], eh = ray.intersectObject(earth)[0];
     const code = h && (!eh || h.distance < eh.distance + 0.01) ? h.object.userData.code : null;
     if (code !== hover) { if (hover && pins[hover]) pins[hover].el.classList.remove('hover'); hover = code; if (code) pins[code].el.classList.add('hover'); labels.domElement.style.cursor = code ? 'pointer' : ''; }
   });
   labels.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; down = null;
-    setPtr(e); const h = ray.intersectObjects(hitMeshes)[0], eh = ray.intersectObject(earth)[0];
+    setPtr(e); const h = ray.intersectObjects(hitMeshes.filter(m => pins[m.userData.code].g.visible))[0], eh = ray.intersectObject(earth)[0];
     if (h && (!eh || h.distance < eh.distance + 0.01)) { opts.onPick && opts.onPick(h.object.userData.code); return; }
     if (eh && opts.onRegionClick) {                                    // a click on land: the region of the nearest destination
-      let best = null, bd = 30 * DEG; Object.values(pins).forEach(p => { if (p.hub || !p.region) return; const a = p.n.angleTo(eh.point); if (a < bd) { bd = a; best = p; } });
+      let best = null, bd = 30 * DEG; Object.values(pins).forEach(p => { if (p.hub || !p.region || !p.g.visible) return; const a = p.n.angleTo(eh.point); if (a < bd) { bd = a; best = p; } });
       if (best) opts.onRegionClick(best.region, best.code);
     }
   });
 
   // ── state shown on the globe: which pins / arcs / labels are emphasised ──
-  let focus = { codes: null, route: null };
-  function setFocus(codes, route) { focus = { codes: codes ? new Set(codes) : null, route: route || null }; }
+  let focus = { codes: null, route: null, hub: null }, shown = null;
+  // focus: the region's codes (their route lines appear), an optional selected route, and which hub's routes to draw
+  function setFocus(codes, route, hub) { focus = { codes: codes ? new Set(codes) : null, route: route || null, hub: hub || null }; }
+  // the pin layer: only these codes (hubs included) are on the globe at all
+  function setVisible(codes) { shown = codes ? new Set(codes) : null; }
 
   // ── loop ──────────────────────────────────────────────────────────────────
   function resize() {
@@ -238,16 +241,18 @@ export function createGlobe(container, opts = {}) {
     const sc = Math.max(0.12, Math.min(2.2, (dist - 1) * 1.1));
     Object.values(pins).forEach(p => {
       const inF = !focus.codes || focus.codes.has(p.code) || p.hub, sel = focus.route === p.code, facing = p.n.dot(camDir);
-      p.g.visible = inF || facing > 0; p.g.scale.setScalar(sc); p.head.scale.setScalar(p.base * (sel ? 1.8 : inF ? 1 : 0.6));
+      p.g.visible = (!shown || shown.has(p.code)) && (inF || facing > 0); p.g.scale.setScalar(sc); p.head.scale.setScalar(p.base * (sel ? 1.8 : inF ? 1 : 0.6));
       p.glow.scale.setScalar((p.hub ? 0.05 : 0.025) * (sel ? 1.8 + 0.3 * Math.sin(pt * 5) : inF ? 1 : 0.5));
       p.head.material.opacity = p.stem.material.opacity = inF ? 1 : 0.3; p.head.material.transparent = !inF;
       const showLab = facing > 0.2 && (p.hub || sel || (focus.codes && focus.codes.has(p.code)) || (!focus.codes && dist < 1.6));
-      p.el.classList.toggle('show', showLab); p.el.classList.toggle('sel', sel);
+      p.el.classList.toggle('show', showLab && p.g.visible && (!p.compact || sel || dist < 1.3)); p.el.classList.toggle('sel', sel);
     });
     rings.forEach((m, i) => { const k = ((pt * 0.6 + i * 0.5) % 1); m.scale.setScalar((0.01 + k * 0.05) * sc); m.material.opacity = (1 - k) * 0.8; });
     Object.entries(arcs).forEach(([key, A]) => {
-      const code = key.split('>')[1], inF = !focus.codes || focus.codes.has(code), sel = focus.route === code;
-      const target = sel ? 1.0 : focus.route ? 0.12 : inF ? (focus.codes ? 0.75 : 0.42) : 0.05;
+      const [from, code] = key.split('>'), sel = focus.route === code;
+      const hubOk = !focus.hub || (focus.hub === 'KIX' ? from === 'KIX' : from !== 'KIX');
+      const inF = !!focus.codes && hubOk && focus.codes.has(code);
+      const target = !inF ? 0 : sel ? 1.0 : focus.route ? 0.12 : 0.75;
       A.op += (target - A.op) * Math.min(1, dt * 4);
       A.base.material.opacity = A.op * 0.55; A.flow.material.opacity = Math.min(1, A.op * 1.4);
       A.base.material.linewidth = sel ? 2.2 : 1.3; A.flow.material.linewidth = sel ? 3.4 : 2.4;
@@ -260,7 +265,7 @@ export function createGlobe(container, opts = {}) {
   requestAnimationFrame(tick);
 
   return {
-    arc, pins, setFocus, fitPoints, patch,
+    arc, pins, setFocus, setVisible, fitPoints, patch, addPin: p => pins[p.code] || addPin(p, false),
     flyHome: () => { setFocus(null); spin.on = true; lastUser = 0; newDrift(); flyTo(camera.position.clone().normalize(), 2.75, 2200); },
     setPanel: px => { offT = px; },
     get spinning() { return spin.on; },

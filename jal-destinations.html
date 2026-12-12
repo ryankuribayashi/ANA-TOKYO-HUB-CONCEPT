@@ -50,6 +50,10 @@ body.gl-full { overflow: hidden; background: #02060f; }
 .gl-pin-label b { font-weight: 800; letter-spacing: .04em; }
 .gl-pin-label span { margin-left: 5px; color: rgba(255,255,255,0.72); font-weight: 500; }
 .gl-pin-label.show, .gl-pin-label.hover { display: block; }
+.gl-pin-label.compact { padding: 1px 5px; font-size: 10px; } .gl-pin-label.compact span { display: none; }
+.gl-pin-label.compact.hover span, .gl-pin-label.compact.sel span { display: inline; }
+.gl-rsep { width: 1px; align-self: stretch; background: rgba(255,255,255,0.18); margin: 2px 4px; }
+.gl-rb-hub { border-style: dashed; }
 .gl-pin-label.hub { background: rgba(201,168,76,0.92); color: #0A1628; border-color: transparent; }
 .gl-pin-label.sel { background: #fff; color: #0A1628; } .gl-pin-label.sel span { color: #4B5563; }
 .gl-pin-label:hover { border-color: var(--gold); }
@@ -177,10 +181,10 @@ body.gl-full { overflow: hidden; background: #02060f; }
   <div class="gl-title gl-glass">
     <div class="gl-tag">Tokyo Mega Hub · Route network</div>
     <h1>Destinations</h1>
-    <div class="gl-stats"><b id="glTotal">0</b> destinations · <b id="glCountries">0</b> countries &amp; territories · hub Tokyo NRT</div>
+    <div class="gl-stats"><b id="glTotal">0</b> destinations · <b id="glCountries">0</b> countries &amp; territories from Tokyo NRT</div>
     <div class="gl-regions" id="glRegions"></div>
   </div>
-  <div class="gl-legend gl-glass"><span><i style="background:#C8102E"></i>Tokyo hub</span><span>Pins = destinations · lines = routes</span></div>
+  <div class="gl-legend gl-glass"><span><i style="background:#C8102E"></i>Tokyo hub</span><span>Pick a region to see its routes</span></div>
   <div class="gl-hint gl-glass" id="glHint">Drag to spin · scroll to zoom · pick a region or click a pin</div>
   <aside class="gl-panel" id="glPanel" aria-hidden="true">
     <div class="gl-ph" id="glPh"></div>
@@ -191,6 +195,8 @@ body.gl-full { overflow: hidden; background: #02060f; }
 
 <script src="js/airports.js?v=11"></script>
 <script src="js/flights.js?v=21"></script>
+<script src="js/domestic.js?v=1"></script>
+<script src="js/jp-airports.js?v=1"></script>
 <script>
 /* ─── JAL network data ─── */
 const JD_REGIONS = {
@@ -258,24 +264,29 @@ function jdDetailHTML(code) {
   return html.replace(/jdp-/g, 'dp-');
 }
 
-const JD_LABELS = { asia:'Asia', na:'North America', europe:'Europe', me:'Middle East', oceania:'Oceania', latam:'South America' };
+const JD_LABELS = { domestic:'Japan', asia:'Asia', na:'North America', europe:'Europe', me:'Middle East', oceania:'Oceania', latam:'South America' };
 window.DEST_CFG = {
-  flags: JD_FLAGS, bookUrl: 'jal.html', detailHTML: jdDetailHTML,
+  flags: { ...JD_FLAGS, Japan: '🇯🇵' }, bookUrl: 'jal.html', allLabel: 'All',
+  detailHTML: code => !JAL_SCHEDULE[code] && DOM_ROUTES.has('JAL', code) ? DOM_ROUTES.detailHTML('JAL', code, JAL_SCHEDULE) : jdDetailHTML(code),
   hubs: { NRT: { code: 'NRT', lat: 35.7647, lng: 140.3865, color: '#C8102E', label: 'Tokyo NRT' } },
-  regions: Object.entries(JD_REGIONS).map(([id, codes]) => ({ id, label: JD_LABELS[id], color: JD_REGION_COLORS[id], codes,
+  regions: [...Object.entries(JD_REGIONS).map(([id, codes]) => ({ id, label: JD_LABELS[id], color: JD_REGION_COLORS[id], codes,
     note: id === 'latam' ? 'Fifth-freedom flights: the Tokyo aircraft continues from Dallas' : '' })),
+    // every JAL domestic route on the terminal map: trunk routes + the Haneda domestic timetable
+    { id: 'domestic', label: 'Japan', color: '#EC4899', domestic: true, note: 'All domestic routes from Tokyo',
+      codes: [...new Set([...Object.keys(JAL_SCHEDULE).filter(c => JAL_SCHEDULE[c].domestic), ...DOM_ROUTES.codes('JAL')])] }],
   rowData(code) {
     const ap = AIRPORTS[code]; if (!ap) return null;
-    const base = { code, city: ap.city, flag: JD_FLAGS[ap.country] || '🌍' }, s = JAL_SCHEDULE[code];
+    const base = { code, city: ap.city, flag: JD_FLAGS[ap.country] || '🇯🇵' }, s = JAL_SCHEDULE[code];
+    if (!s && DOM_ROUTES.has('JAL', code)) return { ...base, ...DOM_ROUTES.row('JAL', code, JAL_SCHEDULE) };
     if (s) return { ...base, freq: jdFreqLabel(s), ac: [...new Set(s.ac)].map(a => JD_ACFT_SHORT[a]).join(' · '), times: s.outDeps.map(jdToHH), tz: 'JST', price: s.prices?.e, dur: s.dur, no: s.nos?.[0] };
     const fo = jdFreedomFor(code);
     if (fo) return { ...base, freq: 'Daily', ac: JD_ACFT_SHORT[fo.ac[0]], times: [jdLocal(fo.outDeps[0], fo.via)], tz: 'local, from ' + fo.via, price: fo.prices?.e, dur: fo.dur, no: fo.nos[0], badge: '5th freedom' };
     return null;
   },
-  routes(code) { const fo = !JAL_SCHEDULE[code] && jdFreedomFor(code); return fo ? [['NRT', fo.via], [fo.via, code]] : JAL_SCHEDULE[code] ? [['NRT', code]] : []; },
+  routes(code) { const fo = !JAL_SCHEDULE[code] && jdFreedomFor(code); return fo ? [['NRT', fo.via], [fo.via, code]] : (JAL_SCHEDULE[code] || DOM_ROUTES.has('JAL', code)) ? [['NRT', code]] : []; },
 };
 </script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/destinations-page.js?v=1"></script>
+<script type="module" src="js/destinations-page.js?v=3"></script>
 </body>
 </html>
