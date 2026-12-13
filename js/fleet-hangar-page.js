@@ -1,6 +1,6 @@
 // Fleet page ⇄ hangar: builds the hangar from the page's fleet data (FLEET_DATA / JF_DATA) and opens the page's
 // existing fleet sheet as a sidebar when the drone flies in to an aircraft. Config: window.HANGAR_CFG.
-import { createHangar } from './hangar3d.js?v=3';
+import { createHangar } from './hangar3d.js?v=8';
 /* global NETWORK */
 const C = window.HANGAR_CFG, wrap = document.getElementById('hangar');
 const MODELS = { '777-9': '779', '777-8': '778', '787-10': '78J', '787-9': '789', '787-8': '788', 'a350-1000': '351', 'a350-900': '359', 'a321xlr': '321' };
