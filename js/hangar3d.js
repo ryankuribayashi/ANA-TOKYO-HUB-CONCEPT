@@ -77,24 +77,25 @@ const paint = (extra = {}) => new THREE.MeshPhysicalMaterial({ color: 0xffffff, 
 
 // JAL tsurumaru (simplified): red disc, white crane whose wings follow the rim, "JAL" below the head
 function drawTsuru(c, x, y, rx, ry, withText = true) {
+  const RED = '#D21F30';
   c.save(); c.translate(x, y); c.scale(rx, ry);
-  c.fillStyle = '#D7192D'; c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffffff';
-  // the crane's wings sweep round the inside of the rim from the head to the bottom, feathered at the tips
+  c.fillStyle = RED; c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-0.03, -0.36, 0.66, 0.6, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#fff'; c.lineCap = 'round';
   [-1, 1].forEach(s => {
-    c.beginPath();
-    const A0 = -1.25, A1 = 1.38, ro = 0.86, ri = 0.56;
-    for (let i = 0; i <= 24; i++) { const a = A0 + (A1 - A0) * i / 24; c.lineTo(s * Math.cos(a - Math.PI / 2 + Math.PI / 2) * ro * Math.sin(a + Math.PI / 2) * 0 + s * ro * Math.sin(Math.PI / 2 + a) * 0 + s * ro * Math.cos(a), ro * Math.sin(a)); }
-    // feather notches along the trailing edge of the wing tip
-    for (let i = 0; i <= 5; i++) { const a = A1 - i * 0.07, r = i % 2 ? ri + 0.12 : ri + 0.02; c.lineTo(s * r * Math.cos(a), r * Math.sin(a)); }
-    for (let i = 0; i <= 24; i++) { const a = A1 - 0.35 - (A1 - 0.35 - (A0 + 0.25)) * i / 24, r = ri + 0.06 * Math.sin(i / 24 * Math.PI); c.lineTo(s * r * Math.cos(a), r * Math.sin(a)); }
-    c.closePath(); c.fill();
+    c.save(); c.scale(s, 1);
+    c.lineWidth = 0.035; c.beginPath(); c.arc(0, -0.04, 0.86, -1.28, -0.12); c.stroke();          // rim / wing split
+    c.lineWidth = 0.03;
+    for (let k = 0; k < 4; k++) { const a = 0.02 + k * 0.2; c.beginPath(); c.moveTo(Math.cos(a - 0.22) * 0.6, Math.sin(a - 0.22) * 0.6 + 0.05); c.quadraticCurveTo(Math.cos(a - 0.05) * 0.8, Math.sin(a - 0.05) * 0.8, Math.cos(a) * 0.97, Math.sin(a) * 0.97); c.stroke(); }
+    c.restore();
   });
-  // neck and head with the red crest
-  c.beginPath(); c.moveTo(-0.07, -0.86); c.quadraticCurveTo(0, -0.55, 0.07, -0.86); c.closePath(); c.fill();
-  c.beginPath(); c.ellipse(0, -0.8, 0.13, 0.11, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#D7192D'; c.beginPath(); c.ellipse(0, -0.84, 0.05, 0.04, 0, 0, Math.PI * 2); c.fill();
-  if (withText) { c.fillStyle = '#fff'; c.font = 'italic 900 0.42px Inter, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('JAL', 0, 0.22); }
+  // neck: from the head, down and to the left, curling back into the body
+  c.strokeStyle = RED; c.lineCap = 'round'; c.lineWidth = 0.14;
+  c.beginPath(); c.moveTo(0.17, -0.58); c.bezierCurveTo(-0.08, -0.44, -0.32, -0.16, -0.24, 0.08); c.stroke();
+  c.lineWidth = 0.22; c.beginPath(); c.moveTo(-0.25, 0.02); c.bezierCurveTo(-0.22, 0.2, -0.1, 0.3, 0.02, 0.36); c.stroke();
+  c.fillStyle = RED; c.beginPath(); c.ellipse(0.16, -0.64, 0.15, 0.1, -0.2, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(0.08, -0.7); c.lineTo(-0.5, -0.6); c.lineTo(0.06, -0.6); c.closePath(); c.fill();   // beak
+  if (withText) { c.fillStyle = '#fff'; c.font = 'italic 900 0.3px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('JAL', 0.02, 0.64); }
   c.restore();
 }
 
@@ -226,14 +227,25 @@ function sharedParts() {
 // ── aircraft ────────────────────────────────────────────────────────────────
 function buildAircraft(key, airline, reg, S) {
   const sp = SPECS[key], L = sp.L, Rw = sp.Dw / 2, Rh = sp.Dh / 2, R = Rw, E = sp.eng;
-  const nLen = sp.nose.len * sp.Dh, tn = 1 - nLen / L, tt = sp.tailLen;
+  // nose: [crown taper length, chin taper length, nose-tip drop below the centre-line, crown curvature] (m, from side-on photos)
+  const NZ = { '777x': [8.8, 4.6, 0.53, 1.9], a350: [8.1, 4.3, 1.25, 1.8], '787': [7.9, 4.1, 1.0, 1.8], a321: [4.7, 2.7, 0.5, 1.9] }[sp.fam];
+  // tail cone: [length (fraction of L), crown drop at the tail end, end height, end width] (fractions of the diameter)
+  const TL = { '777x': [0.215, 0.18, 0.15, 0.11], a350: [0.25, 0.21, 0.14, 0.1], '787': [0.245, 0.2, 0.15, 0.11], a321: [0.26, 0.2, 0.16, 0.12] }[sp.fam];
+  const se = (u, p) => Math.pow(Math.max(0, 1 - Math.pow(1 - clamp(u, 0, 1), p)), 1 / p);
+  const [nLt, nLb, nDrop, nP] = NZ, tn = 1 - nLt / L, tt = TL[0];
   const zOf = t => -L / 2 + t * L;
-  // cross-section: ellipse (rx, ry) about a centre-line that droops at the nose and sweeps up at the tail
+  // section at t: crown, chin and half-width (relative to the fuselage centre-line); upper/lower halves are ellipses
   const prof = t => {
-    if (t > tn) { const k = (t - tn) / (1 - tn), f = Math.sqrt(Math.max(0, 1 - Math.pow(k, sp.nose.p))); return { rx: Rw * f, ry: Rh * Math.sqrt(Math.max(0, 1 - Math.pow(k, sp.nose.p * 0.92))), yc: -Rh * sp.nose.drop * k * k }; }
-    if (t < tt) { const k = 1 - t / tt, f = 1 - 0.88 * Math.pow(k, 1.25); return { rx: Rw * f, ry: Rh * (1 - 0.8 * Math.pow(k, 1.3)), yc: Rh * 0.6 * Math.pow(k, 1.55) }; }
-    return { rx: Rw, ry: Rh, yc: 0 };
+    let top = Rh, bot = -Rh, w = Rw;
+    const dN = (1 - t) * L;
+    if (dN < nLt) { const tip = -nDrop; top = tip + (Rh - tip) * se(dN / nLt, nP); bot = dN < nLb ? tip - (tip + Rh) * se(dN / nLb, 2.1) : -Rh; w = Rw * se(dN / ((nLt + nLb) * 0.55), 2); }
+    if (t < tt) {
+      const u = t / tt, topEnd = Rh - TL[1] * sp.Dh, botEnd = topEnd - TL[2] * sp.Dh, wEnd = TL[3] * sp.Dw / 2;
+      top = topEnd + (Rh - topEnd) * (1 - Math.pow(1 - u, 2.4)); bot = botEnd + (-Rh - botEnd) * (1 - Math.pow(1 - u, 2)); w = wEnd + (Rw - wEnd) * (1 - Math.pow(1 - u, 1.8));
+    }
+    return { w, top, bot, mid: (top + bot) / 2 };
   };
+  const surf = (t, th) => { const p = prof(t), c = Math.cos(th); return { x: p.w * Math.sin(th), y: p.mid + (c > 0 ? p.top - p.mid : p.mid - p.bot) * c, z: zOf(t) }; };
   // gear and wing placed from the real wheelbase
   const zNG = L / 2 - sp.ng, zMG = zNG - sp.wb;
   const b = sp.span / 2, bMain = (sp.fold || sp.span) / 2, tanS = Math.tan(sp.sweep * DEG), tanD = Math.tan(sp.dih * DEG);
@@ -259,23 +271,23 @@ function buildAircraft(key, airline, reg, S) {
   const ts = [];
   for (let i = 0; i <= 30; i++) ts.push(tt * Math.pow(i / 30, 0.85));
   for (let i = 1; i <= 24; i++) ts.push(tt + (tn - tt) * i / 24);
-  for (let i = 1; i <= 36; i++) ts.push(tn + (1 - tn) * (1 - Math.pow(1 - i / 36, 1.7)));
+  for (let i = 1; i <= 48; i++) ts.push(tn + (1 - tn) * (1 - Math.pow(1 - i / 48, 1.6)));
   {
     const S2 = 72, pos = [], uv = [], idx = [];
-    ts.forEach(t => { const { rx, ry, yc } = prof(t); for (let j = 0; j <= S2; j++) { const th = j / S2 * Math.PI * 2; pos.push(rx * Math.sin(th), cy + yc + ry * Math.cos(th), zOf(t)); uv.push(t, j / S2); } });
+    ts.forEach(t => { for (let j = 0; j <= S2; j++) { const th = j / S2 * Math.PI * 2, p = surf(t, th); pos.push(p.x, cy + p.y, p.z); uv.push(t, j / S2); } });
     for (let i = 0; i < ts.length - 1; i++) for (let j = 0; j < S2; j++) { const a = i * (S2 + 1) + j, b2 = a + S2 + 1; idx.push(a, b2, a + 1, a + 1, b2, b2 + 1); }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx); geo.computeVertexNormals();
-    const { map, bump } = bodyTextures(sp, airline, reg, { tn, tt, L, R: (Rw + Rh) / 2, finT: 1 - (1 - sp.finFromTail) });
+    const { map, bump } = bodyTextures(sp, airline, reg, { tn, tt, L, R: (Rw + Rh) / 2, surf });
     const mat = paint({ map, bumpMap: bump, bumpScale: 0.35, side: THREE.DoubleSide });
     add(new THREE.Mesh(geo, mat));
     g.userData.bodyMat = mat;
     const tail = prof(0);
-    const apu = new THREE.Mesh(new THREE.CircleGeometry(1, 24), S.dark); apu.scale.set(tail.rx, tail.ry, 1); apu.position.set(0, cy + tail.yc, -L / 2 - 0.01); apu.rotation.y = Math.PI; body.add(apu);
+    const apu = new THREE.Mesh(new THREE.CircleGeometry(1, 24), S.dark); apu.scale.set(tail.w * 0.7, (tail.top - tail.bot) * 0.35, 1); apu.position.set(0, cy + tail.mid, -L / 2 - 0.01); apu.rotation.y = Math.PI; body.add(apu);
   }
   // wing-to-body fairing
-  { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), S.fairing); f.scale.set(Rw * 1.0, Rh * 0.5, chordAt(R) * 0.78); f.position.set(0, cy - 0.62 * Rh, zLE(R) - chordAt(R) * 0.5); add(f); }
+  { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), S.fairing); f.scale.set(Rw * 0.98, Rh * 0.42, chordAt(R) * 0.82); f.position.set(0, cy - 0.68 * Rh, zLE(R) - chordAt(R) * 0.52); add(f); }
 
   // wings, wingtips (787 raked · 777X folding · A350 curved · A321 sharklet)
   const wingGeos = [];
@@ -332,7 +344,7 @@ function buildAircraft(key, airline, reg, S) {
   // fin, built to reach the published overall height
   {
     const zf = -L / 2 + sp.finFromTail * L, crf = sp.finRootC * L, ctf = sp.finTipC, tf = Math.tan(sp.finSweep * DEG);
-    const tF = (zf + L / 2) / L, pf = prof(tF), y0 = cy + pf.yc + pf.ry * 0.86, y1 = finTop;
+    const tF = (zf + L / 2) / L, pf = prof(tF), y0 = cy + pf.top - 0.15, y1 = finTop;
     const secs = [0, 0.5, 1].map(k => ({ le: V(0, y0 + (y1 - y0) * k, zf - (y1 - y0) * k * tf), c: AFT, t: V(1, 0, 0), chord: crf + (ctf - crf) * k, th: (crf + (ctf - crf) * k) * 0.1 }));
     secs[0].le.y -= 0.6;
     const geo = loft(secs);
@@ -342,7 +354,7 @@ function buildAircraft(key, airline, reg, S) {
     const fin = new THREE.Mesh(geo, [paint({ map: finTexture(airline, ext, +1) }), paint({ map: finTexture(airline, ext, -1) })]);
     add(fin);
     g.userData.finTopZ = zf - (y1 - y0) * tf - ctf / 2;
-    const tl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), S.navWhite); tl.position.set(0, cy + prof(0).yc, -L / 2 - 0.1); body.add(tl);
+    const tl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), S.navWhite); tl.position.set(0, cy + prof(0).mid, -L / 2 - 0.1); body.add(tl);
   }
   // engines + pylons
   [-1, 1].forEach(s => {
@@ -377,7 +389,7 @@ function buildAircraft(key, airline, reg, S) {
       const door = new THREE.Mesh(new THREE.BoxGeometry(0.05, (topY - ax) * 0.75, 1.5), S.fairing);
       door.position.set(x + s * 0.42, topY - (topY - ax) * 0.4, zMG - 0.2); add(door);
     });
-    const rn = sp.fam === 'a321' ? 0.39 : 0.53, topN = cy - Rh * 0.88 + prof((zNG + L / 2) / L).yc;
+    const rn = sp.fam === 'a321' ? 0.39 : 0.53, topN = cy + prof((zNG + L / 2) / L).bot + 0.15;
     const ns = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, topN - rn, 12), S.gear); ns.position.set(0, (topN + rn) / 2, zNG); add(ns);
     const nl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, (topN - rn) * 0.45, 12), S.chrome); nl.position.set(0, rn + (topN - rn) * 0.3, zNG); add(nl);
     const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.3), S.gearDark); tl.position.set(0, rn + 0.45, zNG + 0.22); tl.rotation.x = 0.5; add(tl);
@@ -418,10 +430,17 @@ function bodyTextures(sp, airline, reg, f) {
   for (let z = (1 - sp.doors[sp.doors.length - 1] - 0.012) * L - 2.5; z < (tn - 0.006) * L; z += sp.win.pitch) {
     const t = z / L; if (t < tt + 0.01 || doorsT.some(d => Math.abs(d - t) * L < (sp.fam === 'a321' ? 0.6 : 1.05))) continue; winList.push(t);
   }
-  const k = u => X(tn + (1 - tn) * u);
-  const deck = sp.fam === 'a350' ? [[[0.36, 4], [0.52, 4], [0.5, 30], [0.34, 30]], [[0.33, 34], [0.5, 34], [0.47, 62], [0.31, 60]]]
-    : sp.fam === '787' ? [[[0.38, 6], [0.53, 6], [0.5, 34], [0.35, 34]], [[0.34, 38], [0.49, 38], [0.45, 64], [0.32, 62]]]
-      : [[[0.42, 5], [0.55, 5], [0.53, 26], [0.4, 26]], [[0.38, 30], [0.52, 30], [0.5, 50], [0.36, 50]], [[0.33, 54], [0.45, 54], [0.42, 66], [0.31, 64]]];
+  // flight-deck glazing, side elevation: (metres aft of the nose tip, metres above the centre-line), with the frame posts
+  // glazed band runs from the nose (front panes, split on the centre-line) back along the side; posts split it into panes
+  const DECK = {
+    '777x': { poly: [[0, 0.5], [0, 1.02], [1.45, 1.06], [2.78, 1.12], [2.74, 0.44], [1.3, 0.46]], posts: [1.52, 2.15], slope: 0.12 },
+    a350: { poly: [[0, 0.36], [0, 1.12], [2.3, 1.22], [3.15, 1.12], [3.2, 0.34], [1.95, 0.36]], posts: [2.3], slope: 0.25, mask: [[0, 0.27], [0, 1.2], [2.3, 1.3], [3.27, 1.2], [3.32, 0.26], [1.9, 0.27]] },
+    '787': { poly: [[0, 0.28], [0, 1.06], [2.25, 1.13], [3.5, 1.15], [3.55, 0.3], [1.8, 0.28]], posts: [2.3], slope: 0.22 },
+    a321: { poly: [[0, 0.28], [0, 0.8], [1.3, 0.84], [2.3, 0.92], [2.28, 0.25], [1.05, 0.26]], posts: [1.38, 1.85], slope: 0.12 },
+  }[sp.fam];
+  const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const segD = (x, y, [[ax, ay], [bx, by]]) => { const dx = bx - ax, dy = by - ay, u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(x - ax - u * dx, y - ay - u * dy); };
+  const edgeD = (x, y, P) => Math.min(...P.map((p, i) => segD(x, y, [p, P[(i + 1) % P.length]])));
   const map = draw(W, H, c => {
     c.fillStyle = '#F6F7F8'; c.fillRect(0, 0, W, H);
     // belly: Boeing/Airbus light grey, kept off the ANA bands
@@ -460,32 +479,58 @@ function bodyTextures(sp, airline, reg, f) {
         c.fillStyle = '#0D131B'; c.beginPath(); c.roundRect(x - ww * 0.4, Y(winA, s) - wh * 0.35, ww * 0.8, wh * 0.7, 6); c.fill();
         c.fillStyle = '#6B7480'; c.fillRect(x + dw * 0.18, y + dh * 0.08, dw * 0.12, 4);
       });
-      // flight deck (+ the A350's black mask)
-      if (sp.fam === 'a350') { c.fillStyle = '#0A0D12'; c.beginPath(); c.moveTo(k(0.31), Y(0, s)); c.lineTo(k(0.56), Y(0, s)); c.lineTo(k(0.53), Y(68, s)); c.lineTo(k(0.28), Y(72, s)); c.closePath(); c.fill(); }
-      deck.forEach(q => { c.fillStyle = '#0E141C'; c.beginPath(); q.forEach(([u, d]) => c.lineTo(k(u), Y(d, s))); c.closePath(); c.fill();
-        c.strokeStyle = '#3B4450'; c.lineWidth = 3; c.stroke(); });
-      // titles
+      // titles — drawn in metres, reading left→right as seen from this side
+      const M = (dNm, deg, fn) => { c.save(); c.translate(X(1 - dNm / L), Y(deg, s)); c.scale(s > 0 ? -sx : sx, s > 0 ? sy : -sy); fn(); c.restore(); };
+      const L1 = sp.doors[0] * L, L2 = sp.doors[1] * L;
       if (airline === 'ANA') {
-        const tA = 1 - sp.doors[0] - (wide ? 0.035 : 0.06);
-        text('ANA', tA, 56, wide ? 1.05 : 0.8, 'italic 900 {px} Inter, Arial, sans-serif', ANA.navy, s);
-        // the two-stripe mark after the letters
-        c.save(); c.translate(X(tA), Y(56, s)); c.scale(s > 0 ? -1 : 1, s > 0 ? 1 : -1);
-        [[ANA.triton, 1.75], [ANA.navy, 2.05]].forEach(([col, off]) => { c.fillStyle = col; c.beginPath(); const x0 = off * sx, hh = (wide ? 0.95 : 0.75) * sy;
-          c.moveTo(x0, -hh / 2); c.lineTo(x0 + 0.22 * sx, -hh / 2); c.lineTo(x0 + 0.1 * sx, hh / 2); c.lineTo(x0 - 0.12 * sx, hh / 2); c.fill(); });
-        c.restore();
-        text('Inspiration of JAPAN', 1 - (sp.doors[0] + sp.doors[1]) / 2 - 0.05, 57, 0.62, '600 {px} Inter, Arial, sans-serif', ANA.navy, s);
-        // Japanese flag
-        c.save(); c.translate(X(tA + 0.04), Y(57, s)); c.fillStyle = '#fff'; c.fillRect(-0.38 * sx, -0.25 * sy, 0.76 * sx, 0.5 * sy); c.strokeStyle = '#ccc'; c.lineWidth = 1; c.strokeRect(-0.38 * sx, -0.25 * sy, 0.76 * sx, 0.5 * sy);
-        c.fillStyle = '#D7192D'; c.beginPath(); c.ellipse(0, 0, 0.15 * sx, 0.15 * sy, 0, 0, 7); c.fill(); c.restore();
+        const hA = wide ? 1.2 : 0.9, logoAt = L1 + (wide ? 5.4 : 4.2);
+        M(logoAt, 57, () => {
+          c.font = `900 ${hA}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillStyle = ANA.navy;
+          c.save(); c.scale(1.02, 1); c.fillText('ANA', 0, 0.04); c.restore();
+          // the block mark: Triton-blue sliver and a navy bar
+          c.fillStyle = ANA.triton; c.beginPath(); c.moveTo(0.12, hA * 0.45); c.lineTo(0.12 + hA * 0.18, -hA * 0.45); c.lineTo(0.12 + hA * 0.34, -hA * 0.45); c.lineTo(0.12 + hA * 0.16, hA * 0.45); c.fill();
+          c.fillStyle = ANA.navy; c.beginPath(); c.moveTo(0.12 + hA * 0.38, hA * 0.45); c.lineTo(0.12 + hA * 0.56, -hA * 0.45); c.lineTo(0.12 + hA * 0.8, -hA * 0.45); c.lineTo(0.12 + hA * 0.8, hA * 0.45); c.fill();
+        });
+        M(L1 + (wide ? 2.1 : 1.6), 58, () => { c.fillStyle = '#fff'; c.fillRect(-0.42, -0.28, 0.84, 0.56); c.strokeStyle = '#c9cdd2'; c.lineWidth = 0.02; c.strokeRect(-0.42, -0.28, 0.84, 0.56);
+          c.fillStyle = '#D21F30'; c.beginPath(); c.arc(0, 0, 0.17, 0, 7); c.fill(); });
+        M(Math.max((L1 + L2) / 2 + 3, logoAt + hA * 3.3 + 4.2), 58, () => { c.font = `600 0.62px "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ANA.navy; c.fillText('Inspiration of JAPAN', 0, 0); });
+        // Star Alliance star ahead of the forward door
+        M(L1 - 1.6, 62, () => { c.fillStyle = '#5E6773'; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; c.save(); c.rotate(a); c.beginPath(); c.moveTo(0.06, -0.012); c.lineTo(0.3, 0); c.lineTo(0.1, 0.09); c.closePath(); c.fill(); c.restore(); } });
       } else {
-        text('JAPAN AIRLINES', 1 - (sp.doors[0] + sp.doors[1]) / 2 + 0.005, 54, wide ? 1.15 : 0.85, '900 {px} Inter, Arial, sans-serif', '#151515', s, wide ? 0.27 * L : 0.3 * L);
-        c.save(); c.translate(X(1 - sp.doors[1] + 0.015), Y(56, s)); c.fillStyle = '#fff'; c.fillRect(-0.32 * sx, -0.21 * sy, 0.64 * sx, 0.42 * sy);
-        c.fillStyle = '#D7192D'; c.beginPath(); c.ellipse(0, 0, 0.13 * sx, 0.13 * sy, 0, 0, 7); c.fill(); c.restore();
+        const hJ = wide ? 1.15 : 0.85, len = (L2 - L1) * 0.78;
+        M((L1 + L2) / 2, 54, () => { c.font = `900 ${hJ}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#121212';
+          if ('letterSpacing' in c) c.letterSpacing = (hJ * 0.12) + 'px';
+          const w = c.measureText('JAPAN AIRLINES').width; c.scale(len / w, 1); c.fillText('JAPAN AIRLINES', 0, 0); });
+        M(L1 + 1.9, 55, () => { c.fillStyle = '#fff'; c.fillRect(-0.36, -0.24, 0.72, 0.48); c.strokeStyle = '#c9cdd2'; c.lineWidth = 0.02; c.strokeRect(-0.36, -0.24, 0.72, 0.48); c.fillStyle = '#D21F30'; c.beginPath(); c.arc(0, 0, 0.15, 0, 7); c.fill(); });
       }
       text(airline === 'ANA' ? 'STAR ALLIANCE' : 'oneworld', 1 - sp.doors[0] - 0.012, 64, 0.26, '700 {px} Inter, Arial, sans-serif', '#6B7480', s);
       text(reg, 1 - sp.doors[sp.doors.length - 1] + 0.035, 60, 0.42, '700 {px} Inter, Arial, sans-serif', '#3A424C', s);
       text(sp.name.toUpperCase(), 1 - sp.doors[sp.doors.length - 1] + 0.035, 66, 0.16, '700 {px} Inter, Arial, sans-serif', '#3A424C', s);
     });
+    {
+      const x0 = Math.floor(X(1 - 4.2 / L)), img = c.getImageData(x0, 0, W - x0, H), d = img.data, cw = W - x0;
+      const soft = (v, w) => clamp(v / w, 0, 1);
+      for (let px = 0; px < cw; px++) {
+        const t = (x0 + px + 0.5) / W, dN = (1 - t) * L;
+        for (let py = 0; py < H; py++) {
+          const th = (py + 0.5) / H * Math.PI * 2, p = f.surf(t, th);
+          if (p.y < 0) continue;
+          const o = (py * cw + px) * 4;
+          if (DECK.mask && inPoly(dN, p.y, DECK.mask)) {                       // A350 black "mask"
+            const a = soft(edgeD(dN, p.y, DECK.mask), 0.03); d[o] += (12 - d[o]) * a; d[o + 1] += (14 - d[o + 1]) * a; d[o + 2] += (18 - d[o + 2]) * a;
+          }
+          if (!inPoly(dN, p.y, DECK.poly)) continue;
+          // pane edge distance: outline, the slanted side posts and the centre post
+          const postD = Math.min(...DECK.posts.map(z => Math.abs(dN - (z + (p.y - 0.7) * DECK.slope)))) - 0.07;
+          const e = Math.min(edgeD(dN, p.y, DECK.poly) - 0.025, postD, Math.abs(p.x) - 0.06);
+          const a = soft(e, 0.025); if (a <= 0) { if (DECK.mask) { d[o] = 30; d[o + 1] = 32; d[o + 2] = 36; } continue; }
+          const k2 = clamp((p.y - 0.3) / 0.9, 0, 1), gr = 8 + 40 * k2 * k2, rim = 1 - soft(e, 0.05);   // sky reflection toward the top, dark frame seal at the rim
+          const gl = [gr * 0.8 + 6 - rim * 6, gr * 0.95 + 10 - rim * 8, gr * 1.15 + 16 - rim * 10];
+          d[o] += (gl[0] - d[o]) * a; d[o + 1] += (gl[1] - d[o + 1]) * a; d[o + 2] += (gl[2] - d[o + 2]) * a;
+        }
+      }
+      c.putImageData(img, x0, 0);
+    }
     // grime on the belly and around the gear bays
     const gr = c.createLinearGradient(0, Y(150, 1), 0, Y(180, 1)); gr.addColorStop(0, 'rgba(120,110,95,0)'); gr.addColorStop(1, 'rgba(120,110,95,0.14)');
     c.fillStyle = gr; c.fillRect(0, Y(150, 1), W, Y(210, 1) - Y(150, 1));
@@ -506,28 +551,31 @@ function bodyTextures(sp, airline, reg, f) {
 // fin artwork, drawn as seen from that side (side +1 sees the nose on the left)
 function finTexture(airline, e, side) {
   const W = 1024, H = 1024, zx = z => (z - e.zMin) / (e.zMax - e.zMin) * W, yy = y => H - (y - e.yMin) / (e.yMax - e.yMin) * H;
-  const vx = z => side > 0 ? W - zx(z) : zx(z);              // view-space x
-  const mpx = W / (e.zMax - e.zMin), mpy = H / (e.yMax - e.yMin);
+  const vx = z => side > 0 ? W - zx(z) : zx(z);
+  const mpx = W / (e.zMax - e.zMin), mpy = H / (e.yMax - e.yMin), fh = e.y1 - e.y0;
   return draw(W, H, c => {
-    const T = (fn) => { c.save(); if (side > 0) { c.translate(W, 0); c.scale(-1, 1); } fn(); c.restore(); };
-    T(() => {
-      const midY = e.y0 + (e.y1 - e.y0) * 0.55, midZ = e.zf - (midY - e.y0) * e.tf - (e.crf + (e.ctf - e.crf) * 0.55) * 0.42;
-      if (airline === 'JAL') {
-        c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
-        const r = (e.y1 - e.y0) * 0.27; drawTsuru(c, vx(midZ), yy(midY), r * mpx, r * mpy);
-      } else {
-        const gr = c.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, ANA.triton); gr.addColorStop(1, '#2C8FE4'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
-        // "ANA" running up the fin, parallel to the leading edge
-        const tfAng = Math.atan(e.tf), fh = (e.y1 - e.y0) * 0.21;
-        c.save(); c.translate(vx(midZ + 0.4), yy(midY - 0.6)); c.scale(mpx, mpy);
-        c.rotate(side > 0 ? -(Math.PI / 2 - tfAng) : (Math.PI / 2 - tfAng));
-        c.font = `italic 900 ${fh.toFixed(2)}px Inter, Arial, sans-serif`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('ANA', 0, 0); c.restore();
-      }
-    });
+    c.save(); if (side > 0) { c.translate(W, 0); c.scale(-1, 1); }
+    const at = (z, y, fn) => { c.save(); c.translate(vx(z), yy(y)); c.scale(mpx, mpy); fn(); c.restore(); };
+    const midY = e.y0 + fh * 0.5, chordAt = k => e.crf + (e.ctf - e.crf) * k, leZ = y => e.zf - (y - e.y0) * e.tf;
+    if (airline === 'JAL') {
+      c.fillStyle = '#F7F8F9'; c.fillRect(0, 0, W, H);
+      const y = e.y0 + fh * 0.56, z = leZ(y) - chordAt(0.56) * 0.47, r = fh * 0.25;
+      drawTsuru(c, vx(z), yy(y), r * mpx, r * mpy);
+    } else {
+      // Triton blue, lighter towards the top and leading edge, silver leading edge
+      const gr = c.createLinearGradient(0, H, W * (side > 0 ? 0.2 : 0.8), 0); gr.addColorStop(0, '#0E5DC2'); gr.addColorStop(0.55, '#1E7FD6'); gr.addColorStop(1, '#4AA6EE');
+      c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      const y = midY + fh * 0.02, z = leZ(y) - chordAt(0.52) * 0.5, ang = Math.atan(1 / e.tf);   // angle of the leading edge above horizontal
+      at(z, y, () => {
+        c.rotate(-ang * 0.97);
+        c.font = `900 ${(fh * 0.25).toFixed(2)}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const w = c.measureText('ANA').width, want = fh * 0.95; c.scale(want / w, 1);
+        c.fillText('ANA', 0, 0);
+      });
+    }
+    c.restore();
   });
 }
-
 // ── merged static geometry, one mesh per material ───────────────────────────
 function Batch() {
   const by = new Map();
