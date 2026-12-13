@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/hangar.css?v=2">
 <style>
 :root {
   --jal-red: #C8102E;
@@ -255,8 +256,11 @@ body.jal-page { background: var(--off-white, #FAF9F5); }
 </div>
 <style>#jalMobileNav.open{display:flex!important;}</style>
 
+<!-- 3D hangar (js/hangar3d.js) -->
+<section class="hg-wrap" id="hangar" aria-label="3D fleet hangar — pick an aircraft"></section>
+
 <!-- Hero -->
-<div class="jf-hero">
+<div id="fleetList" class="jf-hero">
   <div class="jf-hero-inner">
     <div class="jf-hero-tag">JAL FLEET</div>
     <h1 class="jf-hero-title">Three Aircraft.<br>One Clear Strategy.</h1>
@@ -832,5 +836,11 @@ function jfSyncModalRoutes(ac) {
   if (list.length) document.getElementById('photoCredits').innerHTML = 'Photo credits (Wikimedia Commons): ' + list.join(' · ');
 })();
 </script>
+<script>
+window.HANGAR_CFG = { airline: 'JAL', title: 'The JAL Fleet', data: JF_DATA, modal: 'jfModal', open: jfOpenModal, close: jfCloseModal,
+  regs: { 'a350': 'JA01XK', '787-9': 'JA871K', '787-8': 'JA831K', 'a359': 'JA15XK', 'a321': 'JA21LK', 'a359-dom': 'JA19XK', '788-dom': 'JA838K' } };
+</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="js/fleet-hangar-page.js?v=3"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/hangar.css?v=2">
 <style>
 .fleet-page { background: var(--off-white); min-height: 100vh; }
 
@@ -320,8 +321,11 @@
   </div>
 </div>
 
+<!-- 3D hangar (js/hangar3d.js) -->
+<section class="hg-wrap" id="hangar" aria-label="3D fleet hangar — pick an aircraft"></section>
+
 <!-- Hero -->
-<div class="fleet-hero">
+<div id="fleetList" class="fleet-hero">
   <div class="fleet-hero-inner">
     <div class="fleet-hero-tag">ANA FLEET</div>
     <h1 class="fleet-hero-title">All Boeing.<br>All Widebody.</h1>
@@ -973,5 +977,11 @@ function syncModalRoutes(ac) {
 })();
 </script>
 <script src="js/nav.js"></script>
+<script>
+window.HANGAR_CFG = { airline: 'ANA', title: 'All Boeing.<br>All Widebody.', data: FLEET_DATA, modal: 'fleetModal', open: openModal, close: closeModal,
+  regs: { '777': 'JA791N', '777m': 'JA795N', '7778': 'JA781N', '789': 'JA936N', '78710': 'JA912N', '788': 'JA828N', '78710d': 'JA916N', '788d': 'JA840N' } };
+</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="js/fleet-hangar-page.js?v=3"></script>
 </body>
 </html>
