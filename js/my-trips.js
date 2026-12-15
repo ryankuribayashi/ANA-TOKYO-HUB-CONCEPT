@@ -66,18 +66,18 @@ function renderTrip(booking) {
         <div class="mt-leg-icon">↗</div>
         <div>
           <div class="mt-leg-route">${booking.outbound.from} → ${booking.outbound.to}</div>
-          <div class="mt-leg-detail"><strong>${booking.outbound.flightNum.replace('+', ' + ')}</strong> &nbsp;·&nbsp; ${booking.outbound.dep} → ${booking.outbound.arr} &nbsp;·&nbsp; ${booking.outbound.dur}</div>
+          <div class="mt-leg-detail"><strong>${booking.outbound.flightNum.replace(/\+/g, ' + ')}</strong> &nbsp;·&nbsp; ${booking.outbound.dep} → ${booking.outbound.arr} &nbsp;·&nbsp; ${booking.outbound.dur}</div>
           <div class="mt-leg-detail">Operated by <strong>${booking.outbound.operator}</strong> &nbsp;·&nbsp; Seats: <strong>${(booking.outbound.seats || []).filter(Boolean).join(', ') || 'TBD at check-in'}</strong></div>
         </div>
       </div>
-      <div class="mt-leg">
+      ${booking.return ? `      <div class="mt-leg">
         <div class="mt-leg-icon">↙</div>
         <div>
           <div class="mt-leg-route">${booking.return.from} → ${booking.return.to}</div>
-          <div class="mt-leg-detail"><strong>${booking.return.flightNum.replace('+', ' + ')}</strong> &nbsp;·&nbsp; ${booking.return.dep} → ${booking.return.arr} &nbsp;·&nbsp; ${booking.return.dur}</div>
+          <div class="mt-leg-detail"><strong>${booking.return.flightNum.replace(/\+/g, ' + ')}</strong> &nbsp;·&nbsp; ${booking.return.dep} → ${booking.return.arr} &nbsp;·&nbsp; ${booking.return.dur}</div>
           <div class="mt-leg-detail">Operated by <strong>${booking.return.operator}</strong> &nbsp;·&nbsp; Seats: <strong>${(booking.return.seats || []).filter(Boolean).join(', ') || 'TBD at check-in'}</strong></div>
         </div>
-      </div>
+      </div>` : ''}
       <div class="mt-section">
         <div class="mt-section-title">Passengers</div>
         ${booking.passengers.map(p => `

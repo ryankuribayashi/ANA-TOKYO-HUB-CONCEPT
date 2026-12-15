@@ -1,6 +1,6 @@
 const AIRPORTS = {
-    'NRT': { name: 'Tokyo Mega Hub', nameJP: '東京メガハブ', city: 'Tokyo', country: 'Japan', lat: 35.7647, lng: 140.3865, hub: true },
-    'KIX': { name: 'Kansai International Airport', nameJP: '関西国際空港', city: 'Osaka', country: 'Japan', lat: 34.4347, lng: 135.2440, hub: true },
+    'NRT': { name: 'Tokyo Mega Hub', nameJP: '東京メガハブ', city: 'Tokyo', country: 'Japan', lat: 35.7647, lng: 140.3865, hub: true, metro: 'Haneda HND Narita TYO' },
+    'KIX': { name: 'Kansai International Airport', nameJP: '関西国際空港', city: 'Osaka', country: 'Japan', lat: 34.4347, lng: 135.2440, hub: true, metro: 'OSA' },
     // ── North America ──────────────────────────────────────────────────────────
     'JFK': { name: 'John F. Kennedy Intl', nameJP: 'ジョン・F・ケネディ国際空港', city: 'New York', country: 'USA', lat: 40.6413, lng: -73.7781 },
     // ── JAL A321XLR narrowbody tier additions ──────────────────────────────
@@ -181,5 +181,7 @@ function searchAirports(query) {
             results.push({ code, ...airport });
         }
     }
-    return results.slice(0, 6);
+    // exact code first, then hubs, then the rest
+    results.sort((a, b) => (b.code === q) - (a.code === q) || (!!b.hub - !!a.hub));
+    return results.slice(0, 8);
 }

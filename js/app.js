@@ -151,7 +151,15 @@ document.getElementById('searchBtn')?.addEventListener('click', () => {
         alert(currentLang === 'jp' ? '出発地と目的地を入力してください（候補から選択してください）' : 'Please select an origin and destination from the dropdown suggestions');
         return;
     }
-    const url = `results.html?from=${fromCode}&to=${toCode}&date=${date}&cabin=${cabin}&pax=${pax}`;
+    if (fromCode === toCode || (typeof JOURNEYS !== 'undefined' && JOURNEYS.normCode(fromCode) === JOURNEYS.normCode(toCode))) {
+        alert(currentLang === 'jp' ? '出発地と目的地が同じです' : 'Origin and destination are the same airport');
+        return;
+    }
+    const oneWay = document.querySelector('.search-tab.active')?.dataset.en === 'One Way';
+    const retDate = document.getElementById('input-return')?.value;
+    const q = new URLSearchParams({ from: fromCode, to: toCode, date, cabin, pax, trip: oneWay ? 'oneway' : 'round' });
+    if (!oneWay && retDate) q.set('ret', retDate);
+    const url = 'results.html?' + q.toString();
     const overlay = document.getElementById('loadingOverlay');
     const bar = document.getElementById('loadingBar');
     if (!overlay) { window.location.href = url; return; }
@@ -189,14 +197,18 @@ window.addEventListener('load', () => {
 
 // ── Announcement bar ──────────────────────────────────────────────────────────
 (function() {
+  // facts computed from the timetable, so the bar never advertises a route or fare that isn't in it
+  const st = typeof JOURNEYS !== 'undefined' ? JOURNEYS.stats('ANA') : null;
+  const tri = typeof SCHEDULE !== 'undefined' ? Object.keys(SCHEDULE).filter(c => !SCHEDULE[c].domestic && SCHEDULE[c].outDeps.length >= 3 && !SCHEDULE[c].days).slice(0, 4).map(c => AIRPORTS[c]?.city || c) : [];
+  const fc777 = typeof SCHEDULE !== 'undefined' ? Object.values(SCHEDULE).filter(s => s.ac.some(a => a === 1 || a === 8)).map(s => s.prices.bc).filter(Boolean) : [];
   const msgs = [
-    '✈  New route: Tokyo → Austin, Texas launching Summer 2026 · Book from ¥138,000',
-    '⭐  Star Alliance Gold members: earn double miles on all ANA flights this summer',
-    '🛫  3× daily service to New York · London · Paris from Tokyo Mega Hub',
-    '🌏  ANA Business Class — full flat-bed on all Boeing 777-9 routes from ¥798,000',
-    '🔔  Tokyo Mega Hub: 100+ destinations · 3 daily connection banks · 5 runways',
-    '🎌  ANA Named Best Airline in Japan — Skytrax World Airline Awards 2026',
-  ];
+    st ? `🌏  ${st.destinations} destinations in ${st.countries + 1} countries · ${st.dailyDepartures} ANA departures a day from Tokyo and Osaka` : '🌏  ANA from the Tokyo Mega Hub',
+    tri.length ? `🛫  3× daily service to ${tri.join(' · ')}` : '',
+    fc777.length ? `💺  ANA Business Class on the Boeing 777-9 from ¥${Math.min(...fc777).toLocaleString('en-US')} one way` : '',
+    st ? `🤝  Book ${st.partnerAirlines.length} Star Alliance partner airlines on one ticket — through Tokyo and beyond` : '',
+    st ? `🗾  ${st.domestic} cities across Japan connect to every international flight on one ticket — domestic legs at add-on fares` : '',
+    '🔔  Tokyo Mega Hub: 3 daily connection banks · 5 runways · one roof for domestic and international',
+  ].filter(Boolean);
   let idx = 0;
   const el = document.getElementById('announceText');
   const bar = document.getElementById('announceBar');

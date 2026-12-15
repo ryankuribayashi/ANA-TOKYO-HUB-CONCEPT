@@ -1,7 +1,13 @@
 // ── URL params ──────────────────────────────────────────────────────────────
 const params      = new URLSearchParams(window.location.search);
-const fromCode     = params.get('from')     || '';
-const toCode       = params.get('to')       || '';
+const fromCode     = JOURNEYS.normCode(params.get('from') || '');
+const toCode       = JOURNEYS.normCode(params.get('to')   || '');
+const scope        = params.get('carrier') === 'JAL' ? 'JAL' : 'ANA';
+const partnersOn   = params.get('partners') !== '0';
+const outSig       = params.get('os') || '';
+const retSig       = params.get('rs') || '';
+const retDateParam = params.get('ret') || '';
+const oneWay       = params.get('trip') === 'oneway' && !retSig;
 const travelDate   = params.get('date')     || '';
 const cabin        = params.get('cabin')    || 'Economy';
 const paxCount     = Math.max(1, Math.min(6, parseInt(params.get('pax')) || 1));
@@ -23,18 +29,21 @@ const retOp        = params.get('retOp')    || 'ANA';
 const CABIN_KEY_MAP = { 'Economy':'e', 'Premium Economy':'pe', 'Business':'bc', 'First Class':'fc' };
 const cabinKey = CABIN_KEY_MAP[cabin] || 'e';
 
-const outFlightsList = (typeof buildFlights === 'function' && buildFlights(fromCode, toCode)) || [];
-const outFlightObj   = outFlightsList[fi] || outFlightsList[0] || null;
-const retFlightsList = (typeof buildFlights === 'function' && buildFlights(retFrom, retTo)) || [];
-const retFlightObj   = retFlightsList[ri] || retFlightsList[0] || null;
-
+// the exact itineraries picked on the results / return pages (matched by signature, so the fare is the one shown there)
+const pick = (f, t, date, sig) => {
+  if (!f || !t) return null;
+  const o = { date: date || undefined, scope, partners: partnersOn };
+  return (sig && JOURNEYS.find(f, t, o, sig)) || JOURNEYS.search(f, t, { ...o, findNear: false }).cards[0] || null;
+};
+const outFlightObj = pick(fromCode, toCode, travelDate, outSig);
+const retFlightObj = oneWay ? null : pick(retFrom, retTo, retDateParam, retSig);
 const outPrice = outFlightObj ? (outFlightObj.prices[cabinKey] || 0) : 0;
 const retPrice = retFlightObj ? (retFlightObj.prices[cabinKey] || 0) : 0;
-const havePrices   = !!(outFlightObj && retFlightObj);
+const havePrices   = !!(outFlightObj && (oneWay || retFlightObj));
 const perPersonPrice = havePrices ? outPrice + retPrice : null;
 const totalPrice     = havePrices ? perPersonPrice * paxCount : null;
 
-function priceOrContact(v) { return v != null ? formatCurrency(v) : 'Contact ANA'; }
+function priceOrContact(v) { return v != null ? formatCurrency(v) : 'Contact ' + scope; }
 
 // ── Seat map layout by cabin ──────────────────────────────────────────────────
 const SEAT_LAYOUTS = {
@@ -74,7 +83,7 @@ const seatState = {
 };
 
 // ── Step bar ────────────────────────────────────────────────────────────────
-const STEPS = ['Outbound Flight', 'Return Flight', 'Seats', 'Passengers', 'Payment'];
+const STEPS = ['Outbound Flight', oneWay ? 'One Way' : 'Return Flight', 'Seats', 'Passengers', 'Payment'];
 let currentStep = 2; // 0-based index into STEPS; items before this render as done
 
 function renderStepBar() {
@@ -93,13 +102,13 @@ function renderTripSummary() {
       <div>
         <div class="co-leg-label">Outbound</div>
         <div class="co-leg-route">${fromCode} → ${toCode}</div>
-        <div class="co-leg-meta">${outFlightNum.replace('+',' + ')} · ${outDep} → ${outArr} · ${outDur}</div>
+        <div class="co-leg-meta">${outFlightNum.replace(/\+/g,' + ')} · ${outDep} → ${outArr} · ${outDur}</div>
       </div>
-      <div>
+      ${oneWay ? '' : `<div>
         <div class="co-leg-label">Return</div>
         <div class="co-leg-route">${retFrom} → ${retTo}</div>
-        <div class="co-leg-meta">${retFlightNum.replace('+',' + ')} · ${retDep} → ${retArr} · ${retDur}</div>
-      </div>
+        <div class="co-leg-meta">${retFlightNum.replace(/\+/g,' + ')} · ${retDep} → ${retArr} · ${retDur}</div>
+      </div>`}
     </div>
     <div class="co-summary-total">
       <div class="co-summary-total-lbl">${paxCount} Passenger${paxCount > 1 ? 's' : ''} · ${cabin}</div>
@@ -173,14 +182,14 @@ function renderStepSeats() {
     <div class="co-step-title">Choose Your Seats</div>
     <div class="co-step-sub">Pick a passenger chip, then tap a seat on each flight. You can leave some unassigned — we'll fill the rest automatically.</div>
     ${renderSeatMapHtml('outbound', 'Outbound', fromCode + ' → ' + toCode)}
-    ${renderSeatMapHtml('return', 'Return', retFrom + ' → ' + retTo)}
+    ${oneWay ? '' : renderSeatMapHtml('return', 'Return', retFrom + ' → ' + retTo)}
     <div class="co-actions">
       <span></span>
       <button class="co-btn co-btn-primary" id="seatsContinue">Continue to Passenger Details →</button>
     </div>
   `;
 
-  ['outbound', 'return'].forEach(legKey => {
+  (oneWay ? ['outbound'] : ['outbound', 'return']).forEach(legKey => {
     body.querySelectorAll(`.seat-pax-chip[data-leg="${legKey}"]`).forEach(chip => {
       chip.addEventListener('click', () => {
         seatState[legKey].active = parseInt(chip.dataset.pax);
@@ -209,7 +218,7 @@ function renderStepSeats() {
 
   document.getElementById('seatsContinue').addEventListener('click', () => {
     autoFillSeats('outbound');
-    autoFillSeats('return');
+    if (!oneWay) autoFillSeats('return');
     renderStepPassengers();
   });
 }
@@ -287,7 +296,7 @@ function renderStepPayment() {
 
   const orderLines = havePrices ? `
     <div class="order-line"><span>Outbound (${fromCode}→${toCode}) × ${paxCount}</span><span>${formatCurrency(outPrice * paxCount)}</span></div>
-    <div class="order-line"><span>Return (${retFrom}→${retTo}) × ${paxCount}</span><span>${formatCurrency(retPrice * paxCount)}</span></div>
+    ${oneWay ? '' : `<div class="order-line"><span>Return (${retFrom}→${retTo}) × ${paxCount}</span><span>${formatCurrency(retPrice * paxCount)}</span></div>`}
   ` : `<div class="order-line"><span>Fare unavailable for this route/cabin</span><span>—</span></div>`;
 
   body.innerHTML = `
@@ -353,7 +362,7 @@ function completeBooking() {
     ref, createdAt: new Date().toISOString(),
     cabin, pax: paxCount,
     outbound: { from: fromCode, to: toCode, flightNum: outFlightNum, dep: outDep, arr: outArr, dur: outDur, operator: outOp, date: travelDate, seats: seatState.outbound.assigned.slice() },
-    return:   { from: retFrom, to: retTo, flightNum: retFlightNum, dep: retDep, arr: retArr, dur: retDur, operator: retOp, seats: seatState.return.assigned.slice() },
+    return:   oneWay ? null : { from: retFrom, to: retTo, flightNum: retFlightNum, dep: retDep, arr: retArr, dur: retDur, operator: retOp, seats: seatState.return.assigned.slice() },
     passengers: passengerData.map(p => ({ ...p })),
     contactEmail: contactData.email, contactPhone: contactData.phone,
     perPersonPriceYen: perPersonPrice, totalPriceYen: totalPrice,
@@ -373,11 +382,11 @@ function renderConfirmation(booking) {
       <div class="co-confirm-title">Booking Confirmed!</div>
       <div class="co-confirm-ref">Booking Reference <strong>${booking.ref}</strong> — a confirmation has been sent to ${booking.contactEmail || 'your email'}.</div>
       <div class="co-confirm-details">
-        <div class="co-confirm-row"><span>Outbound</span><span>${booking.outbound.from} → ${booking.outbound.to} · ${booking.outbound.flightNum.replace('+', ' + ')}</span></div>
-        <div class="co-confirm-row"><span>Return</span><span>${booking.return.from} → ${booking.return.to} · ${booking.return.flightNum.replace('+', ' + ')}</span></div>
+        <div class="co-confirm-row"><span>Outbound</span><span>${booking.outbound.from} → ${booking.outbound.to} · ${booking.outbound.flightNum.replace(/\+/g, ' + ')}</span></div>
+        ${booking.return ? `<div class="co-confirm-row"><span>Return</span><span>${booking.return.from} → ${booking.return.to} · ${booking.return.flightNum.replace(/\+/g, ' + ')}</span></div>` : ''}
         <div class="co-confirm-row"><span>Passengers</span><span>${booking.passengers.map(p => (p.first + ' ' + p.last).trim() || '—').join(', ')}</span></div>
         <div class="co-confirm-row"><span>Seats (Outbound)</span><span>${booking.outbound.seats.filter(Boolean).join(', ') || '—'}</span></div>
-        <div class="co-confirm-row"><span>Seats (Return)</span><span>${booking.return.seats.filter(Boolean).join(', ') || '—'}</span></div>
+        ${booking.return ? `<div class="co-confirm-row"><span>Seats (Return)</span><span>${booking.return.seats.filter(Boolean).join(', ') || '—'}</span></div>` : ''}
         <div class="co-confirm-row"><span>Total Paid</span><span>${priceOrContact(booking.totalPriceYen)}</span></div>
       </div>
       <div class="co-confirm-actions">

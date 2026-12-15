@@ -77,6 +77,18 @@ body { background: var(--off-white, #FAF9F5); }
 }
 .jal-search-btn:hover { background: var(--jal-red-dark); }
 .jal-search-note { font-size: 11px; color: #9CA3AF; margin-top: 12px; }
+.jal-trip-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.jal-trip-tab { border: 1.5px solid #E5E7EB; background: #fff; color: #4B5563; font: 700 12px inherit; font-family: inherit; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.jal-trip-tab.on { background: var(--jal-red); border-color: var(--jal-red); color: #fff; }
+.jal-search-row + .jal-search-row { margin-top: 12px; }
+#jalSearch .jal-search-row:first-of-type { align-items: flex-start; }
+#jalSearch .jal-search-row:first-of-type .jal-swap { margin-top: 22px; }
+.jal-swap { border: 1.5px solid #E5E7EB; background: #fff; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; color: var(--jal-red); font-weight: 900; align-self: flex-end; margin-bottom: 3px; flex: 0 0 auto; }
+.jal-hub-chips { display: flex; gap: 6px; margin-top: 6px; }
+.jal-hub-chip { font-size: 10.5px; font-weight: 700; color: var(--jal-red); background: #FBF3F3; border: 1px solid #F3E4E5; border-radius: 999px; padding: 3px 9px; cursor: pointer; }
+.jal-partners { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #4B5563; white-space: nowrap; align-self: center; }
+.jal-partners input { accent-color: var(--jal-red); }
+.jal-stat-sub { font-size: 10.5px; color: #9CA3AF; margin-top: 3px; }
 
 /* ── Network section ── */
 .jal-network { padding: 64px 24px; background: #fff; }
@@ -85,6 +97,7 @@ body { background: var(--off-white, #FAF9F5); }
 .jal-network h2 { font-size: clamp(26px, 3.2vw, 38px); font-weight: 900; color: var(--jal-navy); letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 16px; }
 .jal-network p { font-size: 14.5px; color: #4B5563; line-height: 1.75; margin-bottom: 12px; }
 .jal-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 1100px) { .jal-stats-grid { grid-template-columns: repeat(3, 1fr); } }
 .jal-stat-card { background: #FBF3F3; border: 1px solid #F3E4E5; border-radius: 10px; padding: 20px; }
 .jal-stat-num { font-size: 30px; font-weight: 900; color: var(--jal-red); letter-spacing: -0.02em; }
 .jal-stat-label { font-size: 11.5px; color: #6B7280; font-weight: 600; margin-top: 4px; }
@@ -161,23 +174,37 @@ body { background: var(--off-white, #FAF9F5); }
   <div class="jal-hero-content">
     <div class="jal-hero-tag">JAPAN AIRLINES · TOKYO MEGA HUB</div>
     <h1 class="jal-hero-title">A Leaner Network.<br>The Same Hub.</h1>
-    <p class="jal-hero-sub">JAL now operates 71 direct routes from the Tokyo Mega Hub — more than ANA's own network for the first time, built Turkish Airlines-style: widebody depth on the routes that matter, and a dedicated A321XLR narrowbody fleet reaching 19 secondary cities ANA doesn't fly at all.</p>
+    <p class="jal-hero-sub">JAL now flies to <span data-jstat="international">73</span> international destinations from the Tokyo Mega Hub — more than ANA's <span data-astat="international">66</span> — built Turkish Airlines-style: widebody depth on the routes that matter, and a dedicated A321XLR narrowbody fleet reaching <span data-jstat="xlrOnly">8</span> secondary cities ANA doesn't fly at all.</p>
 
     <div class="jal-search" id="jalSearch">
+      <div class="jal-trip-tabs">
+        <button class="jal-trip-tab on" data-trip="round">Round trip</button>
+        <button class="jal-trip-tab" data-trip="oneway">One way</button>
+      </div>
       <div class="jal-search-row">
         <div class="jal-search-field">
           <label>From</label>
-          <div class="jal-from-lock">✈ Tokyo Mega Hub (NRT)</div>
+          <input type="text" id="jalFrom" value="Tokyo Mega Hub (NRT)" placeholder="City or airport" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <div class="jal-dropdown" id="jalFromDropdown"></div>
+          <div class="jal-hub-chips"><span class="jal-hub-chip" data-code="NRT">✈ Tokyo</span></div>
         </div>
+        <button class="jal-swap" id="jalSwap" title="Swap">⇄</button>
         <div class="jal-search-field">
           <label>To</label>
-          <input type="text" id="jalTo" placeholder="Search JAL destinations" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <input type="text" id="jalTo" placeholder="City or airport" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
           <div class="jal-dropdown" id="jalToDropdown"></div>
+          <div class="jal-hub-chips"><span class="jal-hub-chip" data-code="NRT" data-to="1">✈ Tokyo</span></div>
         </div>
         <div class="jal-search-field">
           <label>Depart</label>
           <input type="text" id="jalDepart" placeholder="Select date" readonly>
         </div>
+        <div class="jal-search-field" id="jalReturnField">
+          <label>Return</label>
+          <input type="text" id="jalReturn" placeholder="Select date" readonly>
+        </div>
+      </div>
+      <div class="jal-search-row">
         <div class="jal-search-field">
           <label>Cabin</label>
           <select id="jalCabin">
@@ -187,12 +214,17 @@ body { background: var(--off-white, #FAF9F5); }
             <option>First Class</option>
           </select>
         </div>
+        <div class="jal-search-field">
+          <label>Passengers</label>
+          <select id="jalPax"><option value="1">1 Adult</option><option value="2">2 Adults</option><option value="3">3 Adults</option><option value="4">4 Adults</option><option value="5">5 Adults</option><option value="6">6 Adults</option></select>
+        </div>
+        <label class="jal-partners"><input type="checkbox" id="jalPartners" checked> Include oneworld partners</label>
         <button class="jal-search-btn" id="jalSearchBtn">
           <span>Search JAL Flights</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </button>
       </div>
-      <div class="jal-search-note">Results are scoped to JAL's own metal — see all carriers on any route from the JAL, Destinations &amp; Routes page.</div>
+      <div class="jal-search-note">Any city to any city on JAL — via the Tokyo Mega Hub, JAL's Japan domestic network and oneworld partners (British Airways, American, Qantas, Finnair and more) on one ticket.</div>
     </div>
   </div>
 </section>
@@ -203,14 +235,17 @@ body { background: var(--off-white, #FAF9F5); }
     <div>
       <div class="jal-network-tag">The JAL Strategy</div>
       <h2>Fewer Routes,<br>Sharper Focus</h2>
-      <p>Where ANA went Emirates-style — fewer routes, deeper frequency, all-widebody doctrine — JAL took the Turkish Airlines path: match ANA's frequency on the 52 widebody routes that carry the real demand, then reach another 19 cities on a dedicated A321XLR narrowbody fleet that ANA's widebody-only network simply can't justify. The result is JAL's first-ever lead in raw destination count: 71 to ANA's 58.</p>
+      <p>Where ANA went Emirates-style — fewer routes, deeper frequency, all-widebody doctrine — JAL took the Turkish Airlines path: match ANA's frequency on the widebody routes that carry the real demand, then reach another <span data-jstat="xlrOnly">8</span> cities on a dedicated A321XLR narrowbody fleet that ANA's widebody-only network simply can't justify. The result is JAL's first-ever lead in international destinations: <span data-jstat="international">73</span> to ANA's <span data-astat="international">66</span>.</p>
       <p>Everywhere else in secondary Greater China and at Manila and Taipei, JAL runs deliberately thinner than ANA — a supporting role inside the same hub, not a second hub-building push.</p>
     </div>
+    <!-- computed live from the timetable (js/journeys.js); values below are the fallback -->
     <div class="jal-stats-grid">
-      <div class="jal-stat-card"><div class="jal-stat-num">71</div><div class="jal-stat-label">Direct Routes</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num">5</div><div class="jal-stat-label">Aircraft Types</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num">19</div><div class="jal-stat-label">A321XLR-Only Cities</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num">oneworld</div><div class="jal-stat-label">Alliance Membership</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="destinations">106</div><div class="jal-stat-label">Destinations</div><div class="jal-stat-sub" data-jstat-sub="destinations">73 international · 33 in Japan</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="countries">31</div><div class="jal-stat-label">Countries</div><div class="jal-stat-sub">served internationally</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="dailyDepartures">299</div><div class="jal-stat-label">Daily Departures</div><div class="jal-stat-sub" data-jstat-sub="dailyDepartures">103 international · 196 domestic</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="fleet">181</div><div class="jal-stat-label">Aircraft</div><div class="jal-stat-sub" data-jstat-sub="fleet">5 types · Airbus + Boeing</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="xlrOnly">8</div><div class="jal-stat-label">A321XLR-Only Cities</div><div class="jal-stat-sub">secondary cities ANA doesn't fly</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num">oneworld</div><div class="jal-stat-label">Alliance Membership</div><div class="jal-stat-sub" data-jstat-sub="partners">12 partner airlines bookable here</div></div>
     </div>
   </div>
 </section>
@@ -223,7 +258,7 @@ body { background: var(--off-white, #FAF9F5); }
       <div class="jec-content">
         <span class="jec-tag">Explore</span>
         <div class="jec-title">Destinations &amp; Routes</div>
-        <div class="jec-sub">Interactive map, full schedule &amp; pricing for all 71 JAL routes</div>
+        <div class="jec-sub">Interactive globe, live flights, full schedule &amp; pricing for all <span data-jstat="destinations">106</span> JAL destinations</div>
       </div>
     </a>
     <a href="jal-fleet.html" class="jal-explore-card jec-fleet">
@@ -242,25 +277,75 @@ body { background: var(--off-white, #FAF9F5); }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="js/airports.js?v=1"></script>
-<script src="js/flights.js?v=24"></script>
+<script src="js/airports.js?v=12"></script>
+<script src="js/flights.js?v=25"></script>
+<script src="js/jp-airports.js?v=3"></script>
+<script src="js/domestic.js?v=3"></script>
+<script src="js/partners.js?v=3"></script>
+<script src="js/partners-concept.js?v=3"></script>
+<script src="js/partners-asia.js?v=3"></script>
+<script src="js/fleet-config.js?v=3"></script>
+<script src="js/journeys.js?v=1"></script>
 <script>
-// JAL destinations: Tokyo routes plus fifth-freedom cities (e.g. GIG via DFW)
-function jalServes(code) { return !!JAL_SCHEDULE[code] || (typeof FREEDOM_OPS !== 'undefined' && Object.values(FREEDOM_OPS).some(o => o.carrier === 'JAL' && o.dest === code)); }
-
 window.addEventListener('scroll', () => {
   document.getElementById('jalNavbar')?.classList.toggle('scrolled', window.scrollY > 10);
 });
 
-/* ── Date picker ── */
+/* ── Live network numbers (same timetable the booking search uses) ── */
+(function () {
+  const j = JOURNEYS.stats('JAL'), a = JOURNEYS.stats('ANA');
+  // A321XLR-only cities: every JAL flight there is the A321XLR and ANA doesn't serve the city
+  const xlrOnly = Object.entries(JAL_SCHEDULE).filter(([c, s]) => !s.domestic && s.ac.every(x => x === 11) && !SCHEDULE[c] && !KIX_SCHEDULE[c]).length;
+  const v = { ...j, xlrOnly };
+  document.querySelectorAll('[data-jstat]').forEach(e => { if (v[e.dataset.jstat] != null) e.textContent = v[e.dataset.jstat]; });
+  document.querySelectorAll('[data-astat]').forEach(e => { if (a[e.dataset.astat] != null) e.textContent = a[e.dataset.astat]; });
+  const sub = { destinations: `${j.international} international · ${j.domestic} in Japan`, dailyDepartures: `${j.dailyInternational} international · ${j.dailyDomestic} domestic`,
+    fleet: `${j.aircraftTypes} types · Airbus + Boeing`, partners: `${j.partnerAirlines.length} partner airlines bookable here` };
+  document.querySelectorAll('[data-jstat-sub]').forEach(e => { if (sub[e.dataset.jstatSub]) e.textContent = sub[e.dataset.jstatSub]; });
+})();
+
+/* ── Search: any city to any city on JAL + oneworld ── */
 const jalToday = new Date();
 const jalFmt = d => d.toISOString().split('T')[0];
-flatpickr('#jalDepart', { dateFormat:'Y-m-d', minDate:'today', defaultDate: jalFmt(new Date(jalToday.getTime()+7*86400000)) });
+let jalTrip = 'round';
+const retPicker = flatpickr('#jalReturn', { dateFormat:'Y-m-d', minDate:'today', defaultDate: jalFmt(new Date(jalToday.getTime()+14*86400000)) });
+flatpickr('#jalDepart', { dateFormat:'Y-m-d', minDate:'today', defaultDate: jalFmt(new Date(jalToday.getTime()+7*86400000)),
+  onChange: ds => { if (ds[0]) { const n = new Date(ds[0].getTime() + 86400000); retPicker.set('minDate', n); if (!retPicker.selectedDates[0] || retPicker.selectedDates[0] <= ds[0]) retPicker.setDate(new Date(ds[0].getTime() + 7 * 86400000)); } } });
+document.querySelectorAll('.jal-trip-tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.jal-trip-tab').forEach(x => x.classList.toggle('on', x === t));
+  jalTrip = t.dataset.trip; document.getElementById('jalReturnField').style.display = jalTrip === 'oneway' ? 'none' : '';
+}));
 
-/* ── Destination autocomplete, scoped to JAL's own network only ── */
-let jalSelectedTo = null;
-const jalToInput = document.getElementById('jalTo');
-const jalToDropdown = document.getElementById('jalToDropdown');
+const jalReach = JOURNEYS.reachable('JAL');
+const sel = { from: 'NRT', to: null };
+function jalAutocomplete(input, dropdown, key) {
+  input.addEventListener('focus', () => { if (input.value.startsWith('Tokyo Mega Hub') || input.value.startsWith('Tokyo (')) input.select(); });
+  input.addEventListener('input', () => {
+    sel[key] = null;
+    const q = input.value.trim();
+    const results = (q ? searchAirports(q) : []).filter(ap => jalReach.has(ap.code));
+    dropdown.innerHTML = '';
+    if (!results.length) { dropdown.classList.remove('open'); return; }
+    results.forEach(ap => {
+      const item = document.createElement('div');
+      item.className = 'jal-dd-item';
+      item.innerHTML = `<span class="jal-dd-code">${ap.code}</span><div class="jal-dd-info"><span class="jal-dd-city">${ap.city}</span><span class="jal-dd-name">${ap.name} · ${ap.country}</span></div>`;
+      item.addEventListener('click', () => { input.value = `${ap.city} (${ap.code})`; sel[key] = ap.code; dropdown.classList.remove('open'); });
+      dropdown.appendChild(item);
+    });
+    dropdown.classList.add('open');
+  });
+  document.addEventListener('click', e => { if (!input.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('open'); });
+}
+const jalFromInput = document.getElementById('jalFrom'), jalToInput = document.getElementById('jalTo');
+jalAutocomplete(jalFromInput, document.getElementById('jalFromDropdown'), 'from');
+jalAutocomplete(jalToInput, document.getElementById('jalToDropdown'), 'to');
+document.querySelectorAll('.jal-hub-chip').forEach(c => c.addEventListener('click', () => {
+  const inp = c.dataset.to ? jalToInput : jalFromInput; inp.value = 'Tokyo Mega Hub (NRT)'; sel[c.dataset.to ? 'to' : 'from'] = 'NRT';
+}));
+document.getElementById('jalSwap').addEventListener('click', () => {
+  [jalFromInput.value, jalToInput.value] = [jalToInput.value, jalFromInput.value]; [sel.from, sel.to] = [sel.to, sel.from];
+});
 
 // Pre-select if arriving from a "Search JAL Flights →" link on the destinations page
 try {
@@ -268,44 +353,21 @@ try {
   if (pre) {
     const { code, city } = JSON.parse(pre);
     sessionStorage.removeItem('preselect-to');
-    if (jalServes(code)) { jalToInput.value = `${city} (${code})`; jalSelectedTo = code; }
+    if (jalReach.has(code)) { jalToInput.value = `${city} (${code})`; sel.to = code; }
   }
 } catch(e) {}
-
-jalToInput.addEventListener('input', () => {
-  const q = jalToInput.value.trim();
-  const results = (typeof searchAirports !== 'undefined' ? searchAirports(q) : []).filter(ap => jalServes(ap.code));
-  jalToDropdown.innerHTML = '';
-  if (!results.length || !q.length) { jalToDropdown.classList.remove('open'); return; }
-  results.forEach(ap => {
-    const item = document.createElement('div');
-    item.className = 'jal-dd-item';
-    item.innerHTML = `<span class="jal-dd-code">${ap.code}</span><div class="jal-dd-info"><span class="jal-dd-city">${ap.city}</span><span class="jal-dd-name">${ap.name}</span></div>`;
-    item.addEventListener('click', () => {
-      jalToInput.value = `${ap.city} (${ap.code})`;
-      jalSelectedTo = ap.code;
-      jalToDropdown.classList.remove('open');
-    });
-    jalToDropdown.appendChild(item);
-  });
-  jalToDropdown.classList.add('open');
-});
-document.addEventListener('click', e => {
-  if (!jalToInput.contains(e.target) && !jalToDropdown.contains(e.target)) jalToDropdown.classList.remove('open');
-});
 
 function jalExtractCode(val) { const m = (val||'').match(/\(([A-Z]{3})\)$/); return m ? m[1] : ''; }
 
 document.getElementById('jalSearchBtn').addEventListener('click', () => {
-  const toCode = jalSelectedTo || jalExtractCode(jalToInput.value);
-  if (!toCode || !jalServes(toCode)) {
-    alert('Please select a JAL destination from the dropdown suggestions.');
-    return;
-  }
-  const date = document.getElementById('jalDepart').value;
-  const cabin = document.getElementById('jalCabin').value;
-  const url = `results.html?from=NRT&to=${toCode}&date=${date}&cabin=${cabin}&pax=1&carrier=JAL`;
-  window.location.href = url;
+  const from = sel.from || jalExtractCode(jalFromInput.value), to = sel.to || jalExtractCode(jalToInput.value);
+  if (!from || !to) { alert('Please choose both cities from the dropdown suggestions.'); return; }
+  if (JOURNEYS.normCode(from) === JOURNEYS.normCode(to)) { alert('Origin and destination are the same airport.'); return; }
+  const q = new URLSearchParams({ from, to, date: document.getElementById('jalDepart').value, cabin: document.getElementById('jalCabin').value,
+    pax: document.getElementById('jalPax').value, carrier: 'JAL', trip: jalTrip });
+  if (jalTrip !== 'oneway') q.set('ret', document.getElementById('jalReturn').value);
+  if (!document.getElementById('jalPartners').checked) q.set('partners', '0');
+  window.location.href = 'results.html?' + q.toString();
 });
 </script>
 </body>

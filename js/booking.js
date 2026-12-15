@@ -1,7 +1,7 @@
 // ── URL params ────────────────────────────────────────────────────────────────
 const params    = new URLSearchParams(window.location.search);
-const fromCode  = params.get('from')      || '';
-const toCode    = params.get('to')        || '';
+const fromCode  = JOURNEYS.normCode(params.get('from') || '');
+const toCode    = JOURNEYS.normCode(params.get('to')   || '');
 const travelDate= params.get('date')      || '';
 const cabin     = params.get('cabin')     || 'Economy';
 const outFlight = params.get('outFlight') || '';
@@ -10,7 +10,10 @@ const outArr    = params.get('outArr')    || '';
 const outDur    = params.get('outDur')    || '';
 const outOp     = params.get('outOp')     || 'ANA';
 const paxCount  = parseInt(params.get('pax')) || 1;
-const carrierFilter = params.get('carrier') || null;
+const carrierFilter = params.get('carrier') === 'JAL' ? 'JAL' : null;
+const scope = carrierFilter || 'ANA';
+let withPartners = params.get('partners') !== '0';
+const retDate = params.get('ret') || '';
 
 // Multi-city: use leg 2's from/to if present, otherwise reverse leg 1
 let mcAllLegs = null;
@@ -83,13 +86,13 @@ if (isMultiCity) {
   if (stl) stl.querySelector('span:last-child').textContent = 'Leg 2 Flight';
 }
 
-// ── Build return flights ───────────────────────────────────────────────────────
-let returnFlights = buildFlights(retFrom, retTo);
-if (returnFlights && carrierFilter) {
-  const scoped = returnFlights.filter(f => f.operator === carrierFilter);
-  if (scoped.length > 0) returnFlights = scoped; // fall back to all carriers if JAL doesn't fly the return leg
-}
-
+// ── Build return flights (journey engine, on the return date) ──────────────────
+const retOnDate = (isMultiCity && mcAllLegs[1]?.date) ? mcAllLegs[1].date : (retDate || (() => {
+  const d = new Date((travelDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00'); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10);
+})());
+let retResult = JOURNEYS.search(retFrom, retTo, { date: retOnDate, scope, partners: withPartners });
+let returnFlights = retResult.cards;
+{ const rt = document.querySelector('.return-title'); if (rt) rt.textContent += ' · ' + new Date(retOnDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
 const cabinKey = { 'Economy':'e','Premium Economy':'pe','Business':'bc','First Class':'fc' };
 const selectedKey = cabinKey[cabin] || 'e';
 
@@ -107,12 +110,15 @@ function renderReturnFlights() {
   if (!container) return;
 
   if (!returnFlights || returnFlights.length === 0) {
+    const near = (retResult.near || []).map(d => { const p = new URLSearchParams(params); p.set('ret', d);
+      return `<a href="booking.html?${p}" class="near-date-btn">${new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</a>`; }).join('');
     container.innerHTML = `
-    <div style="padding:40px 24px;text-align:center;color:#6B7280;">
-      <div style="font-size:48px;margin-bottom:16px;">✈</div>
-      <h3 style="color:#1A1A2E;margin-bottom:8px;">No return service found</h3>
-      <p>No flights available for the return journey.</p>
-      <a href="index.html" style="display:inline-block;margin-top:20px;padding:10px 24px;background:#0B3D91;color:#fff;border-radius:8px;text-decoration:none;">New Search</a>
+    <div class="no-results">
+      <div class="no-results-icon">📅</div>
+      <h3>No return flights on ${new Date(retOnDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+      <p>${near ? 'Nearest dates with seats:' : 'No ' + scope + ' itinerary for the return journey.'}</p>
+      ${near ? `<div class="near-dates">${near}</div>` : ''}
+      <a href="${scope === 'JAL' ? 'jal.html' : 'index.html'}" class="no-results-btn">New Search</a>
     </div>`;
     return;
   }
@@ -120,8 +126,9 @@ function renderReturnFlights() {
   container.innerHTML = returnFlights.map((f, i) => {
     const tagLabel = f.tag === 'recommended' ? '⭐ Recommended' :
                      f.tag === 'best value'   ? '💰 Best Value' :
-                     f.tag === 'partner'      ? `✈ ${f._partner || 'Star Alliance Partner'}` : '';
+                     f.tag === 'partner'      ? `✈ ${f._partner || (scope === 'JAL' ? 'oneworld' : 'Star Alliance') + ' partner'}` : '';
     const price      = f.prices[selectedKey];
+    const i0 = returnFlights.indexOf(f);
     const stops = f.layovers || [];
     const hubName = code => code === 'NRT' ? 'Tokyo Hub' : code === 'KIX' ? 'Osaka Hub' : (AIRPORTS[code]?.city || code);
     const stopsLabel = f.direct ? 'Nonstop' :
@@ -135,7 +142,7 @@ function renderReturnFlights() {
   <div class="flight-main">
     <div class="flight-airline">
       ${airlineLogoHtmlBk(f.operator)}
-      <span class="flight-nums">${f.flightOut}<br>${f.direct ? '' : f.flightIn}</span>
+      <span class="flight-nums">${f.segments.map(x => x.flightNo).join('<br>')}</span>
     </div>
     <div class="flight-times">
       <div class="flight-time-point">
@@ -161,14 +168,14 @@ function renderReturnFlights() {
       <div class="price-from">from</div>
       <div class="price-main">${priceHtmlBk(price)}</div>
       <div class="price-cabin">${cabin}</div>
-      <button class="select-btn ret-select-btn" data-index="${i}">Select Return</button>
+      <button class="select-btn ret-select-btn" data-index="${i0}" ${price ? '' : 'disabled'}>Select Return</button>
     </div>
   </div>
   <div class="flight-details">
-    <span class="flight-aircraft-hint">${f.aircraft1}${f.direct ? '' : ' · ' + f.aircraft2}</span>
+    <span class="flight-aircraft-hint">${f.legsAircraft.join(' · ')}${f.partnerLegs ? ' — includes ' + [...new Set(f.segments.filter(x => x.partner).map(x => x.airline))].join(', ') : ''}</span>
     <button class="details-toggle" data-index="${i}">Flight details ▾</button>
   </div>
-  ${renderItinerarySegments(f)}
+  ${renderItinerarySegments(f, selectedKey)}
 </div>`;
   }).join('');
 
@@ -188,16 +195,16 @@ function renderReturnFlights() {
       const retFlight = returnFlights[idx];
       const p = new URLSearchParams({
         from: fromCode, to: toCode, date: travelDate, cabin, pax: paxCount,
-        fi: params.get('fi') || '0',
+        os: params.get('os') || '', rs: retFlight.sig, ret: retOnDate,
         outFlight, outDep, outArr, outDur, outOp,
-        ri: idx,
         retFrom, retTo,
-        retFlight: retFlight.flightOut + (retFlight.direct ? '' : '+' + retFlight.flightIn),
-        retDep: retFlight.depLocal, retArr: retFlight.arrDest,
+        retFlight: retFlight.segments.map(x => x.flightNo).join('+'),
+        retDep: retFlight.depLocal, retArr: retFlight.arrDest + (retFlight.note ? ' ' + retFlight.note : ''),
         retDur: retFlight.totalTime, retOp: retFlight.operator,
       });
       if (mcAllLegs) p.set('mc', JSON.stringify(mcAllLegs));
       if (carrierFilter) p.set('carrier', carrierFilter);
+      if (!withPartners) p.set('partners', '0');
       window.location.href = 'checkout.html?' + p.toString();
     });
   });

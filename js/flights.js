@@ -4,8 +4,8 @@
 // Codes 3, 5 (787-9, 787-8) are the only types both carriers share.
 const ACFT = {
   // ── ANA ───────────────────────────────────────────────────────────────────
-  1: { name: 'Boeing 777-9',      hasFc: true,  hasPe: false }, // B777-9 Premium Trunk: FC 8 / BC 48 / EC 300
-  8: { name: 'Boeing 777-9',      hasFc: true,  hasPe: false }, // B777-9 Main Trunk: FC 4 / BC 54 / EC 320
+  1: { name: 'Boeing 777-9',      hasFc: true,  hasPe: true  }, // B777-9 Premium Trunk: FC 8 / BC 48 / EC 300
+  8: { name: 'Boeing 777-9',      hasFc: true,  hasPe: true  }, // B777-9 Main Trunk: FC 4 / BC 54 / EC 320
   12: { name: 'Boeing 777-8',     hasFc: true,  hasPe: true  }, // B777-8 Premium: FC 6 / BC 48 / PE 36 / EC 220
   9: { name: 'Boeing 777-8',      hasFc: true,  hasPe: true  }, // B777-8 Main Trunk (KIX): FC 3 / BC 46 / PE 32 / EC 244
   13: { name: 'Boeing 787-10',    hasFc: true,  hasPe: true  }, // B787-10 Flagship Asia: FC 3 / BC 44 / PE 36 / EC 207
@@ -18,22 +18,18 @@ const ACFT = {
   // ── JAL ───────────────────────────────────────────────────────────────────
   2: { name: 'Airbus A350-1000',  hasFc: true,  hasPe: true  }, // JAL flagship long-haul: FC 8 / BC 40 / PE 24 / EC 195
   4: { name: 'Airbus A350-900',   hasFc: true,  hasPe: true  }, // JAL flagship Asia: BC 40 / PE 24 / EC 186
-  11: { name: 'Airbus A321XLR',   hasFc: false, hasPe: false }, // JAL narrowbody tier — Turkish-style thin-route breadth, Business + Economy only
+  11: { name: 'Airbus A321XLR',   hasFc: false, hasPe: true  }, // JAL narrowbody tier — Turkish-style thin-route breadth, Business + Economy only
   // JAL domestic (Haneda trunk routes) — cabins to be designed in the Cabin Layout Studio (JAL — Domestic)
   14: { name: 'Airbus A350-900',  hasFc: false, hasPe: false }, // JAL Main Domestic — A350-900 Domestic: BC 20 / PE 28 / EC 387 (Studio design)
   15: { name: 'Boeing 787-8',     hasFc: false, hasPe: false }, // JAL Sub Domestic — B787-8 Domestic (JAL): BC 20 / PE 28 / EC 324 (Studio design)
 };
 
 function cabinStr(ac) {
-  if (ac === 1 || ac === 8) return 'First Class · Business · Economy';
-  if (ac === 2 || ac === 4) return 'First Class · Business · Premium Economy · Economy';
-  if (ac === 9 || ac === 10 || ac === 12 || ac === 13) return 'First Class · Business · Premium Economy · Economy';
-  if (ac === 6) return 'ANA Premium Class · Premium Economy · Economy';
-  if (ac === 7) return 'ANA Premium Class · Premium Economy · Economy';
-  if (ac === 11) return 'Business · Economy';
-  if (ac === 14) return 'First Class (domestic) · Class J · Economy';
-  if (ac === 15) return 'First Class (domestic) · Class J · Economy';
-  return 'Business · Premium Economy · Economy';
+  // ANA / JAL domestic aircraft name their premium cabins differently
+  if (ac === 6 || ac === 7) return 'ANA Premium Class · Premium Economy · Economy';
+  if (ac === 14 || ac === 15) return 'First Class (domestic) · Class J · Economy';
+  const a = ACFT[ac] || {};
+  return [a.hasFc && 'First Class', 'Business', a.hasPe && 'Premium Economy', 'Economy'].filter(Boolean).join(' · ');
 }
 
 // ── UTC offsets (standard, approx) ──────────────────────────────────────────
@@ -189,7 +185,7 @@ const JAL_SCHEDULE = {
   LHR: { ac:[2,2], outDeps:[m(5,50),m(7,40)], inArrs:[m(9,20),m(19,15)], dur:750, nos:['JL 25','JL 27'], prices:{e:168000, pe:335000, bc:848000, fc:2180000} },
   CDG: { ac:[2,2], outDeps:[m(8,35),m(14,50)], inArrs:[m(11,35),m(18,35)], dur:735, nos:['JL 29','JL 31'], prices:{e:165000, pe:328000, bc:828000, fc:2080000} },
   HEL: { ac:[2,3], outDeps:[m(7,40),m(18,50)], inArrs:[m(5,40),m(16,20)], dur:585, nos:['JL 33','JL 35'], prices:{e:155000, pe:310000, bc:780000, fc:1900000} },
-  DOH: { ac:[2,3], outDeps:[m(6,55),m(13,35)], inArrs:[m(7,25),m(13,35)], dur:660, nos:['JL 37','JL 39'], prices:{e:88000, pe:175000, bc:448000, fc:1850000} },
+  DOH: { ac:[2,3], outDeps:[m(6,55),m(13,35)], inArrs:[m(7,25),m(13,35)], dur:660, nos:['JL 37','JL 39'], prices:{e:88000, pe:175000, bc:448000, fc:1098000} },
   SEA: { ac:[3], outDeps:[m(15,55)], inArrs:[m(17,10)], dur:540, nos:['JL 41'], prices:{e:138000, pe:278000, bc:698000, fc:null} },
   YVR: { ac:[3], outDeps:[m(15,15)], inArrs:[m(16,30)], dur:570, nos:['JL 43'], prices:{e:135000, pe:272000, bc:678000, fc:null} },
   BOS: { ac:[3], outDeps:[m(20,45)], inArrs:[m(16,25)], dur:840, nos:['JL 45'], prices:{e:142000, pe:285000, bc:718000, fc:null} },
@@ -1564,3 +1560,15 @@ function buildConnecting(fromCode, s1, toCode, s2, po2) {
 
   return options.length > 0 ? options : null;
 }
+
+// ── Fares for every cabin the aircraft actually has ──────────────────────────
+// A route flown by an aircraft with First / Premium Economy always has a fare for it
+// (First ≈ 2.42 × Business, Premium Economy ≈ 1.97 × Economy, as on the routes that publish them).
+(function completeScheduleFares() {
+  [SCHEDULE, KIX_SCHEDULE, JAL_SCHEDULE].forEach(S => Object.values(S).forEach(s => {
+    if (s.domestic || !s.prices) return;
+    const anyFc = s.ac.some(a => ACFT[a] && ACFT[a].hasFc), anyPe = s.ac.some(a => ACFT[a] && ACFT[a].hasPe);
+    if (anyFc && !s.prices.fc && s.prices.bc) s.prices.fc = Math.round(s.prices.bc * 2.42 / 1000) * 1000;
+    if (anyPe && !s.prices.pe && s.prices.e) s.prices.pe = Math.round(s.prices.e * 1.97 / 1000) * 1000;
+  }));
+})();

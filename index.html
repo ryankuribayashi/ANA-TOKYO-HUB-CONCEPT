@@ -197,26 +197,37 @@
         <span class="section-tag" data-en="THE ANA NETWORK" data-jp="ANAネットワーク">THE ANA NETWORK</span>
         <h2 data-en="Japan's Airline,<br><strong>On Every Route</strong>" data-jp="日本の航空会社、<br><strong>あらゆる路線へ</strong>">Japan's Airline,<br><strong>On Every Route</strong></h2>
         <p data-en="ANA operates high-frequency domestic services connecting Tokyo to Osaka, Fukuoka, Sapporo, Nagoya and Okinawa — alongside three optimised international banks each day linking Japan to North America, Europe, Asia and beyond. Whether you're on a quick business trip to Itami or a long-haul to New York, every ANA flight delivers the same standard of Japanese hospitality." data-jp="ANAは東京と大阪・福岡・札幌・名古屋・沖縄を結ぶ高頻度国内線を運航するとともに、毎日3回の国際線バンクで北米・欧州・アジアへ接続します。伊丹への出張から、ニューヨークへの長距離フライトまで、すべてのANAフライトに日本のおもてなしが息づいています。">ANA operates high-frequency domestic services connecting Tokyo to Osaka, Fukuoka, Sapporo, Nagoya and Okinawa — alongside three optimised international banks each day linking Japan to North America, Europe, Asia and beyond. Whether you're on a quick business trip to Itami or a long-haul to New York, every ANA flight delivers the same standard of Japanese hospitality.</p>
-        <div class="hub-stats">
+        <!-- numbers are computed live from the timetable (js/journeys.js → JOURNEYS.stats); the values below are the fallback -->
+        <div class="hub-stats" id="hubStats">
           <div class="stat">
-            <span class="stat-num">63</span>
+            <span class="stat-num" data-stat="destinations">103</span>
             <span class="stat-label" data-en="Destinations" data-jp="目的地">Destinations</span>
-            <span class="stat-sub">domestic & international</span>
+            <span class="stat-sub" data-stat-sub="destinations">66 international · 37 in Japan</span>
           </div>
           <div class="stat">
-            <span class="stat-num">47</span>
-            <span class="stat-label" data-en="Daily Domestic" data-jp="1日の国内便">Daily Domestic</span>
-            <span class="stat-sub">departures across Japan</span>
-          </div>
-          <div class="stat">
-            <span class="stat-num">27</span>
+            <span class="stat-num" data-stat="countries">32</span>
             <span class="stat-label" data-en="Countries" data-jp="国・地域">Countries</span>
             <span class="stat-sub">served internationally</span>
           </div>
           <div class="stat">
+            <span class="stat-num" data-stat="dailyDepartures">392</span>
+            <span class="stat-label" data-en="Daily Departures" data-jp="1日の出発便">Daily Departures</span>
+            <span class="stat-sub" data-stat-sub="dailyDepartures">164 international · 228 domestic</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num" data-stat="fleet">256</span>
+            <span class="stat-label" data-en="Aircraft" data-jp="保有機材">Aircraft</span>
+            <span class="stat-sub" data-stat-sub="fleet">5 Boeing widebody types</span>
+          </div>
+          <div class="stat">
+            <span class="stat-num" data-stat="partners">19</span>
+            <span class="stat-label" data-en="Partner Airlines" data-jp="提携航空会社">Partner Airlines</span>
+            <span class="stat-sub">Star Alliance flights bookable here</span>
+          </div>
+          <div class="stat">
             <span class="stat-num">5</span>
             <span class="stat-label" data-en="Runways" data-jp="滑走路">Runways</span>
-            <span class="stat-sub">simultaneous operations</span>
+            <span class="stat-sub">Tokyo Mega Hub · simultaneous ops</span>
           </div>
         </div>
       </div>
@@ -375,11 +386,31 @@
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/airports.js?v=11"></script>
+<script src="js/airports.js?v=12"></script>
 <script src="js/currencies.js?v=11"></script>
-<script src="js/flights.js?v=24"></script>
+<script src="js/flights.js?v=25"></script>
+<script src="js/jp-airports.js?v=3"></script>
+<script src="js/domestic.js?v=3"></script>
+<script src="js/partners.js?v=3"></script>
+<script src="js/partners-concept.js?v=3"></script>
+<script src="js/partners-asia.js?v=3"></script>
+<script src="js/fleet-config.js?v=3"></script>
+<script src="js/journeys.js?v=1"></script>
 <script src="js/map.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/app.js?v=12"></script>
 <script src="js/nav.js?v=11"></script>
+<script>
+// home-page network numbers, straight from the timetable
+(function () {
+  if (typeof JOURNEYS === 'undefined') return;
+  const st = JOURNEYS.stats('ANA'), set = (k, v) => document.querySelectorAll(`[data-stat="${k}"]`).forEach(e => { e.textContent = v; });
+  const sub = (k, v) => document.querySelectorAll(`[data-stat-sub="${k}"]`).forEach(e => { e.textContent = v; });
+  set('destinations', st.destinations); sub('destinations', `${st.international} international · ${st.domestic} in Japan`);
+  set('countries', st.countries);
+  set('dailyDepartures', st.dailyDepartures); sub('dailyDepartures', `${st.dailyInternational} international · ${st.dailyDomestic} domestic`);
+  set('fleet', st.fleet); sub('fleet', `${st.aircraftTypes} Boeing widebody types`);
+  set('partners', st.partnerAirlines.length);
+})();
+</script>
 </body>
 </html>
