@@ -332,7 +332,7 @@
   const normCode = c => ({ HND: 'NRT', TYO: 'NRT', OSA: 'KIX' }[(c || '').toUpperCase()] || (c || '').toUpperCase());
 
   // ── search ──
-  function rawSearch(F, T, dateStr, scope, partners) {
+  function rawSearch(F, T, dateStr, scope, partners, maxConn = MAX_CONN) {
     if (!AP[F] || !AP[T] || F === T) return [];
     const D = dayNum(dateStr), gc = km(F, T), budget = gc * 1.55 + 1300;
     // first legs: leave F on the travel date (local)
@@ -360,7 +360,7 @@
         if (l.to !== T && path.length === 2) return;
         // a domestic leg after an international one only to finish the trip (no domestic detours mid-journey)
         const m = mct(last.leg, l, at);
-        instances(l, last.arr + m, last.arr + MAX_CONN).forEach(x => grow([...path, x], c2));
+        instances(l, last.arr + m, last.arr + maxConn).forEach(x => grow([...path, x], c2));
       });
     };
     firsts.forEach(p => grow(p, p[0].leg.km));
@@ -444,22 +444,46 @@
     const F = normCode(from), T = normCode(to), scope = opts.scope === 'JAL' ? 'JAL' : 'ANA', partners = opts.partners !== false;
     const date = opts.date || dayStr(Math.floor(Date.now() / 864e5) + 7);
     let paths = rawSearch(F, T, date, scope, partners);
-    // drop dominated itineraries: another one leaves no earlier, arrives no later, with no more flights
+    // drop dominated itineraries: another one leaves no earlier, arrives no later, with no more flights.
+    // Compared only within the same partner airline (or none), so a partner connection, e.g. JAL into Tokyo then
+    // Cathay to Hong Kong, isn't hidden just because an all-JAL trip is a little faster.
+    const pkey = p => (p.find(x => x.leg.partner) || { leg: { airline: '' } }).leg.airline;
     paths = paths.filter(p => {
-      const d = p[0].dep, a = p[p.length - 1].arr;
-      return !paths.some(q => q !== p && q[0].dep >= d && q[q.length - 1].arr <= a && q.length <= p.length &&
+      const d = p[0].dep, a = p[p.length - 1].arr, k = pkey(p);
+      return !paths.some(q => q !== p && pkey(q) === k && q[0].dep >= d && q[q.length - 1].arr <= a && q.length <= p.length &&
         (q[0].dep > d || q[q.length - 1].arr < a || q.length < p.length || q.filter(x => x.leg.partner).length < p.filter(x => x.leg.partner).length));
     });
-    let cards = paths.map(p => buildCard(p, scope, F, T));
+    let cards = paths.map(p => { const c = buildCard(p, scope, F, T); c._pk = pkey(p); return c; });
+    // every partner airline flying this city to/from Tokyo or Osaka gets at least one option: when none connects
+    // within the normal window (non-daily partner flights, late arrivals), allow a longer stopover in Tokyo
+    const best0 = cards.length ? Math.min(...cards.map(c => c._total)) : Infinity;
+    if (partners) {
+      const al = scope === 'JAL' ? 'oneworld' : 'star';
+      const servers = new Set(LEGS.filter(l => l.partner && l.al === al && ((HUB_SET.has(l.from) && l.to === T) || (HUB_SET.has(l.to) && l.from === F))).map(l => l.airline));
+      const have = new Set(cards.filter(c => c._total <= best0 * 2.2 + 360).map(c => c._pk));
+      const missing = [...servers].filter(a => !have.has(a));
+      if (missing.length) {
+        const P = rawSearch(F, T, date, scope, partners, 40 * 60);
+        missing.forEach(a => {
+          const cs = P.filter(p => pkey(p) === a).map(p => { const c = buildCard(p, scope, F, T); c._pk = a; c._forced = true; return c; });
+          if (cs.length) cards.push(cs.reduce((x, y) => (y._total < x._total ? y : x)));
+        });
+      }
+    }
     if (cards.length) {
-      const best = Math.min(...cards.map(c => c._total));
-      cards = cards.filter(c => c._total <= best * 1.6 + 240);
+      const best = Math.min(...cards.map(c => c._total)), all = cards;
+      cards = cards.filter(c => c._forced || c._total <= best * 1.6 + 240);
       const want = opts.cabinKey || 'e';
       // itineraries that sell the cabin searched come first; then time, connections, partner legs, overnights
       const score = c => (c.prices[want] ? 0 : 1e5) + c._total + 50 * (c.segments.length - 1) + 90 * c.partnerLegs + c.layovers.filter(l => l.overnight).length * 240;
       cards.forEach(c => { c._score = score(c); });
       cards.sort((a, b) => a._score - b._score || a._dep - b._dep);
-      cards = cards.slice(0, 14);
+      // every partner airline that can carry part of this trip keeps at least its best option in the list
+      const sc = c => c._score ?? score(c), kept = cards.slice(0, 14);
+      const extra = {};
+      all.filter(c => c._pk && (c._forced || c._total <= best * 2.2 + 360)).forEach(c => { c._score = sc(c); if (!extra[c._pk] || c._score < extra[c._pk]._score) extra[c._pk] = c; });
+      Object.values(extra).forEach(c => { if (!kept.some(k => k._pk === c._pk)) kept.push(c); });
+      cards = kept.sort((a, b) => a._score - b._score || a._dep - b._dep);
       if (cards[0].prices[want]) cards[0].tag = 'recommended';
       const k = want;
       const priced = cards.filter(c => c.prices[k]);
@@ -514,5 +538,5 @@
     return s;
   }
 
-  window.JOURNEYS = { search, find, stats, reachable, legs: LEGS, normCode, terminalLabel, offsetAt, km, partnerOnlyLegs, ownServed: OWN_SERVED };
+  window.JOURNEYS = { search, find, _raw: rawSearch, stats, reachable, legs: LEGS, normCode, terminalLabel, offsetAt, km, partnerOnlyLegs, ownServed: OWN_SERVED };
 })();
