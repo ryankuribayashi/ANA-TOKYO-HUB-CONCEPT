@@ -303,6 +303,15 @@
   });
   const BY_FROM = {};
   LEGS.forEach(l => (BY_FROM[l.from] = BY_FROM[l.from] || []).push(l));
+  // cities each airline serves itself, and cities its alliance partners serve from Tokyo/Osaka that it doesn't
+  const OWN_SERVED = { ANA: new Set(), JAL: new Set() };
+  LEGS.forEach(l => { if (l.own && OWN_SERVED[l.carrier]) { OWN_SERVED[l.carrier].add(l.from); OWN_SERVED[l.carrier].add(l.to); } });
+  const HUB_SET = new Set(['NRT', 'KIX']);
+  const partnerOnly = (scope, code) => !OWN_SERVED[scope].has(code);
+  function partnerOnlyLegs(scope) {
+    const al = scope === 'JAL' ? 'oneworld' : 'star';
+    return LEGS.filter(l => l.partner && l.al === al && (HUB_SET.has(l.from) ? partnerOnly(scope, l.to) : HUB_SET.has(l.to) && partnerOnly(scope, l.from)));
+  }
 
   // concrete departures of a leg in a UTC-minute window [u0, u1]
   function instances(leg, u0, u1) {
@@ -336,7 +345,12 @@
     const grow = (path, cum) => {
       const last = path[path.length - 1], at = last.leg.to;
       // partner rule: every itinerary has at least one ANA/JAL flight and at most one partner flight
-      if (at === T) { if (path.some(x => !x.leg.partner)) done.push(path); return; }
+      // (a lone partner flight is sold only where ANA/JAL don't fly themselves: a partner-only city to/from the hub)
+      if (at === T) {
+        const lone = path.length === 1 && path[0].leg.partner && (HUB_SET.has(F) ? partnerOnly(scope, T) : HUB_SET.has(T) && partnerOnly(scope, F));
+        if (path.some(x => !x.leg.partner) || lone) done.push(path);
+        return;
+      }
       if (path.length >= 3) return;
       (BY_FROM[at] || []).forEach(l => {
         if (!allowed(l, scope, partners)) return;
@@ -381,7 +395,7 @@
       const l = x.leg, dT = terminalLabel(l.from, l), aT = terminalLabel(l.to, l);
       const dl = local(l.from, x.dep), al = local(l.to, x.arr), dd = Math.floor(al / 1440) - Math.floor(dl / 1440);
       return {
-        from: l.from, to: l.to, flightNo: l.no, operator: l.carrier, airline: l.airline, aircraft: l.acName, cabin: cabinList(l), cabins: l.cabins,
+        from: l.from, to: l.to, flightNo: l.no, operator: l.carrier, acCode: l.acCode || null, own: !!l.own, airline: l.airline, aircraft: l.acName, cabin: cabinList(l), cabins: l.cabins,
         cabinNames: Object.fromEntries(CABIN_ORDER.map(k => [k, l.cabins[k] ? cabinName(l, k) : null])),
         depTime: hhmm(dl), depDate: dayStr(Math.floor(dl / 1440)), depTerm: dT.label, arrTime: hhmm(al) + (dd > 0 ? ` (+${dd})` : dd < 0 ? ` (${dd})` : ''),
         arrDate: dayStr(Math.floor(al / 1440)), arrTerm: aT.label, duration: dur(l.dur), km: Math.round(l.km),
@@ -500,5 +514,5 @@
     return s;
   }
 
-  window.JOURNEYS = { search, find, stats, reachable, legs: LEGS, normCode, terminalLabel, offsetAt, km };
+  window.JOURNEYS = { search, find, stats, reachable, legs: LEGS, normCode, terminalLabel, offsetAt, km, partnerOnlyLegs, ownServed: OWN_SERVED };
 })();

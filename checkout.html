@@ -80,6 +80,23 @@
 .seat-legend-swatch.taken { background: var(--navy); border-color: var(--navy); }
 .seat-legend-swatch.unavail { background: #E5E7EB; border-color: #E5E7EB; }
 .seat-legend-swatch.exit { border-color: #059669; }
+.seat-legend-swatch.front { border-color: #C9A84C; background: #FBF6E9; }
+.seat-btn.seat-front { border-color: #C9A84C; background: #FBF6E9; }
+.seat-btn.seat-exit { background: #ECFDF5; }
+.seat-btn.seat-suite { width: 40px; height: 40px; border-radius: 8px; }
+.seat-grid { max-height: 560px; overflow-y: auto; border: 1px solid #F3F4F6; border-radius: 12px; background: linear-gradient(#FAFBFC, #fff); }
+.seat-nose { font-size: 10px; font-weight: 800; letter-spacing: .2em; color: #9CA3AF; margin: 2px 0 8px; }
+.seat-exit-row { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; margin: 8px 0; font-size: 9.5px; font-weight: 800; letter-spacing: .12em; color: #059669; }
+.seat-exit-row i { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, #A7F3D0 0 6px, transparent 6px 10px); }
+.seat-dir-title { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--navy); margin: 26px 0 10px; }
+.seat-design { font-size: 11.5px; color: #6B7280; margin: -8px 0 12px; }
+.seat-partner-note { margin-top: 12px; padding: 14px 16px; border-radius: 10px; background: #F0F5FF; border: 1px solid #D6E2FA; font-size: 13px; line-height: 1.6; color: #374151; }
+.seat-partner .seat-leg-title { margin-bottom: 0; }
+.seat-leg-fee { margin-left: auto; font-size: 12px; color: #374151; }
+.seat-fee-total { font-size: 13px; color: #374151; align-self: center; }
+html.brand-jal .seat-btn.seat-taken, html.brand-jal .seat-legend-swatch.taken { background: #C8102E; border-color: #C8102E; }
+html.brand-jal .seat-pax-chip.active { background: #C8102E; border-color: #C8102E; }
+
 
 /* ── Passenger form ── */
 .pax-form-card { background: #fff; border: 1.5px solid #E5E7EB; border-radius: 10px; padding: 22px 24px; margin-bottom: 16px; }
@@ -220,9 +237,9 @@
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
 <script src="js/brand.js?v=2"></script>
-<script src="js/checkout.js?v=2"></script>
+<script src="js/checkout.js?v=4"></script>
 <script src="js/nav.js?v=11"></script>
 </body>
 </html>

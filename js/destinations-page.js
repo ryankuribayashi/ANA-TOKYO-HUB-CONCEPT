@@ -1,7 +1,7 @@
 // Destinations page: full-screen route globe + region list / destination panel. Page data comes from window.DEST_CFG.
 
-import { createGlobe } from './globe.js?v=10';
-import { initLive } from './globe-live.js?v=3';
+import { createGlobe } from './globe.js?v=12';
+import { initLive } from './globe-live.js?v=6';
 const C = window.DEST_CFG, REGIONS = C.regions, FLAGS = C.flags;
 const $ = id => document.getElementById(id);
 document.body.classList.add('gl-full');

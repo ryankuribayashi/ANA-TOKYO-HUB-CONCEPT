@@ -45,42 +45,92 @@ const totalPrice     = havePrices ? perPersonPrice * paxCount : null;
 
 function priceOrContact(v) { return v != null ? formatCurrency(v) : 'Contact ' + scope; }
 
-// ── Seat map layout by cabin ──────────────────────────────────────────────────
-const SEAT_LAYOUTS = {
-  'Economy':         { rowStart: 24, rowCount: 16, cols: [['A','B','C'],['D','E','F'],['G','H','J']], exitRows: [24] },
-  'Premium Economy': { rowStart: 12, rowCount: 6,  cols: [['A','B'],['D','E','F','G'],['H','J']],      exitRows: [] },
-  'Business':        { rowStart: 4,  rowCount: 8,  cols: [['A'],['D','F'],['K']],                      exitRows: [] },
-  'First Class':     { rowStart: 1,  rowCount: 3,  cols: [['A'],['D'],['K']],                          exitRows: [] },
-};
-const layout = SEAT_LAYOUTS[cabin] || SEAT_LAYOUTS['Economy'];
-
-function buildAllSeats(lo) {
-  const seats = [];
-  for (let r = 0; r < lo.rowCount; r++) {
-    const rowNum = lo.rowStart + r;
-    lo.cols.flat().forEach(col => seats.push(rowNum + col));
+// ── Seats: one map per flight, built from the Cabin Layout Studio designs (js/fleet-config.js) ──────────────
+// Each leg shows only the cabin actually booked on it (card.cabinPlans), so a Business trip with a domestic
+// add-on shows Business on the long-haul and ANA Premium Class / Class J on the domestic flight. Partner
+// flights get no map: their seats are chosen with the operating airline.
+const CABIN_NAMES = { fc: 'First', bc: 'Business', pe: 'Premium Economy', e: 'Economy' };
+const CLS_KEY = { first: 'fc', business: 'bc', premium: 'pe', economy: 'e' };
+const STUDIO = (typeof FLEET_CONFIG !== 'undefined' && FLEET_CONFIG.types) ? FLEET_CONFIG.types.filter(t => t.classes && t.classes.length) : [];
+const studioFor = seg => {
+  const own = STUDIO.filter(t => t.carrier === seg.operator);
+  if (seg.acCode != null) {
+    const hit = own.find(t => t.code === seg.acCode) || STUDIO.find(t => t.code === seg.acCode);
+    if (hit) return hit;
   }
-  return seats;
+  // domestic flights carry an aircraft name instead of a Studio code
+  const n = (seg.aircraft || '').replace(/^Boeing |^Airbus /, '');
+  const dom = own.filter(t => /DOM/.test(t.group));
+  const byName = dom.find(t => n && t.design && t.design.startsWith(n.replace(/^B/, ''))) || own.find(t => n && t.design && t.design.startsWith(n.replace(/^B/, '')));
+  if (byName) return byName;
+  const wide = /777|787|767|A350|A330|747/.test(n);
+  if (wide) return dom[0] || own[0] || null;
+  // narrowbody (A321, A320, 737, E190 …): a generic 2-2 + 3-3 cabin
+  return { design: (seg.aircraft || 'Narrowbody') + ' (standard layout)', classes: [{ cls: 'business', abreast: '2-2', rows: 2 }, { cls: 'premium', abreast: '2-2', rows: 3 }, { cls: 'economy', abreast: '3-3', rows: 24 }], generic: true };
+};
+const LETTERS = {
+  '1-1-1': [['A'], ['D'], ['K']], '1-2-1': [['A'], ['E', 'F'], ['K']], '2-2': [['A', 'C'], ['D', 'F']], '2-3': [['A', 'C'], ['D', 'E', 'F']],
+  '2-3-2': [['A', 'C'], ['D', 'E', 'F'], ['H', 'K']], '2-4-2': [['A', 'C'], ['D', 'E', 'F', 'G'], ['H', 'K']], '3-3': [['A', 'B', 'C'], ['D', 'E', 'F']],
+  '3-3-3': [['A', 'B', 'C'], ['D', 'E', 'F'], ['H', 'J', 'K']], '3-4-3': [['A', 'B', 'C'], ['D', 'E', 'F', 'G'], ['H', 'J', 'K']],
+};
+const lettersFor = ab => LETTERS[ab] || (() => { const L = 'ABCDEFGHJK'.split(''); let i = 0; return ab.split('-').map(n => Array.from({ length: +n }, () => L[i++])); })();
+
+// seat fees (per seat, per flight): premium spots cost extra in Economy / Premium Economy on international flights
+function seatFee(seg, key, kind) {
+  if (seg.domestic || key === 'fc' || key === 'bc') return 0;
+  const long = (seg.km || 0) >= 3000;
+  if (key === 'pe') return kind === 'front' ? (long ? 6000 : 3000) : 0;
+  return kind === 'legroom' ? (long ? 12000 : 5000) : kind === 'front' ? (long ? 5000 : 2500) : 0;
 }
-// Deterministic shuffle seeded by a string, so "occupied" seats stay stable
-// for a given flight number across re-renders within the session.
+
+function buildSeatPlan(seg, key) {
+  const des = studioFor(seg); if (!des) return null;
+  let row = 1; const zones = [];
+  des.classes.forEach(c => {
+    const k = CLS_KEY[c.cls], cols = lettersFor(c.abreast), rows = [];
+    for (let r = 0; r < c.rows; r++, row++) { if (row === 13) row++; rows.push(row); }
+    zones.push({ key: k, cols, rows, product: c.product || '' });
+  });
+  const mine = zones.filter(z => z.key === key);
+  if (!mine.length) return null;
+  const seats = [];       // {id,row,col,kind,fee}
+  mine.forEach((z, zi) => z.rows.forEach((r, ri) => z.cols.flat().forEach(col => {
+    const kind = ri === 0 ? 'legroom' : (zi === 0 && ri <= 2 ? 'front' : 'std');
+    const kk = key === 'pe' && ri === 0 ? 'front' : kind;
+    seats.push({ id: r + col, row: r, col, kind: kk, fee: seatFee(seg, key, kk) });
+  })));
+  return { design: des.design, generic: !!des.generic, zones: mine, seats, byId: Object.fromEntries(seats.map(x => [x.id, x])) };
+}
+
 function seededShuffle(arr, seedStr) {
   let h = 0;
   for (let i = 0; i < seedStr.length; i++) h = (Math.imul(31, h) + seedStr.charCodeAt(i)) | 0;
   function rand() { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }
   return arr.map(v => ({ v, k: rand() })).sort((a, b) => a.k - b.k).map(x => x.v);
 }
-function buildUnavailable(lo, seedStr) {
-  const all = buildAllSeats(lo);
-  const shuffled = seededShuffle(all, seedStr);
-  const n = Math.round(all.length * 0.3);
-  return new Set(shuffled.slice(0, n));
-}
 
-const seatState = {
-  outbound: { unavailable: buildUnavailable(layout, 'OUT-' + (outFlightNum || fromCode + toCode)), assigned: Array(paxCount).fill(null), active: 0 },
-  return:   { unavailable: buildUnavailable(layout, 'RET-' + (retFlightNum || retFrom + retTo)),    assigned: Array(paxCount).fill(null), active: 0 },
-};
+// every flight of the trip, outbound then return
+const SEAT_LEGS = [];
+[['out', 'Outbound', outFlightObj], ['ret', 'Return', retFlightObj]].forEach(([dir, label, card]) => {
+  if (!card) return;
+  const plan = card.cabinPlans?.[cabinKey] || card.segments.map(() => cabinKey);
+  card.segments.forEach((seg, i) => {
+    const key = plan[i] || cabinKey, id = dir + i;
+    const L = { id, dir, label, idx: i, count: card.segments.length, seg, key,
+      cabinLabel: seg.cabinNames?.[key] || CABIN_NAMES[key], partner: seg.partner || !seg.own };
+    if (!L.partner) {
+      L.plan = buildSeatPlan(seg, key);
+      if (L.plan) {
+        const ids = L.plan.seats.map(x => x.id);
+        L.unavailable = new Set(seededShuffle(ids, id + seg.flightNo + (seg.depDate || '')).slice(0, Math.round(ids.length * 0.32)));
+      }
+    }
+    L.assigned = Array(paxCount).fill(null); L.active = 0;
+    SEAT_LEGS.push(L);
+  });
+});
+const seatFeesTotal = () => SEAT_LEGS.reduce((s, L) => s + L.assigned.reduce((a, id) => a + (id && L.plan ? L.plan.byId[id]?.fee || 0 : 0), 0), 0);
+const grandTotal = () => totalPrice == null ? null : totalPrice + seatFeesTotal();
 
 // ── Step bar ────────────────────────────────────────────────────────────────
 const STEPS = ['Outbound Flight', oneWay ? 'One Way' : 'Return Flight', 'Seats', 'Passengers', 'Payment'];
@@ -97,6 +147,7 @@ function renderStepBar() {
 
 function renderTripSummary() {
   const el = document.getElementById('tripSummary');
+  const fees = seatFeesTotal();
   el.innerHTML = `
     <div class="co-summary-legs">
       <div>
@@ -111,117 +162,111 @@ function renderTripSummary() {
       </div>`}
     </div>
     <div class="co-summary-total">
-      <div class="co-summary-total-lbl">${paxCount} Passenger${paxCount > 1 ? 's' : ''} · ${cabin}</div>
-      <div class="co-summary-total-val">${priceOrContact(totalPrice)}</div>
+      <div class="co-summary-total-lbl">${paxCount} Passenger${paxCount > 1 ? 's' : ''} · ${cabin}${fees ? ' · incl. seats ' + formatCurrency(fees) : ''}</div>
+      <div class="co-summary-total-val">${priceOrContact(grandTotal())}</div>
     </div>
   `;
 }
 
 // ── Step 1: Seats ──────────────────────────────────────────────────────────
-function renderSeatMapHtml(legKey, legLabel, routeLabel) {
-  const state = seatState[legKey];
-  const rows = [];
-  for (let r = 0; r < layout.rowCount; r++) {
-    const rowNum = layout.rowStart + r;
-    const isExit = layout.exitRows.includes(rowNum);
-    const groups = layout.cols.map(group => group.map(col => {
-      const seatId = rowNum + col;
-      const unavail = state.unavailable.has(seatId);
-      const assignedIdx = state.assigned.findIndex(s => s === seatId);
-      const taken = assignedIdx !== -1;
-      const cls = ['seat-btn'];
-      if (unavail) cls.push('seat-unavail');
-      if (isExit && !unavail && !taken) cls.push('seat-exit');
-      if (taken) cls.push('seat-taken');
-      const label = taken ? String(assignedIdx + 1) : col;
-      return `<button type="button" class="${cls.join(' ')}" data-leg="${legKey}" data-seat="${seatId}" ${unavail ? 'disabled' : ''} title="${seatId}">${label}</button>`;
-    }).join(''));
-    rows.push(`<div class="seat-row"><span class="seat-row-num">${rowNum}</span>${groups.map(g => `<div class="seat-group">${g}</div>`).join('<div class="seat-aisle"></div>')}</div>`);
+const feeTag = f => f ? '+' + formatCurrency(f) : 'Free';
+const feeAmt = f => f ? formatCurrency(f) : 'none';
+function renderSeatLeg(L) {
+  const s = L.seg;
+  const head = `<div class="seat-leg-title">${L.label}${L.count > 1 ? ` · Flight ${L.idx + 1} of ${L.count}` : ''}
+      <span>${s.from} → ${s.to} · ${s.flightNo} · ${s.depDate ? fmtSeatDate(s.depDate) + ' · ' : ''}${s.aircraft || ''} · ${L.cabinLabel}</span></div>`;
+  if (L.partner) {
+    return `<div class="seat-map-wrap seat-partner">${head}
+      <div class="seat-partner-note"><b>Seats on this flight are assigned by ${s.airline}.</b> ${s.airline} operates ${s.flightNo}, so seat selection isn't available here. Once your booking is confirmed, choose seats on the ${s.airline} website or app with your booking reference, or ask at check-in. Your ${L.cabinLabel} cabin is confirmed.</div></div>`;
   }
-
-  const chips = Array.from({ length: paxCount }).map((_, i) => {
-    const filled = !!state.assigned[i];
-    const cls = ['seat-pax-chip'];
-    if (state.active === i) cls.push('active');
-    if (filled) cls.push('filled');
-    return `<button type="button" class="${cls.join(' ')}" data-leg="${legKey}" data-pax="${i}">P${i + 1}${filled ? ' · ' + state.assigned[i] : ''}</button>`;
+  if (!L.plan) {
+    return `<div class="seat-map-wrap">${head}<div class="seat-partner-note">A seat map isn't available for this aircraft yet — seats in ${L.cabinLabel} will be assigned at check-in at no charge.</div></div>`;
+  }
+  const chips = L.assigned.map((id, i) => {
+    const cls = ['seat-pax-chip']; if (L.active === i) cls.push('active'); if (id) cls.push('filled');
+    return `<button type="button" class="${cls.join(' ')}" data-leg="${L.id}" data-pax="${i}">P${i + 1}${id ? ' · ' + id : ''}</button>`;
   }).join('');
-
+  const zones = L.plan.zones.map((z, zi) => {
+    const rows = z.rows.map(r => {
+      const groups = z.cols.map(g => g.map(col => {
+        const id = r + col, st = L.plan.byId[id], un = L.unavailable.has(id), who = L.assigned.indexOf(id);
+        const cls = ['seat-btn']; if (un) cls.push('seat-unavail'); else if (who !== -1) cls.push('seat-taken'); else if (st.fee) cls.push(st.kind === 'legroom' ? 'seat-exit' : 'seat-front');
+        if (L.key === 'fc' || L.key === 'bc') cls.push('seat-suite');
+        return `<button type="button" class="${cls.join(' ')}" data-leg="${L.id}" data-seat="${id}" ${un ? 'disabled' : ''} title="${id} · ${un ? 'Occupied' : feeTag(st.fee)}">${who !== -1 ? 'P' + (who + 1) : col}</button>`;
+      }).join(''));
+      return `<div class="seat-row"><span class="seat-row-num">${r}</span>${groups.map(g => `<div class="seat-group">${g}</div>`).join('<div class="seat-aisle"></div>')}<span class="seat-row-num"></span></div>`;
+    }).join('');
+    return (zi ? '<div class="seat-exit-row"><span>EXIT</span><i></i><span>EXIT</span></div>' : '') + rows;
+  }).join('');
+  const fees = L.plan.seats.map(x => x.fee).filter(Boolean), legFee = L.assigned.reduce((a, id) => a + (id ? L.plan.byId[id].fee : 0), 0);
+  const kinds = [...new Set(L.plan.seats.filter(x => x.fee).map(x => x.kind))];
+  const priceOf = k => feeTag(L.plan.seats.find(x => x.kind === k && x.fee)?.fee || 0);
   return `
   <div class="seat-map-wrap">
-    <div class="seat-map-head">
-      <div class="seat-leg-title">${legLabel} <span>${routeLabel} · ${cabin}</span></div>
-      <div class="seat-pax-chips">${chips}</div>
-    </div>
-    <div class="seat-grid">${rows.join('')}</div>
+    <div class="seat-map-head">${head}<div class="seat-pax-chips">${chips}</div></div>
+    <div class="seat-design">${L.plan.generic ? 'Standard layout' : 'Cabin Studio design'}: ${L.plan.design} · ${L.cabinLabel}${L.plan.zones[0].product ? ' · ' + L.plan.zones[0].product : ''}</div>
+    <div class="seat-grid"><div class="seat-nose">FRONT</div>${zones}</div>
     <div class="seat-legend">
-      <div class="seat-legend-item"><div class="seat-legend-swatch"></div> Available</div>
+      <div class="seat-legend-item"><div class="seat-legend-swatch"></div> ${fees.length ? 'Standard · Free' : 'Available · included in your fare'}</div>
+      ${kinds.includes('front') ? `<div class="seat-legend-item"><div class="seat-legend-swatch front"></div> Preferred (front) · ${priceOf('front')}</div>` : ''}
+      ${kinds.includes('legroom') ? `<div class="seat-legend-item"><div class="seat-legend-swatch exit"></div> Extra legroom · ${priceOf('legroom')}</div>` : ''}
       <div class="seat-legend-item"><div class="seat-legend-swatch taken"></div> Your selection</div>
       <div class="seat-legend-item"><div class="seat-legend-swatch unavail"></div> Occupied</div>
-      ${layout.exitRows.length ? '<div class="seat-legend-item"><div class="seat-legend-swatch exit"></div> Extra legroom</div>' : ''}
+      <div class="seat-leg-fee">Seat fees this flight: <b>${feeAmt(legFee)}</b></div>
     </div>
   </div>`;
 }
+const fmtSeatDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-function autoFillSeats(legKey) {
-  const state = seatState[legKey];
-  const all = buildAllSeats(layout);
-  for (let i = 0; i < paxCount; i++) {
-    if (state.assigned[i]) continue;
-    const seat = all.find(s => !state.unavailable.has(s) && !state.assigned.includes(s));
-    if (seat) state.assigned[i] = seat;
-  }
+function autoFillSeats() {
+  SEAT_LEGS.forEach(L => {
+    if (!L.plan) return;
+    for (let i = 0; i < paxCount; i++) {
+      if (L.assigned[i]) continue;
+      const seat = L.plan.seats.find(x => !x.fee && !L.unavailable.has(x.id) && !L.assigned.includes(x.id)) || L.plan.seats.find(x => !L.unavailable.has(x.id) && !L.assigned.includes(x.id));
+      if (seat) L.assigned[i] = seat.id;
+    }
+  });
 }
 
 function renderStepSeats() {
   currentStep = 2;
-  renderStepBar();
+  renderStepBar(); renderTripSummary();
   const body = document.getElementById('coBody');
   document.querySelector('.co-summary').style.display = '';
+  const scrollY = window.scrollY;
+  const dirs = [['out', `Outbound · ${fromCode} → ${toCode}`], ['ret', `Return · ${retFrom} → ${retTo}`]];
   body.innerHTML = `
     <div class="co-step-title">Choose Your Seats</div>
-    <div class="co-step-sub">Pick a passenger chip, then tap a seat on each flight. You can leave some unassigned — we'll fill the rest automatically.</div>
-    ${renderSeatMapHtml('outbound', 'Outbound', fromCode + ' → ' + toCode)}
-    ${oneWay ? '' : renderSeatMapHtml('return', 'Return', retFrom + ' → ' + retTo)}
+    <div class="co-step-sub">Every flight in your trip is listed below, in the cabin you booked on it. Pick a passenger, then tap a seat. Anything left empty gets a free seat automatically.</div>
+    ${dirs.map(([d, t]) => { const legs = SEAT_LEGS.filter(L => L.dir === d); return legs.length ? `<div class="seat-dir-title">${t}</div>` + legs.map(renderSeatLeg).join('') : ''; }).join('')}
     <div class="co-actions">
-      <span></span>
+      <span class="seat-fee-total">Seat fees: <b>${feeAmt(seatFeesTotal())}</b></span>
       <button class="co-btn co-btn-primary" id="seatsContinue">Continue to Passenger Details →</button>
     </div>
   `;
-
-  (oneWay ? ['outbound'] : ['outbound', 'return']).forEach(legKey => {
-    body.querySelectorAll(`.seat-pax-chip[data-leg="${legKey}"]`).forEach(chip => {
-      chip.addEventListener('click', () => {
-        seatState[legKey].active = parseInt(chip.dataset.pax);
-        renderStepSeats();
-      });
-    });
-    body.querySelectorAll(`.seat-btn[data-leg="${legKey}"]`).forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.disabled) return;
-        const seatId = btn.dataset.seat;
-        const state = seatState[legKey];
-        const activeIdx = state.active;
-        if (state.assigned[activeIdx] === seatId) {
-          state.assigned[activeIdx] = null;
-        } else {
-          const holder = state.assigned.findIndex(s => s === seatId);
-          if (holder !== -1) state.assigned[holder] = null;
-          state.assigned[activeIdx] = seatId;
-          const nextEmpty = state.assigned.findIndex(s => s === null);
-          state.active = nextEmpty !== -1 ? nextEmpty : activeIdx;
-        }
-        renderStepSeats();
-      });
-    });
-  });
-
-  document.getElementById('seatsContinue').addEventListener('click', () => {
-    autoFillSeats('outbound');
-    if (!oneWay) autoFillSeats('return');
-    renderStepPassengers();
-  });
+  window.scrollTo(0, scrollY);
+  body.querySelectorAll('.seat-pax-chip').forEach(chip => chip.addEventListener('click', () => {
+    SEAT_LEGS.find(L => L.id === chip.dataset.leg).active = +chip.dataset.pax; renderStepSeats();
+  }));
+  body.querySelectorAll('.seat-btn').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    const L = SEAT_LEGS.find(x => x.id === btn.dataset.leg), id = btn.dataset.seat, a = L.active;
+    if (L.assigned[a] === id) L.assigned[a] = null;
+    else {
+      const holder = L.assigned.indexOf(id); if (holder !== -1) L.assigned[holder] = null;
+      L.assigned[a] = id;
+      const next = L.assigned.indexOf(null); L.active = next !== -1 ? next : a;
+    }
+    renderStepSeats();
+  }));
+  document.getElementById('seatsContinue').addEventListener('click', () => { autoFillSeats(); renderTripSummary(); renderStepPassengers(); });
 }
+
+// seat list per flight, for the order summary and the saved booking
+const seatSummary = dir => SEAT_LEGS.filter(L => L.dir === dir).map(L => ({ flight: L.seg.flightNo, from: L.seg.from, to: L.seg.to, cabin: L.cabinLabel,
+  seats: L.partner ? [] : L.assigned.slice(), byAirline: L.partner ? L.seg.airline : null, fee: L.plan ? L.assigned.reduce((a, id) => a + (id ? L.plan.byId[id].fee : 0), 0) : 0 }));
+const seatText = list => list.map(x => `${x.flight}: ${x.byAirline ? 'with ' + x.byAirline : (x.seats.filter(Boolean).join(', ') || 'at check-in')}`).join(' · ');
 
 // ── Step 2: Passenger details ─────────────────────────────────────────────
 const passengerData = Array.from({ length: paxCount }, () => ({ title: 'Mr', first: '', last: '', dob: '', nationality: '', passport: '' }));
@@ -297,6 +342,7 @@ function renderStepPayment() {
   const orderLines = havePrices ? `
     <div class="order-line"><span>Outbound (${fromCode}→${toCode}) × ${paxCount}</span><span>${formatCurrency(outPrice * paxCount)}</span></div>
     ${oneWay ? '' : `<div class="order-line"><span>Return (${retFrom}→${retTo}) × ${paxCount}</span><span>${formatCurrency(retPrice * paxCount)}</span></div>`}
+    ${SEAT_LEGS.filter(L => L.plan && L.assigned.some(id => id && L.plan.byId[id].fee)).map(L => `<div class="order-line"><span>Seats ${L.seg.flightNo} (${L.assigned.filter(id => id && L.plan.byId[id].fee).join(', ')})</span><span>${formatCurrency(L.assigned.reduce((a, id) => a + (id ? L.plan.byId[id].fee : 0), 0))}</span></div>`).join('')}
   ` : `<div class="order-line"><span>Fare unavailable for this route/cabin</span><span>—</span></div>`;
 
   body.innerHTML = `
@@ -314,14 +360,14 @@ function renderStepPayment() {
           </div>
           <div class="co-actions">
             <button type="button" class="co-btn co-btn-secondary" id="payBack">← Back to Passengers</button>
-            <button type="submit" class="co-btn co-btn-primary">${havePrices ? 'Pay ' + formatCurrency(totalPrice) + ' & Confirm →' : 'Confirm Booking →'}</button>
+            <button type="submit" class="co-btn co-btn-primary">${havePrices ? 'Pay ' + formatCurrency(grandTotal()) + ' & Confirm →' : 'Confirm Booking →'}</button>
           </div>
         </form>
       </div>
       <div class="order-summary-card">
         <div class="order-summary-title">Order Summary</div>
         ${orderLines}
-        <div class="order-total"><span>Total</span><span>${priceOrContact(totalPrice)}</span></div>
+        <div class="order-total"><span>Total</span><span>${priceOrContact(grandTotal())}</span></div>
         <div class="order-total-note">${paxCount} passenger${paxCount > 1 ? 's' : ''} · ${cabin} · taxes &amp; fees included</div>
       </div>
     </div>
@@ -357,15 +403,15 @@ function saveBooking(booking) {
 }
 
 function completeBooking() {
-  const ref = 'NH' + Math.random().toString(36).substring(2, 8).toUpperCase();
+  const ref = (scope === 'JAL' ? 'JL' : 'NH') + Math.random().toString(36).substring(2, 8).toUpperCase();
   const booking = {
     ref, createdAt: new Date().toISOString(),
     cabin, pax: paxCount,
-    outbound: { from: fromCode, to: toCode, flightNum: outFlightNum, dep: outDep, arr: outArr, dur: outDur, operator: outOp, date: travelDate, seats: seatState.outbound.assigned.slice() },
-    return:   oneWay ? null : { from: retFrom, to: retTo, flightNum: retFlightNum, dep: retDep, arr: retArr, dur: retDur, operator: retOp, seats: seatState.return.assigned.slice() },
+    outbound: { from: fromCode, to: toCode, flightNum: outFlightNum, dep: outDep, arr: outArr, dur: outDur, operator: outOp, date: travelDate, seats: seatSummary('out').flatMap(x => x.seats).filter(Boolean), seatsByFlight: seatSummary('out') },
+    return:   oneWay ? null : { from: retFrom, to: retTo, flightNum: retFlightNum, dep: retDep, arr: retArr, dur: retDur, operator: retOp, date: retDateParam, seats: seatSummary('ret').flatMap(x => x.seats).filter(Boolean), seatsByFlight: seatSummary('ret') },
     passengers: passengerData.map(p => ({ ...p })),
     contactEmail: contactData.email, contactPhone: contactData.phone,
-    perPersonPriceYen: perPersonPrice, totalPriceYen: totalPrice,
+    perPersonPriceYen: perPersonPrice, seatFeesYen: seatFeesTotal(), totalPriceYen: grandTotal(),
   };
   saveBooking(booking);
   renderConfirmation(booking);
@@ -385,8 +431,8 @@ function renderConfirmation(booking) {
         <div class="co-confirm-row"><span>Outbound</span><span>${booking.outbound.from} → ${booking.outbound.to} · ${booking.outbound.flightNum.replace(/\+/g, ' + ')}</span></div>
         ${booking.return ? `<div class="co-confirm-row"><span>Return</span><span>${booking.return.from} → ${booking.return.to} · ${booking.return.flightNum.replace(/\+/g, ' + ')}</span></div>` : ''}
         <div class="co-confirm-row"><span>Passengers</span><span>${booking.passengers.map(p => (p.first + ' ' + p.last).trim() || '—').join(', ')}</span></div>
-        <div class="co-confirm-row"><span>Seats (Outbound)</span><span>${booking.outbound.seats.filter(Boolean).join(', ') || '—'}</span></div>
-        ${booking.return ? `<div class="co-confirm-row"><span>Seats (Return)</span><span>${booking.return.seats.filter(Boolean).join(', ') || '—'}</span></div>` : ''}
+        <div class="co-confirm-row"><span>Seats (Outbound)</span><span>${seatText(booking.outbound.seatsByFlight) || '—'}</span></div>
+        ${booking.return ? `<div class="co-confirm-row"><span>Seats (Return)</span><span>${seatText(booking.return.seatsByFlight) || '—'}</span></div>` : ''}
         <div class="co-confirm-row"><span>Total Paid</span><span>${priceOrContact(booking.totalPriceYen)}</span></div>
       </div>
       <div class="co-confirm-actions">

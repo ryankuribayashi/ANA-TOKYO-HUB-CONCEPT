@@ -85,15 +85,9 @@ function renderHeader() {
         <span>${AIRPORTS[l.from]?.city || l.from} (${l.from}) → ${AIRPORTS[l.to]?.city || l.to} (${l.to})</span>${l.date ? `<span class="mc-results-date">${l.date}</span>` : ''}</div>`).join('')}</div>
       <span class="mc-results-note">Showing results for Leg 1 · Select each flight to continue your journey</span>
     </div>` : '';
-  const anyDirect = flights.some(f => f.direct), hubs = [...new Set(flights.flatMap(f => f.layovers.map(l => l.code)))];
-  const badge = anyDirect ? `<div class="route-hub-badge"><span>${flights.filter(f => f.direct).length} nonstop</span><strong>${BRAND.name}</strong><span>${flights.length} options</span></div>`
-    : hubs.length ? `<div class="route-hub-badge"><span>via</span><strong>${hubs.map(h => h === 'NRT' ? 'Tokyo' : h === 'KIX' ? 'Osaka' : AIRPORTS[h]?.city || h).slice(0, 2).join(' / ')}</strong><span>${hubs.slice(0, 3).join(' · ')}</span></div>` : '';
   el.innerHTML = mcBanner + `
-    <div class="route-display">
-      <div class="route-point"><span class="route-code">${fromCode}</span><span class="route-city-name">${fromAp.city}</span></div>
-      <div class="route-connector"><div class="route-line"></div>${badge}<div class="route-line"></div></div>
-      <div class="route-point"><span class="route-code">${toCode}</span><span class="route-city-name">${toAp.city}</span></div>
-    </div>
+    <div class="route-head-cities"><span>${fromAp.city}</span><em>to</em><span>${toAp.city}</span></div>
+    <div id="routeStrip"></div>
     <div class="route-meta">
       <span>${fmtDate(travelDate)}</span>
       ${retDate && tripType !== 'oneway' && !mcLegs ? `<span class="dot">·</span><span>Return ${fmtDate(retDate)}</span>` : ''}
@@ -102,6 +96,16 @@ function renderHeader() {
       <span class="dot">·</span><span>${paxCount} passenger${paxCount > 1 ? 's' : ''}</span>
       <a href="${BRAND.home}" class="modify-link" data-en="Modify search" data-jp="検索を変更">Modify search</a>
     </div>`;
+}
+
+// the itinerary shown in the header strip and on the globe: the top result, or the one the user is looking at
+let shownCard = null;
+function showCard(f) {
+  if (!f || f === shownCard) return;
+  shownCard = f; window.ROUTE_CARD = f;
+  RouteStrip.render(document.getElementById('routeStrip'), f);
+  window.dispatchEvent(new Event('route-card'));
+  document.querySelectorAll('.flight-card').forEach(c => c.classList.toggle('is-shown', flights[+c.dataset.index] === f));
 }
 
 // ── toolbar: stops, partners, sort ──
@@ -117,7 +121,7 @@ function renderToolbar() {
     <div class="rt-group"><span class="rt-label">Sort</span>${chip('sort', 'best', 'Best')}${chip('sort', 'dep', 'Departure')}${chip('sort', 'time', 'Duration')}${chip('sort', 'price', 'Price')}</div>
     <label class="rt-toggle"><input type="checkbox" id="rtPartners" ${withPartners ? 'checked' : ''}> Include ${BRAND.alliance} partner flights</label>`;
   bar.querySelectorAll('.rt-chip').forEach(b => b.addEventListener('click', () => { view[b.dataset.k] = b.dataset.v; renderToolbar(); renderFlights(); }));
-  bar.querySelector('#rtPartners').addEventListener('change', e => { withPartners = e.target.checked; runSearch(); renderHeader(); renderToolbar(); renderFlights(); });
+  bar.querySelector('#rtPartners').addEventListener('change', e => { withPartners = e.target.checked; runSearch(); renderHeader(); renderToolbar(); shownCard = null; renderFlights(); });
 }
 
 function priceHtml(yen) { return yen ? `<span class="price-yen" data-yen="${yen}">${formatCurrency(yen)}</span>` : '<span class="no-avail">N/A</span>'; }
@@ -204,6 +208,13 @@ function renderFlights() {
       ${renderItinerarySegments(f, selectedKey)}
     </div>`;
   }).join('');
+  // hovering (or tapping) a result shows that itinerary in the header strip and on the globe
+  let hoverT = 0;
+  container.querySelectorAll('.flight-card').forEach(c => {
+    c.addEventListener('mouseenter', () => { clearTimeout(hoverT); hoverT = setTimeout(() => showCard(flights[+c.dataset.index]), 280); });
+    c.addEventListener('click', () => showCard(flights[+c.dataset.index]));
+  });
+  shownCard = null; showCard(list[0]);
   container.querySelectorAll('.details-toggle').forEach(btn => btn.addEventListener('click', () => {
     const open = btn.closest('.flight-card').classList.toggle('expanded');
     btn.textContent = open ? 'Hide details ▴' : 'Flight details ▾';
@@ -225,4 +236,3 @@ renderHeader();
 renderToolbar();
 renderFlights();
 buildCurrencySelector('currencyMount');
-window.addEventListener('load', () => initAnimatedMap(fromCode, toCode));

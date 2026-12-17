@@ -209,6 +209,11 @@ body.gl-full { overflow: hidden; background: #02060f; }
 <script src="js/flights.js?v=25"></script>
 <script src="js/domestic.js?v=1"></script>
 <script src="js/jp-airports.js?v=12"></script>
+<script src="js/partners.js?v=3"></script>
+<script src="js/partners-concept.js?v=3"></script>
+<script src="js/partners-asia.js?v=3"></script>
+<script src="js/fleet-config.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
 <script>
 /* ─── JAL network data ─── */
 const JD_REGIONS = {
@@ -278,6 +283,7 @@ function jdDetailHTML(code) {
 
 const JD_LABELS = { domestic:'Japan', asia:'Asia', na:'North America', europe:'Europe', me:'Middle East', oceania:'Oceania', latam:'South America' };
 window.DEST_CFG = {
+  carrier: 'JAL',   // live flights: this airline only
   flags: { ...JD_FLAGS, Japan: '🇯🇵' }, bookUrl: 'jal.html', allLabel: 'All',
   detailHTML: code => !JAL_SCHEDULE[code] && DOM_ROUTES.has('JAL', code) ? DOM_ROUTES.detailHTML('JAL', code, JAL_SCHEDULE) : jdDetailHTML(code),
   hubs: { NRT: { code: 'NRT', lat: 35.7647, lng: 140.3865, color: '#C8102E', label: 'Tokyo NRT' } },
@@ -298,7 +304,8 @@ window.DEST_CFG = {
   routes(code) { const fo = !JAL_SCHEDULE[code] && jdFreedomFor(code); return fo ? [['NRT', fo.via], [fo.via, code]] : (JAL_SCHEDULE[code] || DOM_ROUTES.has('JAL', code)) ? [['NRT', code]] : []; },
 };
 </script>
+<script src="js/partner-dests.js?v=2"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/destinations-page.js?v=6"></script>
+<script type="module" src="js/destinations-page.js?v=9"></script>
 </body>
 </html>

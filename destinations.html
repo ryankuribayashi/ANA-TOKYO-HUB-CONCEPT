@@ -196,6 +196,11 @@ body.gl-full { overflow: hidden; background: #02060f; }
 <script src="js/flights.js?v=25"></script>
 <script src="js/domestic.js?v=1"></script>
 <script src="js/jp-airports.js?v=12"></script>
+<script src="js/partners.js?v=3"></script>
+<script src="js/partners-concept.js?v=3"></script>
+<script src="js/partners-asia.js?v=3"></script>
+<script src="js/fleet-config.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
 <script>
 /* ─── Shared data (classic script: page globals used by the module below) ─── */
 const FLAGS = {
@@ -315,6 +320,7 @@ function rowData(code, hub) {
 }
 
 window.DEST_CFG = {
+  carrier: 'ANA',   // live flights: this airline only
   regions: REGIONS, flags: FLAGS, rowData, detailHTML: destDetailHTML, bookUrl: 'index.html', allLabel: 'All · Tokyo',
   hubs: { NRT: { code: 'NRT', lat: 35.7647, lng: 140.3865, color: '#C9A84C', label: 'Tokyo NRT' }, KIX: { code: 'KIX', lat: 34.4347, lng: 135.244, color: '#3B82F6', label: 'Osaka KIX', labelLeft: true } },
   // route segments drawn for a destination: Tokyo (or the US gateway for fifth-freedom cities) and Osaka
@@ -327,8 +333,9 @@ window.DEST_CFG = {
   },
 };
 </script>
+<script src="js/partner-dests.js?v=2"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/destinations-page.js?v=6"></script>
+<script type="module" src="js/destinations-page.js?v=9"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

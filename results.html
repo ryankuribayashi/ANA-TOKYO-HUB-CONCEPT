@@ -7,8 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body class="results-page">
 
@@ -96,17 +95,17 @@
     <div class="map-legend">
       <div class="legend-item">
         <div class="legend-dot legend-dot-hub"></div>
-        <span data-en="Tokyo Hub (NRT)" data-jp="東京ハブ（NRT）">Tokyo Hub (NRT)</span>
+        <span data-en="Tokyo Mega Hub" data-jp="東京メガハブ">Tokyo Mega Hub</span>
       </div>
       <div class="legend-item">
         <div class="legend-dot legend-dot-city"></div>
-        <span data-en="Your cities" data-jp="あなたの都市">Your cities</span>
+        <span>Hover a flight to see it here · drag to spin</span>
       </div>
     </div>
+    <div id="sidePromo" class="side-promo"></div>
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/airports.js?v=12"></script>
 <script src="js/currencies.js?v=11"></script>
 <script src="js/flights.js?v=25"></script>
@@ -116,11 +115,16 @@
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
 <script src="js/brand.js?v=2"></script>
 <script src="js/itinerary-view.js?v=12"></script>
-<script src="js/map.js?v=11"></script>
-<script src="js/results.js?v=14"></script>
+<script src="js/aircraft-art.js?v=1"></script>
+<script src="js/route-strip.js?v=1"></script>
+<script src="js/promos.js?v=2"></script>
+<script src="js/results.js?v=15"></script>
 <script src="js/nav.js?v=11"></script>
+<script>Promos.render(document.getElementById('sidePromo'), new URLSearchParams(location.search).get('carrier') === 'JAL' ? 'JAL' : 'ANA', { compact: true });</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="js/route-globe.js?v=8"></script>
 </body>
 </html>

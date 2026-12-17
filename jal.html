@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <style>
 :root { --jal-red: #C8102E; --jal-red-dark: #8C0A20; --jal-navy: #0A1628; }
@@ -254,6 +254,15 @@ body { background: var(--off-white, #FAF9F5); }
   </div>
 </section>
 
+<!-- Promotions (js/promos.js: fares from the timetable) -->
+<section class="promo-section promo-jal">
+  <div class="container">
+    <span class="section-tag">OFFERS</span>
+    <h2 class="section-title promo-h">Fares worth the trip</h2>
+    <div id="promoMount"></div>
+  </div>
+</section>
+
 <!-- Explore cards -->
 <section class="jal-explore">
   <div class="jal-explore-inner">
@@ -289,7 +298,9 @@ body { background: var(--off-white, #FAF9F5); }
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
+<script src="js/promos.js?v=2"></script>
+<script>Promos.render(document.getElementById('promoMount'), 'JAL');</script>
 <script>
 window.addEventListener('scroll', () => {
   document.getElementById('jalNavbar')?.classList.toggle('scrolled', window.scrollY > 10);

@@ -3,7 +3,7 @@
 // a flight search, a flight card (where it is, how far to go, altitude/speed, terminal-map link) and
 // deep links (?flight=NH%2010&at=<ms>) shared with the terminal map.
 import { buildWeek, terminalFor, BOARD_BEFORE } from './live-flights.js?v=1';
-import { routePoint } from './globe.js?v=10';
+import { routePoint } from './globe.js?v=12';
 import * as THREE from 'three';
 
 const COLORS = { ANA: '#6FB2FF', JAL: '#FF5A6A' };
@@ -19,12 +19,14 @@ const weekMin = ms => { const M = ms / 60000 + 540, day = Math.floor(M / 1440); 
 
 export function initLive(globe, stage, cfg) {
   const net = buildWeek();
-  const S = { live: true, ms: Date.now(), speed: 60, playing: false, filter: 'all', labels: false, routes: false, sel: null, following: false };
+  // an airline's own site (cfg.carrier) shows only that airline's aircraft, with no switch to the other one
+  const only = cfg && cfg.carrier;
+  const S = { live: true, ms: Date.now(), speed: 60, playing: false, filter: only || 'all', labels: false, routes: false, sel: null, following: false };
   const $ = id => document.getElementById(id);
 
   // ── UI ────────────────────────────────────────────────────────────────────
   const title = stage.querySelector('.gl-title');
-  title.insertAdjacentHTML('beforeend', `<div class="gl-search"><input id="glSearch" type="search" placeholder="Search a flight or city · e.g. NH 10, JL 5, Paris" autocomplete="off" aria-label="Search flights"><div class="gl-search-list gl-glass" id="glSearchList"></div></div>`);
+  title.insertAdjacentHTML('beforeend', `<div class="gl-search"><input id="glSearch" type="search" placeholder="Search a flight or city · e.g. ${only === 'JAL' ? 'JL 5' : only === 'ANA' ? 'NH 10' : 'NH 10, JL 5'}, Paris" autocomplete="off" aria-label="Search flights"><div class="gl-search-list gl-glass" id="glSearchList"></div></div>`);
   stage.insertAdjacentHTML('beforeend', `
     <div class="gl-timebar gl-glass" id="glTimebar">
       <div class="gl-clock"><b id="glClock">--:--</b><small id="glDay">JST</small><span class="gl-mode"><i id="glLiveDot"></i><span id="glMode">Live · Tokyo time</span></span></div>
@@ -32,7 +34,7 @@ export function initLive(globe, stage, cfg) {
       <input type="range" id="glSlider" min="0" max="1439" step="1" aria-label="Time of day (JST)">
       <select id="glSpeed" aria-label="Playback speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="240">240×</option><option value="900">900×</option></select>
       <button class="gl-tb" id="glPlay">▶ Play</button>
-      <span class="gl-seg"><button class="gl-tb on" data-fl="all">All</button><button class="gl-tb" data-fl="ANA">ANA</button><button class="gl-tb" data-fl="JAL">JAL</button></span>
+      ${only ? '' : '<span class="gl-seg"><button class="gl-tb on" data-fl="all">All</button><button class="gl-tb" data-fl="ANA">ANA</button><button class="gl-tb" data-fl="JAL">JAL</button></span>'}
       <button class="gl-tb" id="glLabels">Flight numbers</button>
       <button class="gl-tb" id="glRoutes">Route lines</button>
       <button class="gl-tb" id="glBoardBtn">Board</button>
@@ -104,7 +106,7 @@ export function initLive(globe, stage, cfg) {
     let ana = 0, jal = 0, tok = 0;
     for (const a of active) { const l = a.leg; if (!shown(l)) continue; const p = net.phaseOf(l, t); if (!p) continue;
       if (p.phase === 'air') l.carrier === 'JAL' ? jal++ : ana++; else if (p.at === 'NRT') tok++; }
-    $('glCount').innerHTML = `<b>${ana}</b> ANA · <b>${jal}</b> JAL in the air · <b>${tok}</b> at Tokyo gates`;
+    $('glCount').innerHTML = only ? `<b>${only === 'JAL' ? jal : ana}</b> ${only} flights in the air · <b>${tok}</b> at Tokyo gates` : `<b>${ana}</b> ANA · <b>${jal}</b> JAL in the air · <b>${tok}</b> at Tokyo gates`;
     const now = performance.now();
     if (S.routes && now - lastRoutes > 1000) {
       lastRoutes = now; const seen = new Map();

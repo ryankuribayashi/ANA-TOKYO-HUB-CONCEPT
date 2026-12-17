@@ -186,6 +186,17 @@ function renderReturnFlights() {
 </div>`;
   }).join('');
 
+  // the header strip and the globe show the top return option, or the one being looked at
+  let hoverT = 0;
+  const showRet = f => { if (!f || f === window.ROUTE_CARD) return; window.ROUTE_CARD = f; RouteStrip.render(document.getElementById('routeStrip'), f); window.dispatchEvent(new Event('route-card'));
+    container.querySelectorAll('.flight-card').forEach(c => c.classList.toggle('is-shown', returnFlights[+c.querySelector('.ret-select-btn')?.dataset.index] === f)); };
+  container.querySelectorAll('.flight-card').forEach(c => {
+    const f = () => returnFlights[+c.querySelector('.ret-select-btn')?.dataset.index];
+    c.addEventListener('mouseenter', () => { clearTimeout(hoverT); hoverT = setTimeout(() => showRet(f()), 280); });
+    c.addEventListener('click', () => showRet(f()));
+  });
+  showRet(returnFlights.find(x => container.querySelector(`.ret-select-btn[data-index="${returnFlights.indexOf(x)}"]`)) || returnFlights[0]);
+
   // Details toggle
   container.querySelectorAll('.details-toggle').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -220,6 +231,5 @@ function renderReturnFlights() {
 // ── Init ──────────────────────────────────────────────────────────────────────
 renderReturnFlights();
 buildCurrencySelector('currencyMount');
-window.addEventListener('load', () => initAnimatedMap(retFrom, retTo));
 window.addEventListener('scroll', () =>
   document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 10));

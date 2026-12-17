@@ -1437,3 +1437,86 @@ html.brand-jal .co-leg-label, html.brand-jal .ob-label { color: #F3A3A6 !importa
 .hub-dom-note { margin-top: 18px; font-size: 12.5px; color: var(--text-muted); }
 .hub-dom-note a { color: var(--navy); font-weight: 700; text-decoration: none; }
 .hub-dom-note a:hover { text-decoration: underline; }
+/* destinations: partner-only flights */
+.dp-pf { padding: 10px 12px; border: 1px solid #E5E7EB; border-radius: 10px; margin-top: 8px; background: #FAFAFF; }
+.dp-pf-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: #0A1628; }
+.dp-pf-top span { font-weight: 600; color: #6D28D9; } .dp-pf-top em { font-style: normal; color: #6B7280; font-size: 12px; margin-left: auto; }
+.dp-pf-mid { font-size: 12px; color: #4B5563; margin: 4px 0 6px; }
+.dp-pf-fares { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: #6B7280; }
+.dp-pf-fares b { color: #0A1628; }
+
+/* ── Booking header: animated route strip (js/route-strip.js) ───────────────── */
+.route-head-cities { display: flex; align-items: baseline; gap: 10px; color: #fff; font-size: clamp(20px, 2.6vw, 30px); font-weight: 900; letter-spacing: -0.02em; margin-bottom: 4px; }
+.route-head-cities em { font-style: normal; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.55); letter-spacing: 0; }
+.route-strip { padding: 50px 56px 8px; }
+.rs-track { position: relative; height: 96px; }
+.rs-leg { position: absolute; top: 46px; height: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 7px, transparent 7px 13px); }
+.rs-flown { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--gold); box-shadow: 0 0 10px rgba(201,168,76,0.6); }
+.rs-leg-tag { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); }
+.rs-node { position: absolute; top: 39px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 2; min-width: 90px; }
+.rs-dot { width: 16px; height: 16px; border-radius: 50%; background: #0A1628; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(255,255,255,0.12); }
+.rs-node.hub .rs-dot { border-color: var(--gold); width: 20px; height: 20px; margin-top: -2px; }
+.rs-code { margin-top: 8px; font-size: 22px; font-weight: 900; color: #fff; letter-spacing: .02em; line-height: 1; }
+.rs-city { font-size: 11.5px; color: rgba(255,255,255,0.7); margin-top: 3px; white-space: nowrap; }
+.rs-node.hub .rs-city { color: var(--gold); font-weight: 700; }
+.rs-time { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 3px; white-space: nowrap; }
+.rs-time b { color: #fff; font-weight: 700; } .rs-time sup { font-size: 9px; color: var(--gold); margin-left: 2px; }
+.rs-wait { display: block; color: var(--gold); font-weight: 600; }
+.rs-plane { position: absolute; top: -46px; left: 0; width: 170px; z-index: 3; opacity: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.35)); }
+.rs-plane .ac-side { width: 100%; height: auto; display: block; }
+.rs-plane-tag { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; font-weight: 700; color: #0A1628; background: rgba(255,255,255,0.92); padding: 2px 8px; border-radius: 999px; }
+html.brand-jal .rs-flown { background: #E5484D; box-shadow: 0 0 10px rgba(229,72,77,0.6); }
+html.brand-jal .rs-node.hub .rs-dot { border-color: #E5484D; } html.brand-jal .rs-node.hub .rs-city, html.brand-jal .rs-wait, html.brand-jal .rs-time sup { color: #F3A3A6; }
+@media (max-width: 760px) { .route-strip { padding: 44px 34px 4px; } .rs-plane { width: 112px; top: -34px; } .rs-code { font-size: 17px; } .rs-time, .rs-leg-tag { font-size: 10px; } .rs-node { min-width: 64px; } }
+.flight-card.is-shown { box-shadow: 0 0 0 2px var(--navy), 0 10px 30px rgba(0,0,0,0.08); }
+
+/* ── Booking side panel: small route globe (js/route-globe.js) ─────────────── */
+#results-map.route-globe { background: radial-gradient(ellipse at 50% 55%, #071630 0%, #02060f 70%); height: 460px; }
+.route-globe canvas { display: block; }
+.route-globe .gl-labels { position: absolute; inset: 0; z-index: 4; }
+.route-globe .gl-pin-label { display: none; font: 600 10.5px Inter, sans-serif; color: #fff; background: rgba(4,12,28,0.78); border: 1px solid rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 10px; white-space: nowrap; backdrop-filter: blur(4px); }
+.route-globe .gl-pin-label b { font-weight: 800; letter-spacing: .04em; }
+.route-globe .gl-pin-label span { margin-left: 5px; color: rgba(255,255,255,0.75); font-weight: 500; }
+.route-globe .gl-pin-label.show { display: block; }
+.route-globe .gl-pin-label.hub { background: rgba(201,168,76,0.95); color: #0A1628; border-color: transparent; } .route-globe .gl-pin-label.hub span { color: #0A1628; }
+html.brand-jal .route-globe .gl-pin-label.hub { background: rgba(200,16,46,0.95); color: #fff; } html.brand-jal .route-globe .gl-pin-label.hub span { color: #fff; }
+.rg-plane { position: absolute; left: 0; top: 0; width: 40px; height: 40px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .35s; will-change: transform; }
+.rg-plane svg { width: 100%; height: 100%; }
+.rg-info { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; font-size: 11.5px; color: rgba(255,255,255,0.8); background: rgba(4,12,28,0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 7px 10px; backdrop-filter: blur(6px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-info b { color: #fff; }
+.route-strip { padding-bottom: 46px; }
+
+/* ── Promotions (js/promos.js) ────────────────────────────────────────────── */
+.promo-section { padding: 72px 0 24px; background: #fff; }
+.promo-section.promo-jal { background: #F7F7F8; }
+.promo-section .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.promo-h { margin: 6px 0 24px; }
+.promo-grid { display: grid; grid-template-columns: 1.35fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; }
+.promo { position: relative; display: block; border-radius: 14px; overflow: hidden; min-height: 210px; color: #fff; text-decoration: none; background: #0A1628; isolation: isolate; box-shadow: 0 8px 28px rgba(10,22,40,0.12); }
+.promo-big { grid-row: span 2; min-height: 436px; }
+.promo-img { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: -2; transition: transform .6s ease; }
+.promo::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5,14,30,0.05) 20%, rgba(5,14,30,0.82) 100%); }
+.promo:hover .promo-img { transform: scale(1.05); }
+.promo-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+.promo-tag { align-self: flex-start; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--gold, #C9A84C); color: #0A1628; padding: 3px 9px; border-radius: 999px; margin-bottom: 4px; }
+.promo-title { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+.promo-big .promo-title { font-size: 32px; }
+.promo-sub { font-size: 13px; color: rgba(255,255,255,0.82); line-height: 1.4; }
+.promo-price { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+.promo-price small { font-size: 11px; color: rgba(255,255,255,0.7); }
+.promo-price b { font-size: 22px; font-weight: 900; }
+.promo-big .promo-price b { font-size: 30px; }
+.promo-cta { font-size: 12.5px; font-weight: 700; margin-top: 6px; color: var(--gold, #C9A84C); }
+.promo-note { font-size: 11.5px; color: #6B7280; margin-top: 14px; }
+html.brand-jal .promo-tag, .promo-jal .promo-tag { background: #C8102E; color: #fff; }
+html.brand-jal .promo-cta, .promo-jal .promo-cta { color: #FCA5A5; }
+@media (max-width: 900px) { .promo-grid { grid-template-columns: 1fr 1fr; } .promo-big { grid-column: span 2; grid-row: auto; min-height: 300px; } }
+@media (max-width: 560px) { .promo-grid { grid-template-columns: 1fr; } .promo-big { grid-column: auto; } }
+/* compact: one rotating banner under the route globe */
+.side-promo { margin-top: 18px; }
+.promo-ad-label { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #6B7280); margin-bottom: 6px; }
+.promo-compact { min-height: 170px; animation: promoIn .5s ease; }
+.promo-compact .promo-title { font-size: 17px; }
+.promo-compact .promo-sub { font-size: 12px; }
+.promo-compact .promo-price b { font-size: 18px; }
+@keyframes promoIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

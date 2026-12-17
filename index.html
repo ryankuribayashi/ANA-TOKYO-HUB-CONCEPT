@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="js/gateway.js?v=4"></script>
 </head>
@@ -240,6 +240,15 @@
   </div>
 </section>
 
+<!-- Promotions (js/promos.js: fares from the timetable) -->
+<section class="promo-section">
+  <div class="container">
+    <span class="section-tag">OFFERS</span>
+    <h2 class="section-title promo-h">Fly the new flagships</h2>
+    <div id="promoMount"></div>
+  </div>
+</section>
+
 <!-- Popular Destinations -->
 <section class="destinations-section">
   <div class="container">
@@ -397,7 +406,9 @@
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
+<script src="js/promos.js?v=2"></script>
+<script>Promos.render(document.getElementById('promoMount'), 'ANA');</script>
 <script src="js/map.js?v=11"></script>
 <script src="js/app.js?v=13"></script>
 <script src="js/nav.js?v=11"></script>

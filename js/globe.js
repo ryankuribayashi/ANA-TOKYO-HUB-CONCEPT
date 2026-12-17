@@ -292,7 +292,7 @@ export function createGlobe(container, opts = {}) {
   // ── state shown on the globe: which pins / arcs / labels are emphasised ──
   let focus = { codes: null, route: null, hub: null }, shown = null;
   // focus: the region's codes (their route lines appear), an optional selected route, and which hub's routes to draw
-  function setFocus(codes, route, hub) { focus = { codes: codes ? new Set(codes) : null, route: route || null, hub: hub || null }; }
+  function setFocus(codes, route, hub, arcKeys) { focus = { codes: codes ? new Set(codes) : null, route: route || null, hub: hub || null, arcs: arcKeys ? new Set(arcKeys) : null }; }
   // the pin layer: only these codes (hubs included) are on the globe at all
   function setVisible(codes) { shown = codes ? new Set(codes) : null; }
 
@@ -354,7 +354,7 @@ export function createGlobe(container, opts = {}) {
     Object.entries(arcs).forEach(([key, A]) => {
       const [from, code] = key.split('>'), sel = focus.route === code;
       const hubOk = !focus.hub || (focus.hub === 'KIX' ? from === 'KIX' : from !== 'KIX');
-      const inF = !!focus.codes && hubOk && focus.codes.has(code);
+      const inF = focus.arcs ? focus.arcs.has(key) : !!focus.codes && hubOk && focus.codes.has(code);
       const target = !inF ? 0 : sel ? 1.0 : focus.route ? 0.12 : 0.75;
       A.op += (target - A.op) * Math.min(1, dt * 4);
       A.base.material.opacity = A.op * 0.55; A.flow.material.opacity = Math.min(1, A.op * 1.4);
@@ -376,6 +376,8 @@ export function createGlobe(container, opts = {}) {
     setTop: px => { offYT = Math.max(0, px); },
     get spinning() { return spin.on; },
     setFlights: list => { flights = list; },
+    // screen position (px, in the container) of a point on/above the globe, and whether it faces the camera
+    project: v => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * container.clientWidth, y: (1 - p.y) / 2 * container.clientHeight, front: v.clone().normalize().dot(camera.position.clone().normalize()) > 0.12 }; },
     setFlightLabels: on => { labelsOn = on; },
     setTrack, setRouteLines,
     follow: (fn, dist) => {                   // keep the camera over a moving point (null to stop)

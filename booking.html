@@ -7,8 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=2">
 <style>
 /* ── Booking-page specific ─────────────────────────────────────────────── */
 .booking-steps {
@@ -90,10 +89,11 @@
 
 /* Return section header */
 .return-header {
-  background: #F9FAFB;
-  border-bottom: 1px solid #E5E7EB;
-  padding: 18px 0;
+  background: linear-gradient(135deg, var(--navy-deeper) 0%, var(--navy) 100%);
+  padding: 26px 0 22px;
 }
+html.brand-jal .return-header { background: linear-gradient(135deg, #0A1628 0%, #1B2538 60%, #5A0F1C 100%); }
+.return-header .return-title { color: rgba(255,255,255,0.6); }
 .return-header-inner {
   max-width: 1200px;
   margin: 0 auto;
@@ -227,21 +227,8 @@
 <div class="return-header">
   <div class="return-header-inner">
     <div class="return-title">Step 2 — Select Return Journey</div>
-    <div class="return-route-display">
-      <div>
-        <div class="rr-code" id="retFrom">—</div>
-        <div class="rr-city" id="retFromCity">—</div>
-      </div>
-      <div class="rr-arrow">
-        <div class="rr-arrow-line"></div>
-        <div class="rr-hub">via NRT</div>
-        <div class="rr-arrow-line"></div>
-      </div>
-      <div>
-        <div class="rr-code" id="retTo">—</div>
-        <div class="rr-city" id="retToCity">—</div>
-      </div>
-    </div>
+    <div class="route-head-cities"><span id="retFromCity">—</span><em>to</em><span id="retToCity">—</span><span id="retFrom" hidden></span><span id="retTo" hidden></span></div>
+    <div id="routeStrip"></div>
   </div>
 </div>
 
@@ -261,13 +248,13 @@
       </div>
       <div class="legend-item">
         <div class="legend-dot legend-dot-city"></div>
-        <span>Your cities</span>
+        <span>Hover a flight to see it here · drag to spin</span>
       </div>
     </div>
+    <div id="sidePromo" class="side-promo"></div>
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/airports.js?v=12"></script>
 <script src="js/currencies.js?v=11"></script>
 <script src="js/flights.js?v=25"></script>
@@ -277,11 +264,16 @@
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=3"></script>
+<script src="js/journeys.js?v=4"></script>
 <script src="js/brand.js?v=2"></script>
 <script src="js/itinerary-view.js?v=12"></script>
-<script src="js/map.js?v=11"></script>
-<script src="js/booking.js?v=13"></script>
+<script src="js/aircraft-art.js?v=1"></script>
+<script src="js/route-strip.js?v=1"></script>
+<script src="js/promos.js?v=2"></script>
+<script src="js/booking.js?v=14"></script>
 <script src="js/nav.js?v=11"></script>
+<script>Promos.render(document.getElementById('sidePromo'), new URLSearchParams(location.search).get('carrier') === 'JAL' ? 'JAL' : 'ANA', { compact: true });</script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="js/route-globe.js?v=8"></script>
 </body>
 </html>
