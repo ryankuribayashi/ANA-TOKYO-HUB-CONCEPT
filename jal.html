@@ -137,13 +137,13 @@ body { background: var(--off-white, #FAF9F5); }
   .jal-search-btn { width: 100%; justify-content: center; }
 }
 </style>
-<script src="js/gateway.js?v=3" data-carrier="JAL"></script>
+<script src="js/gateway.js?v=4" data-carrier="JAL"></script>
 </head>
 <body>
 
 <nav class="jal-navbar" id="jalNavbar">
   <div class="jal-nav-container">
-    <a href="jal.html" class="jal-nav-logo">
+    <a href="jal.html?gateway" class="jal-nav-logo">
       <div class="jal-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15 L21 9 M3 15 L9 9 M3 15 L9 21" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="jal-wordmark"><span class="jw-main">JAL</span><span class="jw-sub">Japan Airlines</span></div>
       <div class="jal-nav-divider"></div>
@@ -289,7 +289,7 @@ body { background: var(--off-white, #FAF9F5); }
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=2"></script>
+<script src="js/journeys.js?v=3"></script>
 <script>
 window.addEventListener('scroll', () => {
   document.getElementById('jalNavbar')?.classList.toggle('scrolled', window.scrollY > 10);

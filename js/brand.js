@@ -9,7 +9,7 @@
     document.title = document.title.replace(/^ANA\b/, 'JAL');
     const logo = document.querySelector('.nav-logo');
     if (logo) {
-      logo.href = 'jal.html';
+      logo.href = 'jal.html?gateway';
       logo.innerHTML = `
         <div class="bj-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15 L21 9 M3 15 L9 9 M3 15 L9 21" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="bj-word"><span>JAL</span><small>Japan Airlines</small></div>

@@ -335,10 +335,12 @@
     const done = [];
     const grow = (path, cum) => {
       const last = path[path.length - 1], at = last.leg.to;
-      if (at === T) { done.push(path); return; }
+      // partner rule: every itinerary has at least one ANA/JAL flight and at most one partner flight
+      if (at === T) { if (path.some(x => !x.leg.partner)) done.push(path); return; }
       if (path.length >= 3) return;
       (BY_FROM[at] || []).forEach(l => {
         if (!allowed(l, scope, partners)) return;
+        if (l.partner && path.some(x => x.leg.partner)) return;
         if (path.some(x => x.leg.from === l.to) || l.to === F) return;
         const c2 = cum + l.km; if (c2 + km(l.to, T) > budget) return;
         if (l.to !== T && path.length === 2) return;

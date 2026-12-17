@@ -5,7 +5,9 @@
 (function () {
   const carrier = document.currentScript?.dataset.carrier === 'JAL' ? 'JAL' : 'ANA';
   const KEY = 'gateway-choice-' + carrier;
-  const force = /[?&]gateway\b/.test(location.search);
+  // shown on the first visit of a session, on every refresh, and whenever the logo (…?gateway) is clicked
+  let reload = false; try { reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'; } catch (e) {}
+  const force = /[?&]gateway\b/.test(location.search) || reload;
   let seen = false; try { seen = sessionStorage.getItem(KEY) === 'intl'; } catch (e) {}
   if (seen && !force) return;
 
@@ -111,7 +113,7 @@ html.gw-on body > *:not(.gw) { visibility: hidden; }
       try { sessionStorage.setItem(KEY, 'intl'); } catch (e) {}
       el.classList.add('out'); document.documentElement.classList.remove('gw-on');
       setTimeout(() => el.remove(), 600);
-      if (force) history.replaceState(null, '', location.pathname + location.hash);
+      if (/[?&]gateway\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
     };
     el.querySelector('#gwIntl').addEventListener('click', enter);
     el.addEventListener('keydown', e => { if (e.key === 'Escape') enter(); });

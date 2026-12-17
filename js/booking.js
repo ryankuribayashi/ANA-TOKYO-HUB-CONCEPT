@@ -34,6 +34,13 @@ const AIRLINE_LOGOS_BK = {
   'LOT Polish':'assets/lot-polish.png','LOT Polish Airlines':'assets/lot-polish.png',
   'Air India':'assets/air-india.png','Thai Airways':'assets/thai-airways.webp',
   'Singapore Airlines':'assets/singapore-airlines.webp','Lufthansa':'assets/lufthansa.png',
+  // oneworld partners + JAL (official logos, cropped to the symbol: assets/oneworld/)
+  'JAL':'assets/oneworld/jal.svg','Japan Airlines':'assets/oneworld/jal.svg',
+  'American Airlines':'assets/oneworld/american-airlines.svg','American':'assets/oneworld/american-airlines.svg',
+  'British Airways':'assets/oneworld/british-airways.svg','Iberia':'assets/oneworld/iberia.svg','Finnair':'assets/oneworld/finnair.svg',
+  'Qatar Airways':'assets/oneworld/qatar-airways.svg','Qantas':'assets/oneworld/qantas.svg','Fiji Airways':'assets/oneworld/fiji-airways.svg',
+  'WestJet':'assets/oneworld/westjet.svg','Hawaiian Airlines':'assets/oneworld/hawaiian-airlines.svg','Hawaiian Airlines (Alaska)':'assets/oneworld/hawaiian-airlines.svg',
+  'Cathay Pacific':'assets/oneworld/cathay-pacific.svg','Malaysia Airlines':'assets/oneworld/malaysia-airlines.svg','SriLankan Airlines':'assets/oneworld/srilankan-airlines.svg',
 };
 const AIRLINE_SHORT_BK = {
   'ANA':'ANA','JAL':'JL','United':'UA','United Airlines':'UA','Air Canada':'AC',
