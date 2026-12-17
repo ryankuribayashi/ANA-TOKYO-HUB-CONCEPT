@@ -375,7 +375,6 @@ const KIX_PARTNER_OPS = {
   EWR: { name:'United Airlines',  nos:['UA 7832'], outDeps:[m(15, 0)], inArrs:[m(19,50)], dur:820, acName:'Boeing 787-9',  prices:{e:138000,pe:null,bc:698000,fc:null} },
   DEN: { name:'United Airlines',  nos:['UA 7835'], outDeps:[m(15,30)], inArrs:[m(15, 0)], dur:660, acName:'Boeing 787-9',  prices:{e:122000,pe:null,bc:618000,fc:null} },
   IAD: { name:'United Airlines',  nos:['UA 7803'], outDeps:[m(15, 0)], inArrs:[m(20,50)], dur:850, acName:'Boeing 787-9',  prices:{e:138000,pe:null,bc:698000,fc:null} },
-  YUL: { name:'Air Canada',          nos:['AC 8007','AC 8009','AC 8011','AC 8013'], outDeps:[m(7,0),m(11,0),m(15,30),m(21,0)], inArrs:[m(6,30),m(10,30),m(22,20),m(2,30)], dur:880, acName:'Boeing 787-9',     prices:{e:138000,pe:null,bc:698000,fc:null} },
   SIN: { name:'Singapore Airlines',  nos:['SQ 611'],  outDeps:[m(12, 0)], inArrs:[m( 2, 0)], dur:390, acName:'Airbus A350-900',  prices:{e:58000, pe:null,bc:348000,fc:null} },
   BKK: { name:'Thai Airways',        nos:['TG 8640'], outDeps:[m(12,30)], inArrs:[m( 0,30)], dur:330, acName:'Boeing 777-300ER', prices:{e:48000, pe:null,bc:288000,fc:null} },
   PEK: { name:'Air China',           nos:['CA 419'],  outDeps:[m(10, 0)], inArrs:[m(16,45)], dur:180, acName:'Airbus A330-200',  prices:{e:35000, pe:null,bc:208000,fc:null} },
