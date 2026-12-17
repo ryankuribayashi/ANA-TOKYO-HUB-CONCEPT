@@ -89,6 +89,8 @@ body { background: var(--off-white, #FAF9F5); }
 .jal-partners { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #4B5563; white-space: nowrap; align-self: center; }
 .jal-partners input { accent-color: var(--jal-red); }
 .jal-stat-sub { font-size: 10.5px; color: #9CA3AF; margin-top: 3px; }
+.jal-dom-note { grid-column: 1 / -1; margin-top: 14px; font-size: 12px; color: #6B7280; }
+.jal-dom-note a { color: var(--jal-red); font-weight: 700; text-decoration: none; }
 
 /* ── Network section ── */
 .jal-network { padding: 64px 24px; background: #fff; }
@@ -135,6 +137,7 @@ body { background: var(--off-white, #FAF9F5); }
   .jal-search-btn { width: 100%; justify-content: center; }
 }
 </style>
+<script src="js/gateway.js?v=3" data-carrier="JAL"></script>
 </head>
 <body>
 
@@ -240,13 +243,14 @@ body { background: var(--off-white, #FAF9F5); }
     </div>
     <!-- computed live from the timetable (js/journeys.js); values below are the fallback -->
     <div class="jal-stats-grid">
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="destinations">106</div><div class="jal-stat-label">Destinations</div><div class="jal-stat-sub" data-jstat-sub="destinations">73 international · 33 in Japan</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="countries">31</div><div class="jal-stat-label">Countries</div><div class="jal-stat-sub">served internationally</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="dailyDepartures">299</div><div class="jal-stat-label">Daily Departures</div><div class="jal-stat-sub" data-jstat-sub="dailyDepartures">103 international · 196 domestic</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="fleet">181</div><div class="jal-stat-label">Aircraft</div><div class="jal-stat-sub" data-jstat-sub="fleet">5 types · Airbus + Boeing</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="international">73</div><div class="jal-stat-label">International Destinations</div><div class="jal-stat-sub" data-jstat-sub="international">in 31 countries &amp; territories</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="intlWeeklyJapan">707</div><div class="jal-stat-label">Weekly International Flights</div><div class="jal-stat-sub">departing Tokyo</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="intlDailyJapan">101</div><div class="jal-stat-label">Daily International Departures</div><div class="jal-stat-sub" data-jstat-sub="intlDailyJapan">from the Tokyo Mega Hub</div></div>
+      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="fleet">181</div><div class="jal-stat-label">International Fleet</div><div class="jal-stat-sub" data-jstat-sub="fleet">5 types · Airbus + Boeing</div></div>
       <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="xlrOnly">8</div><div class="jal-stat-label">A321XLR-Only Cities</div><div class="jal-stat-sub">secondary cities ANA doesn't fly</div></div>
       <div class="jal-stat-card"><div class="jal-stat-num">oneworld</div><div class="jal-stat-label">Alliance Membership</div><div class="jal-stat-sub" data-jstat-sub="partners">12 partner airlines bookable here</div></div>
     </div>
+    <p class="jal-dom-note">Domestic flights within Japan aren't included here. <a href="https://www.jal.co.jp/jp/en/dom/" rel="noopener">JAL Domestic on jal.co.jp ↗</a> · <a href="jal.html?gateway">Switch website</a></p>
   </div>
 </section>
 
@@ -258,7 +262,7 @@ body { background: var(--off-white, #FAF9F5); }
       <div class="jec-content">
         <span class="jec-tag">Explore</span>
         <div class="jec-title">Destinations &amp; Routes</div>
-        <div class="jec-sub">Interactive globe, live flights, full schedule &amp; pricing for all <span data-jstat="destinations">106</span> JAL destinations</div>
+        <div class="jec-sub">Interactive globe, live flights, full schedule &amp; pricing for all <span data-jstat="international">73</span> JAL international destinations</div>
       </div>
     </a>
     <a href="jal-fleet.html" class="jal-explore-card jec-fleet">
@@ -285,7 +289,7 @@ body { background: var(--off-white, #FAF9F5); }
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=1"></script>
+<script src="js/journeys.js?v=2"></script>
 <script>
 window.addEventListener('scroll', () => {
   document.getElementById('jalNavbar')?.classList.toggle('scrolled', window.scrollY > 10);
@@ -299,7 +303,8 @@ window.addEventListener('scroll', () => {
   const v = { ...j, xlrOnly };
   document.querySelectorAll('[data-jstat]').forEach(e => { if (v[e.dataset.jstat] != null) e.textContent = v[e.dataset.jstat]; });
   document.querySelectorAll('[data-astat]').forEach(e => { if (a[e.dataset.astat] != null) e.textContent = a[e.dataset.astat]; });
-  const sub = { destinations: `${j.international} international · ${j.domestic} in Japan`, dailyDepartures: `${j.dailyInternational} international · ${j.dailyDomestic} domestic`,
+  if (v.intlWeeklyJapan != null) v.intlWeeklyJapan = v.intlWeeklyJapan.toLocaleString('en-US');
+  const sub = { international: `in ${j.countries} countries & territories`, intlDailyJapan: j.intlDailyOsaka ? `${j.intlDailyTokyo} from Tokyo · ${j.intlDailyOsaka} from Osaka` : 'from the Tokyo Mega Hub',
     fleet: `${j.aircraftTypes} types · Airbus + Boeing`, partners: `${j.partnerAirlines.length} partner airlines bookable here` };
   document.querySelectorAll('[data-jstat-sub]').forEach(e => { if (sub[e.dataset.jstatSub]) e.textContent = sub[e.dataset.jstatSub]; });
 })();

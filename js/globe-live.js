@@ -3,7 +3,7 @@
 // a flight search, a flight card (where it is, how far to go, altitude/speed, terminal-map link) and
 // deep links (?flight=NH%2010&at=<ms>) shared with the terminal map.
 import { buildWeek, terminalFor, BOARD_BEFORE } from './live-flights.js?v=1';
-import { routePoint } from './globe.js?v=9';
+import { routePoint } from './globe.js?v=10';
 import * as THREE from 'three';
 
 const COLORS = { ANA: '#6FB2FF', JAL: '#FF5A6A' };

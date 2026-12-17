@@ -479,9 +479,14 @@
     }));
     let depWeek = 0, domWeek = 0, intlWeek = 0;
     own.forEach(l => { const isDep = hubs.has(l.from) || l.freedom; if (!isDep) return; depWeek += l.days.size; if (l.domestic || (isJP(l.from) && isJP(l.to))) domWeek += l.days.size; else intlWeek += l.days.size; });
+    // international departures by where they leave from (own flights only; domestic and the hub shuttle excluded)
+    const intlFrom = { NRT: 0, KIX: 0, abroad: 0 };
+    own.forEach(l => { if (l.domestic || (isJP(l.from) && isJP(l.to))) return; const k = l.from === 'NRT' ? 'NRT' : l.from === 'KIX' ? 'KIX' : l.freedom ? 'abroad' : null; if (k) intlFrom[k] += l.days.size; });
     let fleet = 0; const types = new Set();
     if (FC && FC.types) FC.types.filter(t => t.carrier === carrier).forEach(t => { fleet += t.recFleet || t.fleet || 0; types.add(AC[t.code]?.name || t.code); });
     return { destinations: dests.size, domestic: dom.size, international: dests.size - dom.size, countries: countries.size,
+      intlDailyTokyo: Math.round(intlFrom.NRT / 7), intlDailyOsaka: Math.round(intlFrom.KIX / 7), intlDailyFreedom: Math.round(intlFrom.abroad / 7),
+      intlDailyJapan: Math.round((intlFrom.NRT + intlFrom.KIX) / 7), intlWeeklyJapan: intlFrom.NRT + intlFrom.KIX,
       dailyDepartures: Math.round(depWeek / 7), dailyDomestic: Math.round(domWeek / 7), dailyInternational: Math.round(intlWeek / 7), weeklyDepartures: depWeek,
       fleet, aircraftTypes: types.size, typeNames: [...types],
       partnerAirlines: [...new Set(LEGS.filter(l => l.partner && l.al === (carrier === 'JAL' ? 'oneworld' : 'star')).map(l => l.airline))] };

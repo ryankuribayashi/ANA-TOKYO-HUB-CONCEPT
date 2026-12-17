@@ -241,7 +241,7 @@ export function createGlobe(container, opts = {}) {
   const newDrift = () => { const a = Math.random() * Math.PI * 2, w = 0.045 + Math.random() * 0.03; spin.taz = Math.cos(a) * w; spin.tpol = Math.sin(a) * w * 0.5; spin.next = performance.now() + 14000 + Math.random() * 12000; };
   newDrift();
   // view offset: shift the globe left when a side panel covers the right of the screen
-  let off = 0, offT = 0;
+  let off = 0, offT = 0, offY = 0, offYT = 0;   // right-panel and top-overlay insets (px) the view is centred away from
   function flyTo(dir, dist, ms = 2600, onDone) {
     const d0 = camera.position.length(), u0 = camera.position.clone().normalize(), u1 = dir.clone().normalize(), ang = u0.angleTo(u1);
     fly = { t0: performance.now(), ms, d0, d1: dist, u0, u1, ang, bump: Math.min(1.6, ang * 0.9 + Math.abs(dist - d0) * 0.15), onDone };
@@ -251,8 +251,9 @@ export function createGlobe(container, opts = {}) {
     const vs = list.map(p => ll2v(p.lat, p.lng)); if (!vs.length) return;
     const c = vs.reduce((s, v) => s.add(v), new THREE.Vector3()).normalize();
     let a = 0; vs.forEach(v => { a = Math.max(a, c.angleTo(v)); }); a = Math.min(a, 78 * DEG) + 1.5 * DEG;
-    const w = container.clientWidth - (extra.panel ?? offT), h = container.clientHeight;
-    const vHalf = camera.fov / 2 * DEG, hHalf = Math.atan(Math.tan(vHalf) * w / h), th = Math.min(vHalf, hHalf) * 0.8;
+    const top = extra.top ?? offYT, w = container.clientWidth - (extra.panel ?? offT), h = container.clientHeight;
+    const k = Math.tan(camera.fov / 2 * DEG) / ((h + top) / 2);          // tan per pixel of the (inset-extended) frame
+    const vHalf = Math.atan(k * (h - top) / 2), hHalf = Math.atan(k * w / 2), th = Math.min(vHalf, hHalf) * 0.8;
     const d = Math.max(extra.min ?? 1.22, Math.min(3.6, Math.cos(a) + Math.sin(a) / Math.tan(th)));
     spin.on = false; if (follow) { follow = null; opts.onFollowEnd && opts.onFollowEnd(); } flyTo(c, d, extra.ms || 2600);
     patch(...bounds(list));
@@ -298,7 +299,7 @@ export function createGlobe(container, opts = {}) {
   // ── loop ──────────────────────────────────────────────────────────────────
   function resize() {
     const w = container.clientWidth, h = container.clientHeight; renderer.setSize(w, h); labels.setSize(w, h);
-    camera.aspect = (w + off) / h; camera.setViewOffset(w + off, h, off, 0, w, h); camera.updateProjectionMatrix();
+    camera.aspect = (w + off) / (h + offY); camera.setViewOffset(w + off, h + offY, off, 0, w, h); camera.updateProjectionMatrix();
     lineMats.forEach(m => m.resolution.set(w, h));
   }
   new ResizeObserver(resize).observe(container); resize();
@@ -307,7 +308,7 @@ export function createGlobe(container, opts = {}) {
   const tmpV = new THREE.Vector3();
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (Math.abs(off - offT) > 0.5) { off += (offT - off) * Math.min(1, dt * 6); resize(); }
+    if (Math.abs(off - offT) > 0.5 || Math.abs(offY - offYT) > 0.5) { off += (offT - off) * Math.min(1, dt * 6); offY += (offYT - offY) * Math.min(1, dt * 6); resize(); }
     if (fly) {
       const k = Math.min(1, (now - fly.t0) / fly.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       const s = Math.sin(fly.ang), u = s < 1e-5 ? fly.u1.clone() : fly.u0.clone().multiplyScalar(Math.sin((1 - e) * fly.ang) / s).add(fly.u1.clone().multiplyScalar(Math.sin(e * fly.ang) / s));
@@ -372,6 +373,7 @@ export function createGlobe(container, opts = {}) {
     arc, pins, setFocus, setVisible, fitPoints, patch, addPin: p => pins[p.code] || addPin(p, false),
     flyHome: () => { follow = null; setFocus(null); spin.on = true; lastUser = 0; newDrift(); flyTo(camera.position.clone().normalize(), 2.75, 2200); },
     setPanel: px => { offT = px; },
+    setTop: px => { offYT = Math.max(0, px); },
     get spinning() { return spin.on; },
     setFlights: list => { flights = list; },
     setFlightLabels: on => { labelsOn = on; },

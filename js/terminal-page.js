@@ -242,8 +242,13 @@ if (!webglOK()) {
   const closeMenus = () => ui.querySelectorAll('.t3d-menu.open').forEach(m => m.classList.remove('open'));
   ui.querySelectorAll('.t3d-menu-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const m = b.parentNode, was = m.classList.contains('open'); closeMenus(); if (!was) m.classList.add('open'); }));
   document.addEventListener('click', closeMenus);
+  // top-left card: minimise button, and it drops its big heading once you start exploring so it covers less of the airport
+  const titleCard = ui.querySelector('.t3d-title');
+  { const mb = document.createElement('button'); mb.className = 't3d-min'; mb.title = 'Minimise'; mb.setAttribute('aria-label', 'Minimise panel'); mb.textContent = '–';
+    mb.addEventListener('click', e => { e.stopPropagation(); titleCard.classList.toggle('min'); mb.textContent = titleCard.classList.contains('min') ? '+' : '–'; });
+    titleCard.appendChild(mb); }
   ui.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    const v = b.dataset.view; closeMenus();
+    const v = b.dataset.view; closeMenus(); titleCard.classList.toggle('compact', v !== 'overview');
     if (L.ZONES[v]) viewer.selectZone(v, true); else { closeDrawer(); viewer.view(v); }
   }));
   const setFilter = f => { viewer.setFilter(f); ui.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('on', b.dataset.filter === f)); };

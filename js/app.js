@@ -202,11 +202,11 @@ window.addEventListener('load', () => {
   const tri = typeof SCHEDULE !== 'undefined' ? Object.keys(SCHEDULE).filter(c => !SCHEDULE[c].domestic && SCHEDULE[c].outDeps.length >= 3 && !SCHEDULE[c].days).slice(0, 4).map(c => AIRPORTS[c]?.city || c) : [];
   const fc777 = typeof SCHEDULE !== 'undefined' ? Object.values(SCHEDULE).filter(s => s.ac.some(a => a === 1 || a === 8)).map(s => s.prices.bc).filter(Boolean) : [];
   const msgs = [
-    st ? `🌏  ${st.destinations} destinations in ${st.countries + 1} countries · ${st.dailyDepartures} ANA departures a day from Tokyo and Osaka` : '🌏  ANA from the Tokyo Mega Hub',
+    st ? `🌏  ${st.international} international destinations in ${st.countries} countries · ${st.intlDailyJapan} international departures a day from Tokyo and Osaka` : '🌏  ANA international from the Tokyo Mega Hub',
     tri.length ? `🛫  3× daily service to ${tri.join(' · ')}` : '',
     fc777.length ? `💺  ANA Business Class on the Boeing 777-9 from ¥${Math.min(...fc777).toLocaleString('en-US')} one way` : '',
     st ? `🤝  Book ${st.partnerAirlines.length} Star Alliance partner airlines on one ticket — through Tokyo and beyond` : '',
-    st ? `🗾  ${st.domestic} cities across Japan connect to every international flight on one ticket — domestic legs at add-on fares` : '',
+    '🗾  Flying within Japan? ANA domestic flights are on ana.co.jp — this site is ANA International',
     '🔔  Tokyo Mega Hub: 3 daily connection banks · 5 runways · one roof for domestic and international',
   ].filter(Boolean);
   let idx = 0;

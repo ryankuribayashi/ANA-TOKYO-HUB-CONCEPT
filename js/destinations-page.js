@@ -1,7 +1,7 @@
 // Destinations page: full-screen route globe + region list / destination panel. Page data comes from window.DEST_CFG.
 
-import { createGlobe } from './globe.js?v=9';
-import { initLive } from './globe-live.js?v=2';
+import { createGlobe } from './globe.js?v=10';
+import { initLive } from './globe-live.js?v=3';
 const C = window.DEST_CFG, REGIONS = C.regions, FLAGS = C.flags;
 const $ = id => document.getElementById(id);
 document.body.classList.add('gl-full');
@@ -48,9 +48,17 @@ const setBtn = id => document.querySelectorAll('.gl-rb').forEach(b => b.classLis
 
 const panel = $('glPanel'), narrow = () => window.innerWidth <= 820, panelW = () => narrow() ? 0 : 456;
 let curRegion = null, curCode = null, sortBy = 'city';
-function openPanel() { $('glStage').classList.add('gl-panel-open'); panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); globe.setPanel(panelW()); $('glHint').style.opacity = 0; }
+// the title card shrinks to just the region chips while a region is open; the globe frames routes below it
+const titleEl = document.querySelector('.gl-title');
+const topInset = () => narrow() ? 0 : titleEl.offsetHeight + 24;
+if (titleEl && !titleEl.querySelector('.gl-min')) {
+  const b = document.createElement('button'); b.className = 'gl-min'; b.title = 'Minimise'; b.setAttribute('aria-label', 'Minimise panel'); b.textContent = '–';
+  b.addEventListener('click', () => { titleEl.classList.toggle('min'); b.textContent = titleEl.classList.contains('min') ? '+' : '–'; globe.setTop($('glStage').classList.contains('gl-panel-open') ? topInset() : 0); });
+  titleEl.appendChild(b);
+}
+function openPanel() { $('glStage').classList.add('gl-panel-open'); panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); globe.setPanel(panelW()); globe.setTop(topInset()); $('glHint').style.opacity = 0; }
 function closePanel() {
-  $('glStage').classList.remove('gl-panel-open'); panel.classList.remove('open', 'detail'); panel.setAttribute('aria-hidden', 'true'); globe.setPanel(0); curRegion = curCode = null; setBtn('all'); globe.setVisible(BASE);
+  $('glStage').classList.remove('gl-panel-open'); panel.classList.remove('open', 'detail'); panel.setAttribute('aria-hidden', 'true'); globe.setPanel(0); globe.setTop(0); curRegion = curCode = null; setBtn('all'); globe.setVisible(BASE);
   globe.flyHome(); $('glHint').style.opacity = 1;
 }
 function regionRows(r) {
@@ -75,7 +83,7 @@ function openRegion(id, keepCamera) {
   curRegion = id; curCode = null; setBtn(id); renderRegion(); openPanel();
   const codes = r.codes.filter(c => AIRPORTS[c]);
   globe.setVisible(layerFor(r)); globe.setFocus(codes, null, r.hub || MAIN);
-  if (!keepCamera) globe.fitPoints(codes.map(c => AIRPORTS[c]), { panel: panelW(), ms: 2800 });
+  if (!keepCamera) globe.fitPoints(codes.map(c => AIRPORTS[c]), { panel: panelW(), top: topInset(), ms: 2800 });
 }
 function openDest(code) {
   const ap = AIRPORTS[code]; if (!ap) return;
@@ -87,7 +95,7 @@ function openDest(code) {
   panel.classList.add('detail'); openPanel();
   globe.setFocus(r.codes, code, r.hub || MAIN);
   const hub = HUBS[r.hub || MAIN], via = C.routes(code).map(([a]) => AIRPORTS[a] || HUBS[a]).filter(x => x && !HUBS[x.code]);
-  globe.fitPoints([hub, ...via, ap], { panel: panelW(), ms: 2600, min: 1.3 });
+  globe.fitPoints([hub, ...via, ap], { panel: panelW(), top: topInset(), ms: 2600, min: 1.3 });
 }
 panel.addEventListener('click', e => {
   if (e.target.closest('.gl-ph-x')) return closePanel();

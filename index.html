@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="js/gateway.js?v=3"></script>
 </head>
 <body>
 
@@ -196,31 +197,31 @@
       <div class="hub-text">
         <span class="section-tag" data-en="THE ANA NETWORK" data-jp="ANAネットワーク">THE ANA NETWORK</span>
         <h2 data-en="Japan's Airline,<br><strong>On Every Route</strong>" data-jp="日本の航空会社、<br><strong>あらゆる路線へ</strong>">Japan's Airline,<br><strong>On Every Route</strong></h2>
-        <p data-en="ANA operates high-frequency domestic services connecting Tokyo to Osaka, Fukuoka, Sapporo, Nagoya and Okinawa — alongside three optimised international banks each day linking Japan to North America, Europe, Asia and beyond. Whether you're on a quick business trip to Itami or a long-haul to New York, every ANA flight delivers the same standard of Japanese hospitality." data-jp="ANAは東京と大阪・福岡・札幌・名古屋・沖縄を結ぶ高頻度国内線を運航するとともに、毎日3回の国際線バンクで北米・欧州・アジアへ接続します。伊丹への出張から、ニューヨークへの長距離フライトまで、すべてのANAフライトに日本のおもてなしが息づいています。">ANA operates high-frequency domestic services connecting Tokyo to Osaka, Fukuoka, Sapporo, Nagoya and Okinawa — alongside three optimised international banks each day linking Japan to North America, Europe, Asia and beyond. Whether you're on a quick business trip to Itami or a long-haul to New York, every ANA flight delivers the same standard of Japanese hospitality.</p>
+        <p data-en="This is ANA's international network from the Tokyo Mega Hub and Osaka Kansai — three optimised connection banks a day linking Japan to North America, Europe, Asia, Oceania and beyond, with Star Alliance partners on the same ticket. Flying within Japan? ANA's domestic flights run on their own schedules from Haneda, Itami, Okinawa, Sapporo and many more airports — book them on ana.co.jp." data-jp="東京メガハブと関西国際空港を拠点とするANAの国際線ネットワークです。毎日3回の接続バンクで日本と北米・欧州・アジア・オセアニアを結び、スターアライアンス各社の便も同じ航空券でご予約いただけます。国内線は羽田・伊丹・那覇・新千歳など各空港から独自のダイヤで運航しています。国内線のご予約はana.co.jpへ。">This is ANA's international network from the Tokyo Mega Hub and Osaka Kansai — three optimised connection banks a day linking Japan to North America, Europe, Asia, Oceania and beyond, with Star Alliance partners on the same ticket. Flying within Japan? ANA's domestic flights run on their own schedules from Haneda, Itami, Okinawa, Sapporo and many more airports — book them on ana.co.jp.</p>
         <!-- numbers are computed live from the timetable (js/journeys.js → JOURNEYS.stats); the values below are the fallback -->
         <div class="hub-stats" id="hubStats">
           <div class="stat">
-            <span class="stat-num" data-stat="destinations">103</span>
-            <span class="stat-label" data-en="Destinations" data-jp="目的地">Destinations</span>
-            <span class="stat-sub" data-stat-sub="destinations">66 international · 37 in Japan</span>
+            <span class="stat-num" data-stat="international">66</span>
+            <span class="stat-label" data-en="International Destinations" data-jp="国際線就航地">International Destinations</span>
+            <span class="stat-sub" data-stat-sub="international">in 32 countries &amp; territories</span>
           </div>
           <div class="stat">
-            <span class="stat-num" data-stat="countries">32</span>
-            <span class="stat-label" data-en="Countries" data-jp="国・地域">Countries</span>
-            <span class="stat-sub">served internationally</span>
+            <span class="stat-num" data-stat="intlDailyJapan">156</span>
+            <span class="stat-label" data-en="Daily International Departures" data-jp="1日の国際線出発便">Daily International Departures</span>
+            <span class="stat-sub" data-stat-sub="intlDailyJapan">115 from Tokyo · 41 from Osaka</span>
           </div>
           <div class="stat">
-            <span class="stat-num" data-stat="dailyDepartures">392</span>
-            <span class="stat-label" data-en="Daily Departures" data-jp="1日の出発便">Daily Departures</span>
-            <span class="stat-sub" data-stat-sub="dailyDepartures">164 international · 228 domestic</span>
+            <span class="stat-num" data-stat="intlWeeklyJapan">1,091</span>
+            <span class="stat-label" data-en="Weekly International Flights" data-jp="週間国際線便数">Weekly International Flights</span>
+            <span class="stat-sub">departing Japan</span>
           </div>
           <div class="stat">
             <span class="stat-num" data-stat="fleet">256</span>
-            <span class="stat-label" data-en="Aircraft" data-jp="保有機材">Aircraft</span>
+            <span class="stat-label" data-en="International Fleet" data-jp="国際線機材">International Fleet</span>
             <span class="stat-sub" data-stat-sub="fleet">5 Boeing widebody types</span>
           </div>
           <div class="stat">
-            <span class="stat-num" data-stat="partners">19</span>
+            <span class="stat-num" data-stat="partners">18</span>
             <span class="stat-label" data-en="Partner Airlines" data-jp="提携航空会社">Partner Airlines</span>
             <span class="stat-sub">Star Alliance flights bookable here</span>
           </div>
@@ -230,6 +231,7 @@
             <span class="stat-sub">Tokyo Mega Hub · simultaneous ops</span>
           </div>
         </div>
+        <p class="hub-dom-note">Domestic flights within Japan aren't included in these numbers. <a href="https://www.ana.co.jp/en/jp/domestic/" rel="noopener">ANA Domestic on ana.co.jp ↗</a> · <a href="index.html?gateway">Switch website</a></p>
       </div>
       <div class="hub-visual">
         <div class="hub-map-container" id="hubMap"></div>
@@ -395,9 +397,9 @@
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=1"></script>
+<script src="js/journeys.js?v=2"></script>
 <script src="js/map.js?v=11"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=13"></script>
 <script src="js/nav.js?v=11"></script>
 <script>
 // home-page network numbers, straight from the timetable
@@ -405,9 +407,10 @@
   if (typeof JOURNEYS === 'undefined') return;
   const st = JOURNEYS.stats('ANA'), set = (k, v) => document.querySelectorAll(`[data-stat="${k}"]`).forEach(e => { e.textContent = v; });
   const sub = (k, v) => document.querySelectorAll(`[data-stat-sub="${k}"]`).forEach(e => { e.textContent = v; });
-  set('destinations', st.destinations); sub('destinations', `${st.international} international · ${st.domestic} in Japan`);
-  set('countries', st.countries);
-  set('dailyDepartures', st.dailyDepartures); sub('dailyDepartures', `${st.dailyInternational} international · ${st.dailyDomestic} domestic`);
+  const fmt = n => n.toLocaleString('en-US');
+  set('international', st.international); sub('international', `in ${st.countries} countries & territories`);
+  set('intlDailyJapan', st.intlDailyJapan); sub('intlDailyJapan', st.intlDailyOsaka ? `${st.intlDailyTokyo} from Tokyo · ${st.intlDailyOsaka} from Osaka` : 'from Tokyo');
+  set('intlWeeklyJapan', fmt(st.intlWeeklyJapan));
   set('fleet', st.fleet); sub('fleet', `${st.aircraftTypes} Boeing widebody types`);
   set('partners', st.partnerAirlines.length);
 })();
