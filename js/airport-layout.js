@@ -218,7 +218,7 @@ const AIRPORT_LAYOUT = (function () {
     p.pts = [[p.rootX, p.y], [p.tipX, p.y]];
     if (p.curve) {                       // straight out of the wall, then an arc bending south (centre C, radius R)
       const { R, sweep } = p.curve; p.C = [p.outX, p.y + R]; p.len = R * rad(sweep);
-      p.at = s => { const f = s / R; return { x: p.outX + R * Math.sin(f), y: p.y + R * (1 - Math.cos(f)), tx: Math.cos(f), ty: Math.sin(f) }; };
+      p.at = s => { if (s < 0) return { x: p.outX + s, y: p.y, tx: 1, ty: 0 }; const f = s / R; return { x: p.outX + R * Math.sin(f), y: p.y + R * (1 - Math.cos(f)), tx: Math.cos(f), ty: Math.sin(f) }; };
       p.pts = [[p.rootX, p.y], ...Array.from({ length: 13 }, (_, i) => { const a = p.at(p.len * i / 12); return [a.x, a.y]; })];
       p.tipX = p.pts[p.pts.length - 1][0]; p.tipY = p.pts[p.pts.length - 1][1];
     }
@@ -257,6 +257,10 @@ const AIRPORT_LAYOUT = (function () {
     { zone: 't1', kind: 'ribbon', pts: [[DOM.x0, 370], [DOM.hallX - 35, 370]], w: 40, h: 4.6, crest: 1.6, noTaper: true },
     { zone: 't2', kind: 'ribbon', pts: [[DOM.hallX, 150], [DOM.hallX, 350]], w: 70, h: 6.0, crest: 4.4, noTaper: true, landside: true },
     { zone: 't1', kind: 'ribbon', pts: [[DOM.hallX, 350], [DOM.hallX, 550]], w: 70, h: 6.0, crest: 4.4, noTaper: true, landside: true },
+    // rooftop observation deck along the T3 (west) side of the domestic piers, half the pier's width, straight and parallel
+    // to the building, from the T2 gates level with the north end to the T1 gates level with the south end (crosses the concourse)
+    ...[['t2', 236, 350], ['t1', 350, 462]].map(([zone, a, b]) => ({ zone, kind: 'deck', pts: [[DOM.x0 + 17.5, a], [DOM.x0 + 17.5, b]], w: 35, h: 6.8, base: 3.8,
+      name: 'T1 · T2 Observation Deck', end: zone === 't2' ? 'a' : 'b', pavilions: zone === 't2' ? [0.3] : [0.7], labelAt: zone === 't2' ? [DOM.x0 + 17.5, 285] : null })),
     // T4 — horseshoe + piers
     { zone: 't4', kind: 'ribbon', pts: t4Shoe, w: T4.w, h: 4.4, crest: 3.0, label: 'T4', labelAt: [T4.cx, T4.cy + T4.rc] },
     ...T4_PIERS.map(p => ({ zone: 't4', kind: 'ribbon', pts: p.pts, w: 11, h: 3.0, crest: 1.4, pier: true })),
@@ -269,6 +273,10 @@ const AIRPORT_LAYOUT = (function () {
     { zone: 'hgana', kind: 'hangar', x1: 1325, y1: -264, x2: 1610, y2: -208, h: 10, label: 'ANA Hangar', airline: 'ANA' },
     // T6 — semicircular hall + radial piers
     { zone: 't6', kind: 'halfdisc', cx: T6.cx, cy: T6.cy, r: T6.r, h: 5.0, crest: 4.0, label: 'T6', labelAt: [T6.cx + 70, T6.cy] },
+    // rooftop observation deck: a slim curved walkway between the roof's glazing ring and the edge of the hall, following
+    // the semicircle from the outer pier at one end to the other, stopping just short of their gates
+    { zone: 't6', kind: 'deck', pts: arc(T6.cx, T6.cy, T6.r - 17, -69, 69, 46), w: 10, h: 7.4, base: 5.0, name: 'T6 Observation Deck', end: 'ab',
+      pavilions: [0.12, 0.5, 0.88], labelAt: [T6.cx + T6.r - 17, T6.cy] },
     ...T6.pierAngles.map(a => ({ zone: 't6', kind: 'ribbon', w: T6.pierW, h: 3.0, crest: 1.4, pier: true,
       pts: [[T6.cx + (T6.r - 6) * Math.cos(rad(a)), T6.cy + (T6.r - 6) * Math.sin(rad(a))],
             [T6.cx + (T6.r + T6.pierLens[a]) * Math.cos(rad(a)), T6.cy + (T6.r + T6.pierLens[a]) * Math.sin(rad(a))]] })),
@@ -361,11 +369,11 @@ const AIRPORT_LAYOUT = (function () {
     n = ring(zone, cx, cy, ro, o.ringOut, n);                               // bottom of the ring
     if (e2) {                                                               // curved east pier 2
       const side = (s, k) => { const a = e2.at(s), nx = -a.ty * k, ny = a.tx * k; add(zone, n++, a.x + nx * hw, a.y + ny * hw, nx, ny); };   // k = +1 south (concave), −1 north
-      for (let i = 0; i < 4; i++) side(8 + (e2.len - 12) * (i + 0.5) / 4, 1);         //   south side, root → tip
+      for (let i = 0; i < 5; i++) side(-12 + (e2.len + 8) * (i + 0.5) / 5, 1);        //   south side, root → tip (starts on the straight bit by the ring)
       const t = e2.at(e2.len); add(zone, n++, t.x, t.y, t.tx, t.ty);                    //   tip
       for (let i = 2; i >= 0; i--) side(38 + (e2.len - 42) * (i + 0.5) / 3, -1);       //   north side (into the pocket), tip → root
     }
-    n = line(zone, cx + 91, e1.y + hw, e1.tipX, e1.y + hw, 3, n, 0, 1);      // east pier 1, south side
+    n = line(zone, cx + 91, e1.y + hw, e1.tipX, e1.y + hw, o.e1Side || 3, n, 0, 1);      // east pier 1, south side
     add(zone, n++, e1.tipX, e1.y, 1, 0);                                    //   tip
     n = line(zone, cx + ro, cy - 6, cx + ro, armTop + 8, 4, n, 1, 0);      // east arm, outer face
     n = line(zone, cx + ri, armTop + 10, cx + ri, cy - 6, 3, n, -1, 0);    // east arm, courtyard face
@@ -375,9 +383,10 @@ const AIRPORT_LAYOUT = (function () {
     if (o.flip) for (let i = G0; i < GATES.length; i++) { GATES[i].y = MIRROR_Y - GATES[i].y; GATES[i].ny = -GATES[i].ny; }
     return n;
   }
-  // T4: five courtyard gates (was three); T5: no second east pier — two extra gates on the ring where it was
+  // T4: five courtyard gates; T5: no second east pier — three extra gates on the ring where it was, two (spread out)
+  // on the east pier's ring-facing side, and five courtyard gates like T4
   n = t4Gates('t4', n, { piers: T4_PIERS, ringOut: [118, 100], court: [22, 56, 90, 124, 158] });
-  n = t4Gates('t5', n, { piers: T5_PIERS, ringOut: [118, 100, 80, 58], court: [45, 90, 135], flip: true });
+  n = t4Gates('t5', n, { piers: T5_PIERS, ringOut: [118, 100, 80, 58, 36], e1Side: 2, court: [22, 56, 90, 124, 158], flip: true });
 
   // T6 — four radial piers (the outer two shorter: 2 gates a side + tip; the inner two 3 a side + tip) and 6 on the hall's curve
   n = (function (n) {
@@ -469,8 +478,8 @@ const AIRPORT_LAYOUT = (function () {
   const cut = (arr, sizes) => { let i = 0; const out = sizes.map(k => arr.slice(i, i += k)); out.push(arr.slice(i)); return out; };
   const T3_MAIN = zoneNums('t3', g => !g.sat), T3_SAT = zoneNums('t3', g => g.sat);
   const [t3A, t3J] = cut(T3_MAIN, [T3_MAIN.length / 2]);
-  const [t4A, t4J, t4S, t4O] = cut(zoneNums('t4'), [18, 10, 5]);
-  const [t5A, t5J, t5S, t5O] = cut(zoneNums('t5'), [16, 8, 4]);
+  const [t4A, t4J, t4S, t4O] = cut(zoneNums('t4'), [19, 10, 5]);
+  const [t5A, t5J, t5S, t5O] = cut(zoneNums('t5'), [17, 7, 5]);
   const POOLS = {
     'JAL|dom': zoneNums('t1'), 'ANA|dom': zoneNums('t2'),
     'ANA|asia': t3A, 'JAL|asia': t3J, 'skyteam|asia': T3_SAT, 'other|asia': T3_SAT,      // the satellite is common use; ANA / JAL spill into it

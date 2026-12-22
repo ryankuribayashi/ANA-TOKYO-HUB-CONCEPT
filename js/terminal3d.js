@@ -717,7 +717,7 @@ export function createTerminal3D(container, opts = {}) {
     const sm = new THREE.Mesh(mergeGeometries(steel), new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.5 }));
     sm.castShadow = true; addZoneMesh(b.zone, sm);
   }
-  L.BUILDINGS.forEach(b => ({ halfdisc: buildHalfDisc, box: buildBox, hangar: buildHangar, skybridge: buildSkyBridge }[b.kind] || buildRibbon)(b));
+  L.BUILDINGS.forEach(b => ({ halfdisc: buildHalfDisc, box: buildBox, hangar: buildHangar, skybridge: buildSkyBridge, deck: () => {} }[b.kind] || buildRibbon)(b));
 
   // jet bridges (one per contact gate, beside the nose door)
   (function () {
@@ -739,6 +739,52 @@ export function createTerminal3D(container, opts = {}) {
   const depsToday = () => state.plan ? state.plan.items.reduce((n, it) => n + (it.kind === 'dep' || (it.kind === 'arr' && it.turn && it.turn.kind === 'dep') ? 1 : 0), 0) : 0;
   let demandNow = () => 0.5;
   const infoMeshes = [], info = (mesh, data) => { mesh.userData.info = data; infoMeshes.push(mesh); return mesh; };   // landside street lamps (world xyz) · [material, day emissive, night emissive]
+  // Rooftop observation decks (kind 'deck'): a timber walkway on posts above the roof along a centreline, glass
+  // balustrades both sides, a white fascia down to the roof, glass lift / stair pavilions, rail lights at night
+  (function () {
+    const decks = L.BUILDINGS.filter(b => b.kind === 'deck'); if (!decks.length) return;
+    const timber = new THREE.MeshStandardMaterial({ color: 0xb08d63, roughness: 0.8 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xeef0f2, roughness: 0.5, metalness: 0.2, side: THREE.DoubleSide });
+    const rail = new THREE.MeshStandardMaterial({ color: 0xbfe0f2, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.45, side: THREE.DoubleSide, emissive: 0x9fd4ff, emissiveIntensity: 0 });
+    const pav = new THREE.MeshStandardMaterial({ color: 0x9cc7e6, roughness: 0.1, metalness: 0.6, transparent: true, opacity: 0.7, emissive: 0xfff1d0, emissiveIntensity: 0 });
+    nightMats.push([rail, 0, 0.35], [pav, 0, 0.6]);
+    const labelled = {};
+    decks.forEach(b => {
+      const P = []; b.pts.forEach((p, i) => { if (!i) return P.push(p); const q = b.pts[i - 1], n = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 4)); for (let k = 1; k <= n; k++) P.push([q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n]); });
+      const F = P.map((p, i) => { const a = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)], tx = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tx, ty) || 1; return { x: p[0], y: p[1], nx: -ty / l, ny: tx / l }; });
+      const hw = b.w / 2, top = b.h, strip = (off0, off1, y0, y1) => {      // a quad strip along the deck between two offsets / heights
+        const pos = []; F.forEach(f => { const a = W(f.x + f.nx * off0, f.y + f.ny * off0), c = W(f.x + f.nx * off1, f.y + f.ny * off1); pos.push(a.x, y0, a.z, c.x, y1, c.z); });
+        const idx = []; for (let i = 0; i < F.length - 1; i++) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+      };
+      const deck = info(new THREE.Mesh(strip(-hw, hw, top, top), timber), { title: b.name, tag: 'Rooftop · open to all', rows: [
+        'Free open-air viewing deck on the roof, reached by the glass lift and stair pavilions',
+        b.zone === 't6' ? 'Follows the curve of the hall: views over T4 / T5 and the international low-cost aprons' : 'Faces T3 and the north–south runways: watch the domestic and Asia banks',
+        'Open 06:30–22:00 · closed in high winds and lightning'] });
+      deck.receiveShadow = true; world.add(deck);
+      const fac = []; [-hw, hw].forEach(o => fac.push(strip(o, o, b.base - 0.5, top).toNonIndexed()));
+      world.add(new THREE.Mesh(mergeGeometries(fac), white));
+      const rl = []; [-hw + 0.2, hw - 0.2].forEach(o => rl.push(strip(o, o, top, top + 1.1).toNonIndexed()));
+      world.add(new THREE.Mesh(mergeGeometries(rl), rail));
+      // end walls where the deck stops
+      const ends = []; [b.end && b.end.includes('a') ? 0 : -1, b.end && b.end.includes('b') ? F.length - 1 : -1].forEach(i => { if (i < 0) return;
+        const f = F[i], a = W(f.x - f.nx * hw, f.y - f.ny * hw), c = W(f.x + f.nx * hw, f.y + f.ny * hw);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a.x, b.base - 0.5, a.z, c.x, b.base - 0.5, c.z, a.x, top + 1.1, a.z, c.x, top + 1.1, c.z], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.computeVertexNormals(); ends.push(g.toNonIndexed()); });
+      if (ends.length) world.add(new THREE.Mesh(mergeGeometries(ends), white));
+      // lift / stair pavilions, benches + coin telescopes along the rail facing the apron (the +n side)
+      const pv = [], furn = [];
+      (b.pavilions || []).forEach(t => { const f = F[Math.round(t * (F.length - 1))], q = W(f.x - f.nx * hw * 0.45, f.y - f.ny * hw * 0.45), g = new THREE.BoxGeometry(Math.min(5, b.w * 0.4), 2.4, 5); g.rotateY(Math.atan2(f.nx, f.ny)); g.translate(q.x, top + 1.2, q.z); pv.push(g.toNonIndexed()); });
+      for (let i = 3; i < F.length - 3; i += 4) { const f = F[i], q = W(f.x + f.nx * (hw - 1.4), f.y + f.ny * (hw - 1.4)), g = new THREE.BoxGeometry(i % 8 === 3 ? 0.3 : 2.2, i % 8 === 3 ? 1.2 : 0.45, 0.6);
+        g.rotateY(Math.atan2(f.nx, f.ny) + Math.PI / 2); g.translate(q.x, top + (i % 8 === 3 ? 0.6 : 0.25), q.z); furn.push(g.toNonIndexed()); }
+      if (pv.length) world.add(info(new THREE.Mesh(mergeGeometries(pv), pav), deck.userData.info));
+      if (furn.length) world.add(new THREE.Mesh(mergeGeometries(furn), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.4 })));
+      for (let i = 0; i < F.length; i += 3) [-hw + 0.2, hw - 0.2].forEach(o => { const q = W(F[i].x + F[i].nx * o, F[i].y + F[i].ny * o); landLamps.push(q.x, top + 0.2, q.z); });
+      if (b.labelAt && !labelled[b.name]) {
+        labelled[b.name] = 1; const el = document.createElement('div'); el.className = 't3d-zone-label t3d-small-label'; el.textContent = '👁 ' + b.name.replace(/ Observation Deck$/, ' deck');
+        const o = new CSS2DObject(el), q = W(...b.labelAt); o.position.set(q.x, top + 3, q.z); scene.add(o);
+      }
+    });
+  })();
   (function () {
     const LS = L.LANDSIDE, p = W(...LS.tower);
     // air traffic control tower (~120 m) on top of the approach-control centre
