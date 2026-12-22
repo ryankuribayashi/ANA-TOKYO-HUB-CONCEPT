@@ -268,10 +268,10 @@ function jalGateLabel(raw, code) {
   // JAL parks at its own oneworld gates (see js/airport-layout.js POOLS), not ANA's numbers
   if (code) {
     const r = region(code), h = hashN(code);
-    if (r === 'DOMESTIC') return `T1 Domestic, Gate ${1 + h % 37} (JAL)`;
-    if (r === 'NA')   return `T4, Gate ${148 + h % 10} (JAL)`;
-    if (r === 'ASIA') return `T3, Gate ${102 + h % 28} (JAL)`;
-    return `T5, Gate ${186 + h % 10} (JAL)`;
+    if (r === 'DOMESTIC') return `T1 Domestic, Gate ${1 + h % 39} (JAL)`;
+    if (r === 'NA')   return `T4, Gate ${166 + h % 10} (JAL)`;
+    if (r === 'ASIA') return `T3, Gate ${106 + h % 28} (JAL)`;
+    return `T5, Gate ${204 + h % 8} (JAL)`;
   }
   return raw.replace(/\(ANA\)$/, '(JAL)').replace(/\(Star Alliance\)$/, '(JAL)');
 }
@@ -425,51 +425,51 @@ function hashN(code) {
 }
 
 const GATE_IN_TABLE = {
-  OKA:38, FUK:42, ITM:46, NGO:50, CTS:54,
-  JFK:130,LAX:131,SFO:132,ORD:133,SEA:134,HNL:135,BOS:136,IAH:137,YVR:138,YYZ:139,
-  IAD:130,DTW:131,MSP:132,ATL:133,DFW:134,DEN:135,SAN:136,YYC:137,YUL:138,MEX:139,
-  PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
-  IND:130,STL:131,MCI:132,ANC:133,AUS:134,
-  EWR:140,
-  PEK:74,PVG:75,HKG:76,ICN:77,GMP:77,SIN:78,TPE:79,BKK:80,MNL:81,CGK:82,KUL:83,
-  SGN:84,HAN:85,DEL:86,BOM:87,BLR:88,HYD:89,GUM:90,
-  CAN:91,SZX:92,MFM:93,HGH:94,PUS:74,TSN:75,DAC:76,KHI:77,CTU:78,XIY:79,
-  CEB:80,SUB:81,TAE:82,KWJ:83,CJU:84,HKT:85,KHH:86,RGN:87,KTM:88,MLE:89,
-  CMB:90,ULN:91,PNH:92,VTE:93,DPS:95,
-  LHR:168,CDG:169,FRA:170,MUC:171,IST:172,SYD:173,HEL:174,BRU:175,ARN:176,
-  MXP:168,WAW:169,VIE:170,ZRH:171,GVA:172,FCO:173,
-  DOH:174,AUH:175,DXB:176,CAI:177,ADD:168,MEL:170,BNE:171,PER:172,AKL:173,CNS:174,
+  OKA:40, FUK:44, ITM:48, NGO:52, CTS:56,
+  JFK:148,LAX:149,SFO:150,ORD:151,SEA:152,HNL:153,BOS:154,IAH:155,YVR:156,YYZ:157,
+  IAD:148,DTW:149,MSP:150,ATL:151,DFW:152,DEN:153,SAN:154,YYC:155,YUL:156,MEX:157,
+  PHL:148,LAS:149,SLC:150,PHX:151,CLT:152,PDX:153,MTY:154,SJC:155,PTY:156,
+  IND:148,STL:149,MCI:150,ANC:151,AUS:152,
+  EWR:158,
+  PEK:78,PVG:79,HKG:80,ICN:81,GMP:81,SIN:82,TPE:83,BKK:84,MNL:85,CGK:86,KUL:87,
+  SGN:88,HAN:89,DEL:90,BOM:91,BLR:92,HYD:93,GUM:94,
+  CAN:95,SZX:96,MFM:97,HGH:98,PUS:78,TSN:79,DAC:80,KHI:81,CTU:82,XIY:83,
+  CEB:84,SUB:85,TAE:86,KWJ:87,CJU:88,HKT:89,KHH:90,RGN:91,KTM:92,MLE:93,
+  CMB:94,ULN:95,PNH:96,VTE:97,DPS:99,
+  LHR:188,CDG:189,FRA:190,MUC:191,IST:192,SYD:193,HEL:194,BRU:195,ARN:196,
+  MXP:188,WAW:189,VIE:190,ZRH:191,GVA:192,FCO:193,
+  DOH:194,AUH:195,DXB:196,CAI:197,ADD:188,MEL:190,BNE:191,PER:192,AKL:193,CNS:194,
 };
 
 const GATE_OUT_TABLE = {
-  OKA:38, FUK:42, ITM:46, NGO:50, CTS:54,
-  JFK:130,LAX:131,SFO:132,ORD:133,SEA:134,HNL:135,BOS:136,IAH:137,YVR:138,YYZ:139,
-  IAD:130,DTW:131,MSP:132,ATL:133,DFW:134,DEN:135,SAN:136,YYC:137,YUL:138,MEX:139,
-  PHL:130,LAS:131,SLC:132,PHX:133,CLT:134,PDX:135,MTY:136,SJC:137,PTY:138,
-  IND:130,STL:131,MCI:132,ANC:133,AUS:134,
-  PEK:74,PVG:75,HKG:76,ICN:77,GMP:77,SIN:78,TPE:79,BKK:80,MNL:81,CGK:82,KUL:83,
-  SGN:84,HAN:85,DEL:86,BOM:87,BLR:88,HYD:89,GUM:90,
-  CAN:91,SZX:92,MFM:93,HGH:94,PUS:74,TSN:75,DAC:76,KHI:77,CTU:78,XIY:79,
-  CEB:80,SUB:81,TAE:82,KWJ:83,CJU:84,HKT:85,KHH:86,RGN:87,KTM:88,MLE:89,
-  CMB:90,ULN:91,PNH:92,VTE:93,DPS:95,
-  LHR:168,CDG:169,FRA:170,MUC:171,IST:172,SYD:173,HEL:174,BRU:175,ARN:176,
-  MXP:168,WAW:169,VIE:170,ZRH:171,GVA:172,FCO:173,
-  DOH:174,AUH:175,DXB:176,CAI:177,ADD:168,MEL:170,BNE:171,PER:172,AKL:173,CNS:174,
+  OKA:40, FUK:44, ITM:48, NGO:52, CTS:56,
+  JFK:148,LAX:149,SFO:150,ORD:151,SEA:152,HNL:153,BOS:154,IAH:155,YVR:156,YYZ:157,
+  IAD:148,DTW:149,MSP:150,ATL:151,DFW:152,DEN:153,SAN:154,YYC:155,YUL:156,MEX:157,
+  PHL:148,LAS:149,SLC:150,PHX:151,CLT:152,PDX:153,MTY:154,SJC:155,PTY:156,
+  IND:148,STL:149,MCI:150,ANC:151,AUS:152,
+  PEK:78,PVG:79,HKG:80,ICN:81,GMP:81,SIN:82,TPE:83,BKK:84,MNL:85,CGK:86,KUL:87,
+  SGN:88,HAN:89,DEL:90,BOM:91,BLR:92,HYD:93,GUM:94,
+  CAN:95,SZX:96,MFM:97,HGH:98,PUS:78,TSN:79,DAC:80,KHI:81,CTU:82,XIY:83,
+  CEB:84,SUB:85,TAE:86,KWJ:87,CJU:88,HKT:89,KHH:90,RGN:91,KTM:92,MLE:93,
+  CMB:94,ULN:95,PNH:96,VTE:97,DPS:99,
+  LHR:188,CDG:189,FRA:190,MUC:191,IST:192,SYD:193,HEL:194,BRU:195,ARN:196,
+  MXP:188,WAW:189,VIE:190,ZRH:191,GVA:192,FCO:193,
+  DOH:194,AUH:195,DXB:196,CAI:197,ADD:188,MEL:190,BNE:191,PER:192,AKL:193,CNS:194,
 };
 
 const GATE_PARTNER_TABLE = {
-  EWR:140,ORD:141,IAH:142,SEA:143,SFO:144,LAX:145,DEN:146,IAD:147,HNL:140,
-  YVR:141,YYZ:142,YUL:143,
-  ICN:91,PUS:92,PEK:93,PVG:94,CAN:95,SIN:96,TPE:97,BKK:98,DEL:99,
-  FRA:177,MUC:178,IST:179,WAW:180,ZRH:181,FCO:182,VIE:183,
-  SYD:177,AKL:178,
+  EWR:158,ORD:159,IAH:160,SEA:161,SFO:162,LAX:163,DEN:164,IAD:165,HNL:158,
+  YVR:159,YYZ:160,YUL:161,
+  ICN:95,PUS:96,PEK:97,PVG:98,CAN:99,SIN:100,TPE:101,BKK:102,DEL:103,
+  FRA:197,MUC:198,IST:199,WAW:200,ZRH:201,FCO:202,VIE:203,
+  SYD:197,AKL:198,
 };
 
 function nrtGateIn(code, isPartner) {
   const r = region(code);
   if (r === 'DOMESTIC') {
     const g = GATE_IN_TABLE[code];
-    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${38 + hashN(code) % 36} (ANA)`;
+    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${40 + hashN(code) % 38} (ANA)`;
   }
   if (isPartner) {
     const g = GATE_PARTNER_TABLE[code];
@@ -478,9 +478,9 @@ function nrtGateIn(code, isPartner) {
       if (r === 'ASIA') return `T3, Gate ${g}`;
       return `T5, Gate ${g} (Star Alliance Partner)`;
     }
-    if (r === 'NA')   return `T4, Gate ${140 + hashN(code) % 8} (Star Alliance Partner)`;
-    if (r === 'ASIA') return `T3, Gate ${88 + hashN(code) % 12}`;
-    return `T5, Gate ${177 + hashN(code) % 7} (Star Alliance Partner)`;
+    if (r === 'NA')   return `T4, Gate ${158 + hashN(code) % 8} (Star Alliance Partner)`;
+    if (r === 'ASIA') return `T3, Gate ${92 + hashN(code) % 12}`;
+    return `T5, Gate ${197 + hashN(code) % 7} (Star Alliance Partner)`;
   }
   const g = GATE_IN_TABLE[code];
   if (g) {
@@ -488,16 +488,16 @@ function nrtGateIn(code, isPartner) {
     if (r === 'ASIA') return `T3, Gate ${g} (ANA)`;
     return `T5, Gate ${g} (Star Alliance)`;
   }
-  if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T3, Gate ${74 + hashN(code) % 22} (ANA)`;
-  return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
+  if (r === 'NA')   return `T4, Gate ${148 + hashN(code) % 10} (ANA)`;
+  if (r === 'ASIA') return `T3, Gate ${78 + hashN(code) % 22} (ANA)`;
+  return `T5, Gate ${188 + hashN(code) % 9} (Star Alliance)`;
 }
 
 function nrtGateOut(code) {
   const r = region(code);
   if (r === 'DOMESTIC') {
     const g = GATE_OUT_TABLE[code];
-    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${38 + hashN(code) % 36} (ANA)`;
+    return g ? `T2 Domestic, Gate ${g} (ANA)` : `T2 Domestic, Gate ${40 + hashN(code) % 38} (ANA)`;
   }
   const g = GATE_OUT_TABLE[code];
   if (g) {
@@ -505,9 +505,9 @@ function nrtGateOut(code) {
     if (r === 'ASIA') return `T3, Gate ${g} (ANA)`;
     return `T5, Gate ${g} (Star Alliance)`;
   }
-  if (r === 'NA')   return `T4, Gate ${130 + hashN(code) % 10} (ANA)`;
-  if (r === 'ASIA') return `T3, Gate ${74 + hashN(code) % 22} (ANA)`;
-  return `T5, Gate ${168 + hashN(code) % 9} (Star Alliance)`;
+  if (r === 'NA')   return `T4, Gate ${148 + hashN(code) % 10} (ANA)`;
+  if (r === 'ASIA') return `T3, Gate ${78 + hashN(code) % 22} (ANA)`;
+  return `T5, Gate ${188 + hashN(code) % 9} (Star Alliance)`;
 }
 
 function transferPath(fromCode, toCode) {

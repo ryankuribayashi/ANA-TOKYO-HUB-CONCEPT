@@ -689,7 +689,35 @@ export function createTerminal3D(container, opts = {}) {
     const roofLogo = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, d * 0.62), new THREE.MeshBasicMaterial({ map: lt }));
     roofLogo.rotation.x = -Math.PI / 2; roofLogo.position.set(c.x, b.h + 0.35, c.z); world.add(roofLogo);
   }
-  L.BUILDINGS.forEach(b => ({ halfdisc: buildHalfDisc, box: buildBox, hangar: buildHangar }[b.kind] || buildRibbon)(b));
+  // Sky bridge (T3 ↔ satellite): an enclosed glass walkway on a shallow arch, high enough for widebodies to taxi
+  // underneath (like Hong Kong's), white steel arch below the deck, glass lift / stair cores at both ends
+  function buildSkyBridge(b) {
+    const A = W(...b.a), B = W(...b.b), len = A.distanceTo(B), ang = Math.atan2(B.x - A.x, B.z - A.z), K = 24;
+    const hAt = t => b.h + 1.3 * Math.sin(Math.PI * t), pt = t => A.clone().lerp(B, t);
+    const deck = [], steel = [];
+    for (let i = 0; i < K; i++) {
+      const t0 = i / K, t1 = (i + 1) / K, p0 = pt(t0), p1 = pt(t1), y0 = hAt(t0), y1 = hAt(t1);
+      const seg = Math.hypot(len / K, y1 - y0), pitch = Math.atan2(y1 - y0, len / K), mid = p0.clone().add(p1).multiplyScalar(0.5);
+      const g = new THREE.BoxGeometry(b.w * 0.62, 2.1, seg + 0.05); g.rotateX(-pitch); g.rotateY(ang); g.translate(mid.x, (y0 + y1) / 2 + 1.05, mid.z); deck.push(g.toNonIndexed());
+      const f = new THREE.BoxGeometry(b.w * 0.8, 0.35, seg + 0.05); f.rotateX(-pitch); f.rotateY(ang); f.translate(mid.x, (y0 + y1) / 2 - 0.1, mid.z); steel.push(f.toNonIndexed());
+    }
+    // the arch under the deck: springs from the ground beside each end, rises to just under mid-span
+    const archPts = Array.from({ length: 33 }, (_, i) => { const t = i / 32, q = pt(t); return new THREE.Vector3(q.x, Math.max(0, (b.h - 0.6) * Math.pow(Math.sin(Math.PI * t), 0.55)), q.z); });
+    [-1, 1].forEach(sd => {
+      const off = new THREE.Vector3(Math.cos(ang), 0, -Math.sin(ang)).multiplyScalar(sd * b.w * 0.32);
+      steel.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPts.map(v => v.clone().add(off))), 48, 0.32, 6).toNonIndexed());
+    });
+    for (let i = 2; i < K - 1; i += 2) {                       // hangers from arch to deck
+      const t = i / K, q = pt(t), top = hAt(t) - 0.1, bot = Math.max(0, (b.h - 0.6) * Math.pow(Math.sin(Math.PI * t), 0.55));
+      if (top - bot < 0.3) continue;
+      const c = new THREE.CylinderGeometry(0.08, 0.08, top - bot, 4); c.translate(q.x, (top + bot) / 2, q.z); steel.push(c.toNonIndexed());
+    }
+    [A, B].forEach(q => { const c = new THREE.BoxGeometry(4.2, b.h + 2.4, 4.2); c.rotateY(ang); c.translate(q.x, (b.h + 2.4) / 2, q.z); deck.push(c.toNonIndexed()); });
+    addZoneMesh(b.zone, new THREE.Mesh(mergeGeometries(deck), zoneMat(b.zone, 'glass')));
+    const sm = new THREE.Mesh(mergeGeometries(steel), new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.5 }));
+    sm.castShadow = true; addZoneMesh(b.zone, sm);
+  }
+  L.BUILDINGS.forEach(b => ({ halfdisc: buildHalfDisc, box: buildBox, hangar: buildHangar, skybridge: buildSkyBridge }[b.kind] || buildRibbon)(b));
 
   // jet bridges (one per contact gate, beside the nose door)
   (function () {
@@ -1793,8 +1821,8 @@ export function createTerminal3D(container, opts = {}) {
     // nearest remote stands first: T3 → its pocket; domestic → beside the T1/T2 hall; then the east apron
     // closest first: T4/T5/T6 → beside T6, then the west apron; T3 → between its piers, then outside them
     // (own side first), then the east apron; domestic → beside the T1/T2 hall
-    const REMOTE_ORDER = { asia: ['satellite', 't3n', 't3s', 'east', 'dom'], 'JAL|asia': ['satellite', 't3s', 't3n', 'east', 'dom'],
-      dom: ['dom', 'east', 'satellite'], na: ['t56', 'west'], long: ['t56', 'west'], lcc: ['t56', 'west'], cargo: ['cargo'] };
+    const REMOTE_ORDER = { asia: ['t3n', 't3s', 'east', 'dom'], 'JAL|asia': ['t3s', 't3n', 'east', 'dom'],
+      dom: ['dom', 'east'], na: ['t56', 'west'], long: ['t56', 'west'], lcc: ['t56', 'west'], cargo: ['cargo'] };
     const remoteFor = it => {
       const k = it.pool.split('|')[1] || it.pool; let order = REMOTE_ORDER[it.pool] || REMOTE_ORDER[k] || ['t56', 'west'];
       // ANA / JAL aircraft parked between flights can also use their own hangar apron
