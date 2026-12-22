@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=2">
+<link rel="stylesheet" href="css/styles.css?v=5">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <style>
 :root { --jal-red: #C8102E; --jal-red-dark: #8C0A20; --jal-navy: #0A1628; }
@@ -80,6 +80,11 @@ body { background: var(--off-white, #FAF9F5); }
 .jal-trip-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
 .jal-trip-tab { border: 1.5px solid #E5E7EB; background: #fff; color: #4B5563; font: 700 12px inherit; font-family: inherit; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
 .jal-trip-tab.on { background: var(--jal-red); border-color: var(--jal-red); color: #fff; }
+.jal-mc-row { align-items: flex-end; }
+.jal-mc-num { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: var(--jal-red); color: #fff; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.jal-mc-rm, .jal-mc-rm-gap { width: 30px; flex: 0 0 30px; }
+.jal-mc-rm { height: 30px; border: 1.5px solid #E5E7EB; background: #fff; border-radius: 50%; cursor: pointer; color: #6B7280; margin-bottom: 8px; }
+.jal-mc-add { border: 1.5px dashed #D1D5DB; background: #fff; color: var(--jal-red); font: 700 12.5px inherit; font-family: inherit; padding: 8px 14px; border-radius: 999px; cursor: pointer; margin: 4px 0 14px; }
 .jal-search-row + .jal-search-row { margin-top: 12px; }
 #jalSearch .jal-search-row:first-of-type { align-items: flex-start; }
 #jalSearch .jal-search-row:first-of-type .jal-swap { margin-top: 22px; }
@@ -183,8 +188,14 @@ body { background: var(--off-white, #FAF9F5); }
       <div class="jal-trip-tabs">
         <button class="jal-trip-tab on" data-trip="round">Round trip</button>
         <button class="jal-trip-tab" data-trip="oneway">One way</button>
+        <button class="jal-trip-tab" data-trip="multi">Multi-city</button>
       </div>
-      <div class="jal-search-row">
+      <!-- multi-city: one row per flight (up to 5); filled in by the script below -->
+      <div id="jalMc" class="jal-mc" style="display:none">
+        <div id="jalMcRows"></div>
+        <button type="button" class="jal-mc-add" id="jalMcAdd">+ Add another flight</button>
+      </div>
+      <div class="jal-search-row" id="jalMainRow">
         <div class="jal-search-field">
           <label>From</label>
           <input type="text" id="jalFrom" value="Tokyo Mega Hub (NRT)" placeholder="City or airport" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
@@ -291,15 +302,15 @@ body { background: var(--off-white, #FAF9F5); }
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="js/airports.js?v=12"></script>
-<script src="js/flights.js?v=26"></script>
+<script src="js/flights.js?v=27"></script>
 <script src="js/jp-airports.js?v=3"></script>
 <script src="js/domestic.js?v=3"></script>
 <script src="js/partners.js?v=3"></script>
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=5"></script>
-<script src="js/promos.js?v=2"></script>
+<script src="js/journeys.js?v=6"></script>
+<script src="js/promos.js?v=3"></script>
 <script>Promos.render(document.getElementById('promoMount'), 'JAL');</script>
 <script>
 window.addEventListener('scroll', () => {
@@ -330,14 +341,17 @@ flatpickr('#jalDepart', { dateFormat:'Y-m-d', minDate:'today', defaultDate: jalF
 document.querySelectorAll('.jal-trip-tab').forEach(t => t.addEventListener('click', () => {
   document.querySelectorAll('.jal-trip-tab').forEach(x => x.classList.toggle('on', x === t));
   jalTrip = t.dataset.trip; document.getElementById('jalReturnField').style.display = jalTrip === 'oneway' ? 'none' : '';
+  document.getElementById('jalMainRow').style.display = jalTrip === 'multi' ? 'none' : '';
+  document.getElementById('jalMc').style.display = jalTrip === 'multi' ? '' : 'none';
+  if (jalTrip === 'multi' && !mcRows.length) { addMcRow(); addMcRow(); }
 }));
 
 const jalReach = JOURNEYS.reachable('JAL');
 const sel = { from: 'NRT', to: null };
-function jalAutocomplete(input, dropdown, key) {
+function jalAutocomplete(input, dropdown, key, store = sel) {
   input.addEventListener('focus', () => { if (input.value.startsWith('Tokyo Mega Hub') || input.value.startsWith('Tokyo (')) input.select(); });
   input.addEventListener('input', () => {
-    sel[key] = null;
+    store[key] = null;
     const q = input.value.trim();
     const results = (q ? searchAirports(q) : []).filter(ap => jalReach.has(ap.code));
     dropdown.innerHTML = '';
@@ -346,7 +360,7 @@ function jalAutocomplete(input, dropdown, key) {
       const item = document.createElement('div');
       item.className = 'jal-dd-item';
       item.innerHTML = `<span class="jal-dd-code">${ap.code}</span><div class="jal-dd-info"><span class="jal-dd-city">${ap.city}</span><span class="jal-dd-name">${ap.name} · ${ap.country}</span></div>`;
-      item.addEventListener('click', () => { input.value = `${ap.city} (${ap.code})`; sel[key] = ap.code; dropdown.classList.remove('open'); });
+      item.addEventListener('click', () => { input.value = `${ap.city} (${ap.code})`; store[key] = ap.code; dropdown.classList.remove('open'); input.dispatchEvent(new Event('picked')); });
       dropdown.appendChild(item);
     });
     dropdown.classList.add('open');
@@ -375,7 +389,48 @@ try {
 
 function jalExtractCode(val) { const m = (val||'').match(/\(([A-Z]{3})\)$/); return m ? m[1] : ''; }
 
+/* ── Multi-city: up to five flights, each its own From / To / Date ── */
+const mcRows = [];
+function addMcRow() {
+  if (mcRows.length >= 5) return;
+  const i = mcRows.length, prev = mcRows[i - 1];
+  const row = document.createElement('div'); row.className = 'jal-search-row jal-mc-row';
+  row.innerHTML = `<div class="jal-mc-num">${i + 1}</div>
+    <div class="jal-search-field"><label>From</label><input type="text" class="mc-from" placeholder="City or airport" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><div class="jal-dropdown"></div></div>
+    <div class="jal-search-field"><label>To</label><input type="text" class="mc-to" placeholder="City or airport" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"><div class="jal-dropdown"></div></div>
+    <div class="jal-search-field"><label>Date</label><input type="text" class="mc-date" placeholder="Select date" readonly></div>
+    ${i > 1 ? '<button type="button" class="jal-mc-rm" title="Remove">✕</button>' : '<span class="jal-mc-rm-gap"></span>'}`;
+  document.getElementById('jalMcRows').appendChild(row);
+  const R = { el: row, from: null, to: null };
+  const [fi, ti] = row.querySelectorAll('input.mc-from, input.mc-to'), dds = row.querySelectorAll('.jal-dropdown');
+  jalAutocomplete(fi, dds[0], 'from', R); jalAutocomplete(ti, dds[1], 'to', R);
+  // the next flight starts where this one lands
+  ti.addEventListener('picked', () => { const nx = mcRows[mcRows.indexOf(R) + 1]; if (nx && !nx.from) { nx.from = R.to; nx.el.querySelector('.mc-from').value = ti.value; } });
+  if (prev && prev.to) { R.from = prev.to; fi.value = prev.el.querySelector('.mc-to').value; }
+  const prevDate = prev ? prev.picker.selectedDates[0] : null;
+  R.picker = flatpickr(row.querySelector('.mc-date'), { dateFormat: 'Y-m-d', minDate: prevDate || 'today', defaultDate: jalFmt(new Date((prevDate ? prevDate.getTime() : jalToday.getTime()) + 7 * 86400000)) });
+  row.querySelector('.jal-mc-rm')?.addEventListener('click', () => {
+    mcRows.splice(mcRows.indexOf(R), 1); row.remove();
+    mcRows.forEach((r, k) => { r.el.querySelector('.jal-mc-num').textContent = k + 1; });
+    document.getElementById('jalMcAdd').style.display = '';
+  });
+  mcRows.push(R);
+  if (mcRows.length >= 5) document.getElementById('jalMcAdd').style.display = 'none';
+}
+document.getElementById('jalMcAdd').addEventListener('click', addMcRow);
+function jalMcSearch() {
+  const legs = mcRows.map(r => ({ from: r.from || jalExtractCode(r.el.querySelector('.mc-from').value), to: r.to || jalExtractCode(r.el.querySelector('.mc-to').value), date: r.el.querySelector('.mc-date').value }));
+  if (legs.some(l => !l.from || !l.to)) { alert('Please choose both cities for every flight from the dropdown suggestions.'); return; }
+  if (legs.some(l => JOURNEYS.normCode(l.from) === JOURNEYS.normCode(l.to))) { alert('A flight can\'t start and end at the same airport.'); return; }
+  if (legs.some((l, k) => k && l.date < legs[k - 1].date)) { alert('Each flight has to be on or after the date of the one before it.'); return; }
+  const q = new URLSearchParams({ from: legs[0].from, to: legs[0].to, date: legs[0].date, cabin: document.getElementById('jalCabin').value,
+    pax: document.getElementById('jalPax').value, carrier: 'JAL', mc: JSON.stringify(legs) });
+  if (!document.getElementById('jalPartners').checked) q.set('partners', '0');
+  window.location.href = 'results.html?' + q.toString();
+}
+
 document.getElementById('jalSearchBtn').addEventListener('click', () => {
+  if (jalTrip === 'multi') return jalMcSearch();
   const from = sel.from || jalExtractCode(jalFromInput.value), to = sel.to || jalExtractCode(jalToInput.value);
   if (!from || !to) { alert('Please choose both cities from the dropdown suggestions.'); return; }
   if (JOURNEYS.normCode(from) === JOURNEYS.normCode(to)) { alert('Origin and destination are the same airport.'); return; }

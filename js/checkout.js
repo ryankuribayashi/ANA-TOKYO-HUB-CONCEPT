@@ -26,21 +26,37 @@ const retArr       = params.get('retArr')   || '';
 const retDur       = params.get('retDur')   || '';
 const retOp        = params.get('retOp')    || 'ANA';
 
+
 const CABIN_KEY_MAP = { 'Economy':'e', 'Premium Economy':'pe', 'Business':'bc', 'First Class':'fc' };
 const cabinKey = CABIN_KEY_MAP[cabin] || 'e';
 
 // the exact itineraries picked on the results / return pages (matched by signature, so the fare is the one shown there)
 const pick = (f, t, date, sig) => {
   if (!f || !t) return null;
-  const o = { date: date || undefined, scope, partners: partnersOn };
+  const o = { date: date || undefined, scope, partners: partnersOn, cabinKey };
   return (sig && JOURNEYS.find(f, t, o, sig)) || JOURNEYS.search(f, t, { ...o, findNear: false }).cards[0] || null;
 };
-const outFlightObj = pick(fromCode, toCode, travelDate, outSig);
-const retFlightObj = oneWay ? null : pick(retFrom, retTo, retDateParam, retSig);
-const outPrice = outFlightObj ? (outFlightObj.prices[cabinKey] || 0) : 0;
-const retPrice = retFlightObj ? (retFlightObj.prices[cabinKey] || 0) : 0;
-const havePrices   = !!(outFlightObj && (oneWay || retFlightObj));
-const perPersonPrice = havePrices ? outPrice + retPrice : null;
+// the trip as a list of journeys: one way, outbound + return, or every flight of a multi-city trip
+// (multi-city: mc = the legs searched, picks = the signature chosen for each on the results page)
+let mcList = null, picks = null;
+try { mcList = JSON.parse(params.get('mc') || 'null'); picks = JSON.parse(params.get('picks') || 'null'); } catch (e) {}
+const isMC = !!(mcList && mcList.length > 1 && picks && picks.length === mcList.length);
+const TRIP = isMC
+  ? mcList.map((l, i) => ({ id: 'j' + i, label: 'Flight ' + (i + 1), labelJp: (i + 1) + '区間目', from: l.from, to: l.to, date: l.date, card: pick(l.from, l.to, l.date, picks[i]) }))
+  : [{ id: 'out', label: 'Outbound', labelJp: '往路', from: fromCode, to: toCode, date: travelDate, card: pick(fromCode, toCode, travelDate, outSig) },
+     ...(oneWay ? [] : [{ id: 'ret', label: 'Return', labelJp: '復路', from: retFrom, to: retTo, date: retDateParam, card: pick(retFrom, retTo, retDateParam, retSig) }])];
+TRIP.forEach(j => {
+  const c = j.card;
+  j.price = c ? (c.prices[cabinKey] || 0) : 0;
+  j.flightNum = c ? c.segments.map(x => x.flightNo).join('+') : (j.id === 'ret' ? retFlightNum : outFlightNum);
+  j.dep = c ? c.depLocal : (j.id === 'ret' ? retDep : outDep);
+  j.arr = c ? c.arrDest + (c.note ? ' ' + c.note : '') : (j.id === 'ret' ? retArr : outArr);
+  j.dur = c ? c.totalTime : (j.id === 'ret' ? retDur : outDur);
+  j.operator = c ? c.operator : (j.id === 'ret' ? retOp : outOp);
+});
+const outFlightObj = TRIP[0].card, retFlightObj = !isMC && TRIP[1] ? TRIP[1].card : null;
+const havePrices   = TRIP.every(j => j.card);
+const perPersonPrice = havePrices ? TRIP.reduce((a, j) => a + j.price, 0) : null;
 const totalPrice     = havePrices ? perPersonPrice * paxCount : null;
 
 function priceOrContact(v) { return v != null ? formatCurrency(v) : 'Contact ' + scope; }
@@ -61,7 +77,10 @@ const studioFor = seg => {
   // domestic flights carry an aircraft name instead of a Studio code
   const n = (seg.aircraft || '').replace(/^Boeing |^Airbus /, '');
   const dom = own.filter(t => /DOM/.test(t.group));
-  const byName = dom.find(t => n && t.design && t.design.startsWith(n.replace(/^B/, ''))) || own.find(t => n && t.design && t.design.startsWith(n.replace(/^B/, '')));
+  // same aircraft name: a domestic flight looks at the domestic designs first, an international one at the others
+  const intl = own.filter(t => !/DOM/.test(t.group)), first = seg.domestic ? dom : intl;
+  const nm = t => n && t.design && t.design.startsWith(n.replace(/^B/, ''));
+  const byName = first.find(nm) || own.find(nm);
   if (byName) return byName;
   const wide = /777|787|767|A350|A330|747/.test(n);
   if (wide) return dom[0] || own[0] || null;
@@ -111,7 +130,7 @@ function seededShuffle(arr, seedStr) {
 
 // every flight of the trip, outbound then return
 const SEAT_LEGS = [];
-[['out', 'Outbound', outFlightObj], ['ret', 'Return', retFlightObj]].forEach(([dir, label, card]) => {
+TRIP.map(j => [j.id, j.label, j.card]).forEach(([dir, label, card]) => {
   if (!card) return;
   const plan = card.cabinPlans?.[cabinKey] || card.segments.map(() => cabinKey);
   card.segments.forEach((seg, i) => {
@@ -133,8 +152,9 @@ const seatFeesTotal = () => SEAT_LEGS.reduce((s, L) => s + L.assigned.reduce((a,
 const grandTotal = () => totalPrice == null ? null : totalPrice + seatFeesTotal();
 
 // ── Step bar ────────────────────────────────────────────────────────────────
-const STEPS = ['Outbound Flight', oneWay ? 'One Way' : 'Return Flight', 'Seats', 'Passengers', 'Payment'];
-let currentStep = 2; // 0-based index into STEPS; items before this render as done
+const STEPS = isMC ? [...TRIP.map(j => j.label), 'Seats', 'Passengers', 'Payment'] : ['Outbound Flight', oneWay ? 'One Way' : 'Return Flight', 'Seats', 'Passengers', 'Payment'];
+const S0 = STEPS.length - 3;   // index of the Seats step: the flight steps before it are done
+let currentStep = S0; // 0-based index into STEPS; items before this render as done
 
 function renderStepBar() {
   const bar = document.getElementById('stepBar');
@@ -150,16 +170,11 @@ function renderTripSummary() {
   const fees = seatFeesTotal();
   el.innerHTML = `
     <div class="co-summary-legs">
-      <div>
-        <div class="co-leg-label">Outbound</div>
-        <div class="co-leg-route">${fromCode} → ${toCode}</div>
-        <div class="co-leg-meta">${outFlightNum.replace(/\+/g,' + ')} · ${outDep} → ${outArr} · ${outDur}</div>
-      </div>
-      ${oneWay ? '' : `<div>
-        <div class="co-leg-label">Return</div>
-        <div class="co-leg-route">${retFrom} → ${retTo}</div>
-        <div class="co-leg-meta">${retFlightNum.replace(/\+/g,' + ')} · ${retDep} → ${retArr} · ${retDur}</div>
-      </div>`}
+      ${TRIP.map(j => `<div>
+        <div class="co-leg-label">${j.label}</div>
+        <div class="co-leg-route">${j.from} → ${j.to}</div>
+        <div class="co-leg-meta">${j.flightNum.replace(/\+/g, ' + ')} · ${j.dep} → ${j.arr} · ${j.dur}</div>
+      </div>`).join('')}
     </div>
     <div class="co-summary-total">
       <div class="co-summary-total-lbl">${paxCount} Passenger${paxCount > 1 ? 's' : ''} · ${cabin}${fees ? ' · incl. seats ' + formatCurrency(fees) : ''}</div>
@@ -173,7 +188,7 @@ const feeTag = f => f ? '+' + formatCurrency(f) : 'Free';
 const feeAmt = f => f ? formatCurrency(f) : 'none';
 function renderSeatLeg(L) {
   const s = L.seg;
-  const head = `<div class="seat-leg-title">${L.label}${L.count > 1 ? ` · Flight ${L.idx + 1} of ${L.count}` : ''}
+  const head = `<div class="seat-leg-title">${L.label}${L.count > 1 ? ` · ${isMC ? 'segment' : 'Flight'} ${L.idx + 1} of ${L.count}` : ''}
       <span>${s.from} → ${s.to} · ${s.flightNo} · ${s.depDate ? fmtSeatDate(s.depDate) + ' · ' : ''}${s.aircraft || ''} · ${L.cabinLabel}</span></div>`;
   if (L.partner) {
     return `<div class="seat-map-wrap seat-partner">${head}
@@ -230,12 +245,12 @@ function autoFillSeats() {
 }
 
 function renderStepSeats() {
-  currentStep = 2;
+  currentStep = S0;
   renderStepBar(); renderTripSummary();
   const body = document.getElementById('coBody');
   document.querySelector('.co-summary').style.display = '';
   const scrollY = window.scrollY;
-  const dirs = [['out', `Outbound · ${fromCode} → ${toCode}`], ['ret', `Return · ${retFrom} → ${retTo}`]];
+  const dirs = TRIP.map(j => [j.id, `${j.label} · ${j.from} → ${j.to}`]);
   body.innerHTML = `
     <div class="co-step-title">Choose Your Seats</div>
     <div class="co-step-sub">Every flight in your trip is listed below, in the cabin you booked on it. Pick a passenger, then tap a seat. Anything left empty gets a free seat automatically.</div>
@@ -273,7 +288,7 @@ const passengerData = Array.from({ length: paxCount }, () => ({ title: 'Mr', fir
 const contactData = { email: '', phone: '' };
 
 function renderStepPassengers() {
-  currentStep = 3;
+  currentStep = S0 + 1;
   renderStepBar();
   const body = document.getElementById('coBody');
 
@@ -335,13 +350,12 @@ function renderStepPassengers() {
 
 // ── Step 3: Payment ───────────────────────────────────────────────────────
 function renderStepPayment() {
-  currentStep = 4;
+  currentStep = S0 + 2;
   renderStepBar();
   const body = document.getElementById('coBody');
 
   const orderLines = havePrices ? `
-    <div class="order-line"><span>Outbound (${fromCode}→${toCode}) × ${paxCount}</span><span>${formatCurrency(outPrice * paxCount)}</span></div>
-    ${oneWay ? '' : `<div class="order-line"><span>Return (${retFrom}→${retTo}) × ${paxCount}</span><span>${formatCurrency(retPrice * paxCount)}</span></div>`}
+    ${TRIP.map(j => `<div class="order-line"><span>${j.label} (${j.from}→${j.to}) × ${paxCount}</span><span>${formatCurrency(j.price * paxCount)}</span></div>`).join('')}
     ${SEAT_LEGS.filter(L => L.plan && L.assigned.some(id => id && L.plan.byId[id].fee)).map(L => `<div class="order-line"><span>Seats ${L.seg.flightNo} (${L.assigned.filter(id => id && L.plan.byId[id].fee).join(', ')})</span><span>${formatCurrency(L.assigned.reduce((a, id) => a + (id ? L.plan.byId[id].fee : 0), 0))}</span></div>`).join('')}
   ` : `<div class="order-line"><span>Fare unavailable for this route/cabin</span><span>—</span></div>`;
 
@@ -404,11 +418,15 @@ function saveBooking(booking) {
 
 function completeBooking() {
   const ref = (scope === 'JAL' ? 'JL' : 'NH') + Math.random().toString(36).substring(2, 8).toUpperCase();
+  const JRN = TRIP.map(j => ({ label: j.label, from: j.from, to: j.to, flightNum: j.flightNum, dep: j.dep, arr: j.arr, dur: j.dur, operator: j.operator, date: j.date,
+    seats: seatSummary(j.id).flatMap(x => x.seats).filter(Boolean), seatsByFlight: seatSummary(j.id) }));
   const booking = {
     ref, createdAt: new Date().toISOString(),
     cabin, pax: paxCount,
-    outbound: { from: fromCode, to: toCode, flightNum: outFlightNum, dep: outDep, arr: outArr, dur: outDur, operator: outOp, date: travelDate, seats: seatSummary('out').flatMap(x => x.seats).filter(Boolean), seatsByFlight: seatSummary('out') },
-    return:   oneWay ? null : { from: retFrom, to: retTo, flightNum: retFlightNum, dep: retDep, arr: retArr, dur: retDur, operator: retOp, date: retDateParam, seats: seatSummary('ret').flatMap(x => x.seats).filter(Boolean), seatsByFlight: seatSummary('ret') },
+    journeys: JRN,
+    multiCity: isMC,
+    outbound: JRN[0],
+    return:   !isMC && JRN[1] ? JRN[1] : null,
     passengers: passengerData.map(p => ({ ...p })),
     contactEmail: contactData.email, contactPhone: contactData.phone,
     perPersonPriceYen: perPersonPrice, seatFeesYen: seatFeesTotal(), totalPriceYen: grandTotal(),
@@ -418,7 +436,7 @@ function completeBooking() {
 }
 
 function renderConfirmation(booking) {
-  currentStep = 5;
+  currentStep = S0 + 3;
   renderStepBar();
   document.querySelector('.co-summary').style.display = 'none';
   const body = document.getElementById('coBody');
@@ -427,24 +445,25 @@ function renderConfirmation(booking) {
       <div class="co-confirm-icon">✅</div>
       <div class="co-confirm-title">Booking Confirmed!</div>
       <div class="co-confirm-ref">Booking Reference <strong>${booking.ref}</strong> — a confirmation has been sent to ${booking.contactEmail || 'your email'}.</div>
+      <div class="co-confirm-strip"><div id="confStrip"></div></div>
       <div class="co-confirm-details">
-        <div class="co-confirm-row"><span>Outbound</span><span>${booking.outbound.from} → ${booking.outbound.to} · ${booking.outbound.flightNum.replace(/\+/g, ' + ')}</span></div>
-        ${booking.return ? `<div class="co-confirm-row"><span>Return</span><span>${booking.return.from} → ${booking.return.to} · ${booking.return.flightNum.replace(/\+/g, ' + ')}</span></div>` : ''}
+        ${booking.journeys.map(j => `<div class="co-confirm-row"><span>${j.label}</span><span>${j.from} → ${j.to} · ${j.flightNum.replace(/\+/g, ' + ')}</span></div>`).join('')}
         <div class="co-confirm-row"><span>Passengers</span><span>${booking.passengers.map(p => (p.first + ' ' + p.last).trim() || '—').join(', ')}</span></div>
-        <div class="co-confirm-row"><span>Seats (Outbound)</span><span>${seatText(booking.outbound.seatsByFlight) || '—'}</span></div>
-        ${booking.return ? `<div class="co-confirm-row"><span>Seats (Return)</span><span>${seatText(booking.return.seatsByFlight) || '—'}</span></div>` : ''}
+        ${booking.journeys.map(j => `<div class="co-confirm-row"><span>Seats (${j.label})</span><span>${seatText(j.seatsByFlight) || '—'}</span></div>`).join('')}
         <div class="co-confirm-row"><span>Total Paid</span><span>${priceOrContact(booking.totalPriceYen)}</span></div>
       </div>
       <div class="co-confirm-actions">
         <a href="my-trips.html" class="co-btn co-btn-primary" style="text-decoration:none;display:inline-block;">Manage This Booking</a>
-        <a href="index.html#search-widget" class="co-btn co-btn-secondary" style="text-decoration:none;display:inline-block;">Search New Flights</a>
+        <a href="${scope === 'JAL' ? 'jal.html' : 'index.html#search-widget'}" class="co-btn co-btn-secondary" style="text-decoration:none;display:inline-block;">Search New Flights</a>
       </div>
     </div>
   `;
+  if (window.RouteStrip) RouteStrip.render(document.getElementById('confStrip'), { journeys: TRIP.map(t => ({ card: t.card, from: t.from, to: t.to, date: t.date })) });
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────
 buildCurrencySelector('currencyMount');
+if (window.RouteStrip) RouteStrip.render(document.getElementById('coStrip'), { journeys: TRIP.map(j => ({ card: j.card, from: j.from, to: j.to, date: j.date })) });
 renderTripSummary();
 renderStepSeats();
 window.addEventListener('scroll', () =>

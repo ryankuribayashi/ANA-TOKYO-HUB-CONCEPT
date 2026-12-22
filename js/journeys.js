@@ -334,7 +334,11 @@
   // ── search ──
   function rawSearch(F, T, dateStr, scope, partners, maxConn = MAX_CONN) {
     if (!AP[F] || !AP[T] || F === T) return [];
-    const D = dayNum(dateStr), gc = km(F, T), budget = gc * 1.55 + 1300;
+    const D = dayNum(dateStr), gc = km(F, T);
+    // detour limit. A trip between a Japanese city and abroad always may go through the hub, even when that means
+    // flying north first (Okinawa → Tokyo → Hong Kong): that's what a domestic connection is
+    let budget = gc * 1.55 + 1300;
+    if (isJP(F) !== isJP(T)) budget = Math.max(budget, km(F, 'NRT') + km('NRT', T) + 700);
     // first legs: leave F on the travel date (local)
     const firsts = [];
     (BY_FROM[F] || []).forEach(l => {
@@ -444,6 +448,14 @@
     const F = normCode(from), T = normCode(to), scope = opts.scope === 'JAL' ? 'JAL' : 'ANA', partners = opts.partners !== false;
     const date = opts.date || dayStr(Math.floor(Date.now() / 864e5) + 7);
     let paths = rawSearch(F, T, date, scope, partners);
+    // small domestic airports (one or two flights a day to Tokyo) can miss a long-haul by a few hours on every day
+    // of the week: then the trip is an overnight stop at the hub, so allow up to 26 h rather than show nothing
+    // (only when no day that week connects normally: otherwise the nearby dates below are the better answer)
+    if (!paths.length && isJP(F) !== isJP(T)) {
+      const D0 = dayNum(date), weekOk = [1, -1, 2, -2, 3, -3].some(k => rawSearch(F, T, dayStr(D0 + k), scope, partners).length);
+      if (!weekOk) paths = rawSearch(F, T, date, scope, partners, 26 * 60);
+    }
+    const rawAll = paths;
     // drop dominated itineraries: another one leaves no earlier, arrives no later, with no more flights.
     // Compared only within the same partner airline (or none), so a partner connection, e.g. JAL into Tokyo then
     // Cathay to Hong Kong, isn't hidden just because an all-JAL trip is a little faster.
@@ -453,6 +465,20 @@
       return !paths.some(q => q !== p && pkey(q) === k && q[0].dep >= d && q[q.length - 1].arr <= a && q.length <= p.length &&
         (q[0].dep > d || q[q.length - 1].arr < a || q.length < p.length || q.filter(x => x.leg.partner).length < p.filter(x => x.leg.partner).length));
     });
+    // domestic feeders: a long-haul flight keeps up to three ways to reach it from (or leave it to) a Japanese city,
+    // not only the latest one, so a city with eight flights a day to Tokyo gets real choices
+    const connWait = p => p.length < 2 ? 0 : Math.max(...p.slice(1).map((x, i) => x.dep - p[i].arr));
+    const sig1 = x => x.leg.no + '@' + x.dep;
+    const trunk = p => p.length < 2 ? null : p[0].leg.domestic && !p[1].leg.domestic ? 'F:' + p.slice(1).map(sig1).join('+')
+      : p[p.length - 1].leg.domestic && !p[p.length - 2].leg.domestic ? 'L:' + p.slice(0, -1).map(sig1).join('+') : null;
+    const kept = new Set(paths), allPaths = rawAll;
+    const byTrunk = {};
+    allPaths.forEach(p => { const t = trunk(p); if (t && kept.has(p) === false && pkey(p) === pkey(p)) (byTrunk[t] = byTrunk[t] || []).push(p); });
+    paths.forEach(p => {
+      const t = trunk(p); if (!t || !byTrunk[t]) return;
+      byTrunk[t].filter(q => connWait(q) <= 6 * 60).sort((a, b) => connWait(a) - connWait(b)).slice(0, 2).forEach(q => kept.add(q));
+    });
+    paths = [...kept];
     let cards = paths.map(p => { const c = buildCard(p, scope, F, T); c._pk = pkey(p); return c; });
     // every partner airline flying this city to/from Tokyo or Osaka gets at least one option: when none connects
     // within the normal window (non-daily partner flights, late arrivals), allow a longer stopover in Tokyo
@@ -465,7 +491,8 @@
       if (missing.length) {
         const P = rawSearch(F, T, date, scope, partners, 40 * 60);
         missing.forEach(a => {
-          const cs = P.filter(p => pkey(p) === a).map(p => { const c = buildCard(p, scope, F, T); c._pk = a; c._forced = true; return c; });
+          // at most an overnight in Tokyo (14 h); beyond that the better-dates hint below is the honest answer
+          const cs = P.filter(p => pkey(p) === a && connWait(p) <= 14 * 60).map(p => { const c = buildCard(p, scope, F, T); c._pk = a; c._forced = true; return c; });
           if (cs.length) cards.push(cs.reduce((x, y) => (y._total < x._total ? y : x)));
         });
       }
@@ -500,7 +527,18 @@
       }
       near.sort();
     }
-    return { cards, near, from: F, to: T, date, scope };
+    // the chosen day only connects with a long wait: suggest nearby days that connect within 5 hours
+    let better = [];
+    const waitOf = c => Math.max(0, ...c.layovers.map(l => l._wait));
+    if (cards.length && opts.findNear !== false && Math.min(...cards.map(waitOf)) > 8 * 60) {
+      const D = dayNum(date);
+      for (let i = 1; i <= 4 && better.length < 3; i++) for (const s of [i, -i]) {
+        if (D + s < Math.floor(Date.now() / 864e5)) continue;
+        if (rawSearch(F, T, dayStr(D + s), scope, partners).some(p => connWait(p) <= 5 * 60)) better.push(dayStr(D + s));
+      }
+      better.sort();
+    }
+    return { cards, near, better, from: F, to: T, date, scope };
   }
   function find(from, to, opts, sig) {
     const r = search(from, to, { ...opts, findNear: false });

@@ -82,9 +82,10 @@ document.getElementById('obCabin').textContent   = cabin;
 const retFromAp = AIRPORTS[retFrom] || { city: retFrom };
 const retToAp   = AIRPORTS[retTo]   || { city: retTo   };
 document.getElementById('retFrom').textContent     = retFrom;
-document.getElementById('retFromCity').textContent = retFromAp.city || retFrom;
+const setCity = (id, c) => { const el = document.getElementById(id); el.dataset.en = I18N.city(c, 'en'); el.dataset.jp = I18N.city(c, 'jp'); el.textContent = I18N.city(c); };
+setCity('retFromCity', retFrom);
 document.getElementById('retTo').textContent       = retTo;
-document.getElementById('retToCity').textContent   = retToAp.city || retTo;
+setCity('retToCity', retTo);
 // Update step labels for multi-city
 if (isMultiCity) {
   const rtl = document.querySelector('.return-title');
@@ -97,9 +98,14 @@ if (isMultiCity) {
 const retOnDate = (isMultiCity && mcAllLegs[1]?.date) ? mcAllLegs[1].date : (retDate || (() => {
   const d = new Date((travelDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00'); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10);
 })());
-let retResult = JOURNEYS.search(retFrom, retTo, { date: retOnDate, scope, partners: withPartners });
+let retResult = JOURNEYS.search(retFrom, retTo, { date: retOnDate, scope, partners: withPartners, cabinKey: ({ 'Economy': 'e', 'Premium Economy': 'pe', 'Business': 'bc', 'First Class': 'fc' })[cabin] || 'e' });
 let returnFlights = retResult.cards;
-{ const rt = document.querySelector('.return-title'); if (rt) rt.textContent += ' · ' + new Date(retOnDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+{ const rt = document.querySelector('.return-title');
+  if (rt) {
+    const en = (isMultiCity ? 'Step 2 — Select Leg 2 Flight' : 'Step 2 — Select Return Journey') + ' · ' + new Date(retOnDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const jp = (isMultiCity ? 'ステップ2 — 2区間目の便を選択' : 'ステップ2 — 復路の便を選択') + ' · ' + new Date(retOnDate + 'T12:00:00').toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' });
+    rt.dataset.en = en; rt.dataset.jp = jp; rt.textContent = I18N.t(en, jp);
+  } }
 const cabinKey = { 'Economy':'e','Premium Economy':'pe','Business':'bc','First Class':'fc' };
 const selectedKey = cabinKey[cabin] || 'e';
 

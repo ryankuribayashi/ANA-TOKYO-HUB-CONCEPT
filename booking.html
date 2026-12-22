@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=2">
+<link rel="stylesheet" href="css/styles.css?v=5">
 <style>
 /* ── Booking-page specific ─────────────────────────────────────────────── */
 .booking-steps {
@@ -227,7 +227,7 @@ html.brand-jal .return-header { background: linear-gradient(135deg, #0A1628 0%, 
 <div class="return-header">
   <div class="return-header-inner">
     <div class="return-title">Step 2 — Select Return Journey</div>
-    <div class="route-head-cities"><span id="retFromCity">—</span><em>to</em><span id="retToCity">—</span><span id="retFrom" hidden></span><span id="retTo" hidden></span></div>
+    <div class="route-head-cities"><span id="retFromCity">—</span><em data-en="to" data-jp="→">to</em><span id="retToCity">—</span><span id="retFrom" hidden></span><span id="retTo" hidden></span></div>
     <div id="routeStrip"></div>
   </div>
 </div>
@@ -239,7 +239,7 @@ html.brand-jal .return-header { background: linear-gradient(135deg, #0A1628 0%, 
     <div id="flightList"></div>
   </div>
   <div class="map-panel">
-    <div class="map-panel-header"><h3>Return Route</h3></div>
+    <div class="map-panel-header"><h3 data-en="Return Route" data-jp="復路のルート">Return Route</h3></div>
     <div id="results-map"></div>
     <div class="map-legend">
       <div class="legend-item">
@@ -248,7 +248,7 @@ html.brand-jal .return-header { background: linear-gradient(135deg, #0A1628 0%, 
       </div>
       <div class="legend-item">
         <div class="legend-dot legend-dot-city"></div>
-        <span>Hover a flight to see it here · drag to spin</span>
+        <span data-en="Hover a flight to see it here · drag to spin" data-jp="便にカーソルを合わせると表示 · ドラッグで回転">Hover a flight to see it here · drag to spin</span>
       </div>
     </div>
     <div id="sidePromo" class="side-promo"></div>
@@ -256,24 +256,25 @@ html.brand-jal .return-header { background: linear-gradient(135deg, #0A1628 0%, 
 </div>
 
 <script src="js/airports.js?v=12"></script>
+<script src="js/i18n.js?v=2"></script>
 <script src="js/currencies.js?v=11"></script>
-<script src="js/flights.js?v=26"></script>
+<script src="js/flights.js?v=27"></script>
 <script src="js/jp-airports.js?v=3"></script>
 <script src="js/domestic.js?v=3"></script>
 <script src="js/partners.js?v=3"></script>
 <script src="js/partners-concept.js?v=3"></script>
 <script src="js/partners-asia.js?v=3"></script>
 <script src="js/fleet-config.js?v=3"></script>
-<script src="js/journeys.js?v=5"></script>
+<script src="js/journeys.js?v=6"></script>
 <script src="js/brand.js?v=2"></script>
 <script src="js/itinerary-view.js?v=12"></script>
 <script src="js/aircraft-art.js?v=1"></script>
-<script src="js/route-strip.js?v=1"></script>
-<script src="js/promos.js?v=2"></script>
-<script src="js/booking.js?v=14"></script>
+<script src="js/route-strip.js?v=2"></script>
+<script src="js/promos.js?v=3"></script>
+<script src="js/booking.js?v=15"></script>
 <script src="js/nav.js?v=11"></script>
 <script>Promos.render(document.getElementById('sidePromo'), new URLSearchParams(location.search).get('carrier') === 'JAL' ? 'JAL' : 'ANA', { compact: true });</script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
-<script type="module" src="js/route-globe.js?v=8"></script>
+<script type="module" src="js/route-globe.js?v=9"></script>
 </body>
 </html>

@@ -1520,3 +1520,37 @@ html.brand-jal .promo-cta, .promo-jal .promo-cta { color: #FCA5A5; }
 .promo-compact .promo-sub { font-size: 12px; }
 .promo-compact .promo-price b { font-size: 18px; }
 @keyframes promoIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.better-dates { background: #FFF8E6; border: 1px solid #F3D58A; color: #5B4A1A; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13.5px; font-weight: 600; }
+.better-dates .near-date-btn { padding: 5px 12px; font-size: 12.5px; }
+html.brand-jal .near-date-btn { background: #C8102E; }
+
+/* ── Whole-trip strip: flights still to choose, stopovers, many legs ─────── */
+.rs-leg.ph { background: repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0 4px, transparent 4px 10px); }
+.rs-leg.ph .rs-leg-tag { color: rgba(255,255,255,0.4); font-style: italic; }
+.rs-node.stop .rs-dot { border-color: rgba(255,255,255,0.55); background: #fff; width: 12px; height: 12px; margin-top: 2px; }
+.rs-node.stop .rs-code { font-size: 18px; }
+.route-strip.many .rs-plane { width: 128px; top: -36px; }
+.route-strip.many .rs-code { font-size: 17px; }
+.route-strip.many .rs-node { min-width: 70px; }
+.route-strip.many .rs-time, .route-strip.many .rs-city, .route-strip.many .rs-leg-tag { font-size: 10px; }
+.mc-results-leg.now { background: rgba(255,255,255,0.16); border-radius: 8px; }
+.mc-results-leg.done { opacity: .65; }
+/* checkout + confirmation */
+.co-strip-wrap { max-width: 1200px; margin: 0 auto 6px; padding: 0 24px; }
+.co-strip-wrap .route-strip { padding: 40px 50px 34px; }
+.co-confirm-strip { background: linear-gradient(135deg, var(--navy-deeper) 0%, var(--navy) 100%); border-radius: 12px; margin: 18px 0; overflow: hidden; }
+.co-confirm-strip .route-strip { padding: 44px 50px 40px; }
+html.brand-jal .co-confirm-strip { background: linear-gradient(135deg, #0A1628 0%, #1B2538 60%, #5A0F1C 100%); }
+@media (max-width: 760px) { .co-strip-wrap .route-strip, .co-confirm-strip .route-strip { padding: 40px 30px 30px; } }
+/* crowded strips in narrow spaces: airports + first/last times only */
+.co-confirm-strip .route-strip.many .rs-leg-tag, .co-confirm-strip .route-strip.many .rs-node.hub .rs-time, .co-confirm-strip .route-strip.many .rs-node.stop .rs-time,
+.co-confirm-strip .route-strip.many .rs-node.hub .rs-city { display: none; }
+.co-confirm-strip .route-strip.many .rs-node { min-width: 0; }
+.co-confirm-strip .route-strip.many .rs-node.stop .rs-code { font-size: 13px; }
+.co-confirm-strip .route-strip.many .rs-plane { width: 104px; top: -30px; }
+@media (max-width: 900px) {
+  .route-strip.many .rs-leg-tag, .route-strip.many .rs-node.hub .rs-time, .route-strip.many .rs-node.stop .rs-time, .route-strip.many .rs-node.hub .rs-city { display: none; }
+  .route-strip.many .rs-node { min-width: 0; }
+}
+/* multi-city banner in JAL colours */
+html.brand-jal .mc-results-banner { background: rgba(200,16,46,0.14); border-color: rgba(229,72,77,0.35); }

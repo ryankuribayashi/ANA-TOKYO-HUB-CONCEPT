@@ -60,9 +60,11 @@ const CURFEW = {
   ITM: [420, 1260], FUK: [420, 1320], CTS: [0, 1440], NGO: [0, 1440], OKA: [0, 1440], // Itami and Fukuoka have real night curfews; New Chitose, Chubu and Naha run 24 h
 };
 const H24_REGIONS = new Set(['asia', 'sa', 'me']);
+const INTL_FIRST = 600;   // earliest international departure from a hub (JST minutes)
 // banks (JST minutes). Arrival wave feeds the departure wave that follows it.
 const BANKS = {
-  ANA: { arr: [[330, 450], [660, 780], [960, 1080]], dep: [[510, 630], [840, 960], [1140, 1320]] },
+  // first departure wave from 10:00, so passengers on the first domestic flights (landing ~08:30–09:30) make it
+  ANA: { arr: [[420, 540], [660, 780], [960, 1080]], dep: [[600, 720], [840, 960], [1140, 1320]] },
 };
 BANKS.JAL = { arr: BANKS.ANA.arr.map(([a, b]) => [a + 45, b + 45]), dep: BANKS.ANA.dep.map(([a, b]) => [a + 45, Math.min(b + 45, 1435)]) };
 const JAL_NA_WAVES = [[720, 810], [975, 1065]]; // arrivals: midday 12:00–13:30, main 16:15–17:45 JST
@@ -234,6 +236,8 @@ function slotCost(sl) {
   // passenger-friendly local times (soft): no 00:00–05:30 at either end
   const w = H24_REGIONS.has(r.region) ? 0.6 : 2;
   c += (nightPen(dArr, 0, 330) + nightPen(dDep, 0, 360)) * w;
+  // no international departure from the hub before 10:00 JST: nobody from a domestic city could connect to it
+  if (!r.domestic && dep >= HUB_OPEN && dep < INTL_FIRST) c += 2e4 + (INTL_FIRST - dep) * 200;
   // banks at the hub
   const bw = r.domestic ? 0.5 : 1.5;
   const B = BANKS[r.sc.carrier];

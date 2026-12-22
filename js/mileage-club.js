@@ -22,9 +22,8 @@ function legMiles(fromCode, toCode, cabin) {
 }
 
 function bookingMiles(booking) {
-  const out = legMiles(booking.outbound.from, booking.outbound.to, booking.cabin);
-  const ret = booking.return ? legMiles(booking.return.from, booking.return.to, booking.cabin) : 0;
-  return out + ret;
+  const J = booking.journeys || [booking.outbound, booking.return].filter(Boolean);
+  return J.reduce((a, j) => a + legMiles(j.from, j.to, booking.cabin), 0);
 }
 
 // ── Tiers ───────────────────────────────────────────────────────────────────
@@ -105,7 +104,7 @@ function renderActivity() {
     return `
     <div class="mc-activity-row">
       <div>
-        <div class="mc-activity-route">${b.outbound.from} → ${b.outbound.to} → ${b.outbound.from}</div>
+        <div class="mc-activity-route">${b.journeys ? [b.journeys[0].from, ...b.journeys.map(j => j.to)].join(' → ') : b.outbound.from + ' → ' + b.outbound.to + (b.return ? ' → ' + b.outbound.from : '')}</div>
         <div class="mc-activity-meta">${date} · ${b.cabin} · ${b.ref}</div>
       </div>
       <div class="mc-activity-miles">+${miles.toLocaleString()} mi</div>

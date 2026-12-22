@@ -46,18 +46,14 @@ const paxCount   = parseInt(params.get('pax')) || 1;
 const mcParam    = params.get('mc');
 const scope      = params.get('carrier') === 'JAL' ? 'JAL' : 'ANA';
 let withPartners = params.get('partners') !== '0';
-let mcLegs = null;
-try { if (mcParam) mcLegs = JSON.parse(mcParam); } catch (e) {}
-let currentLang = 'en';
+let mcLegs = null, mcPicks = [];
+try { if (mcParam) mcLegs = JSON.parse(mcParam); mcPicks = JSON.parse(params.get('picks') || '[]'); } catch (e) {}
+// multi-city: this page is shown once per flight (leg = which one); the flights already chosen travel in `picks`
+const isMC = !!(mcLegs && mcLegs.length > 1);
+const mcLeg = isMC ? Math.min(mcLegs.length - 1, parseInt(params.get('leg') || '0') || 0) : 0;
 const BRAND = scope === 'JAL' ? { name: 'JAL', alliance: 'oneworld', color: '#C8102E', home: 'jal.html' } : { name: 'ANA', alliance: 'Star Alliance', color: '#0B3D91', home: 'index.html' };
 
-function setLang(lang) {
-  currentLang = lang;
-  document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = lang === 'jp' ? el.dataset.jp : el.dataset.en; });
-  document.getElementById('lang-en')?.classList.toggle('active', lang === 'en');
-  document.getElementById('lang-jp')?.classList.toggle('active', lang === 'jp');
-}
-document.getElementById('langToggle')?.addEventListener('click', () => setLang(currentLang === 'en' ? 'jp' : 'en'));
+// language: js/i18n.js (EN / 日本語 switch, remembered across pages)
 window.addEventListener('scroll', () => document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 10));
 
 const fromAp = AIRPORTS[fromCode] || { city: fromCode, name: fromCode };
@@ -78,15 +74,15 @@ runSearch();
 // ── header ──
 function renderHeader() {
   const el = document.getElementById('routeHeader'); if (!el) return;
-  const mcBanner = mcLegs && mcLegs.length > 1 ? `
+  const mcBanner = isMC ? `
     <div class="mc-results-banner">
-      <span class="mc-results-label">✈ MULTI-CITY JOURNEY</span>
-      <div class="mc-results-legs">${mcLegs.map((l, i) => `<div class="mc-results-leg"><span class="mc-results-num">${i + 1}</span>
-        <span>${AIRPORTS[l.from]?.city || l.from} (${l.from}) → ${AIRPORTS[l.to]?.city || l.to} (${l.to})</span>${l.date ? `<span class="mc-results-date">${l.date}</span>` : ''}</div>`).join('')}</div>
-      <span class="mc-results-note">Showing results for Leg 1 · Select each flight to continue your journey</span>
+      <span class="mc-results-label" ${I18N.both('✈ MULTI-CITY JOURNEY', '✈ 複数都市の旅程')}>✈ MULTI-CITY JOURNEY</span>
+      <div class="mc-results-legs">${mcLegs.map((l, i) => `<div class="mc-results-leg${i === mcLeg ? ' now' : i < mcLeg ? ' done' : ''}"><span class="mc-results-num">${i < mcLeg ? '✓' : i + 1}</span>
+        <span ${I18N.both(`${I18N.city(l.from, 'en')} (${l.from}) → ${I18N.city(l.to, 'en')} (${l.to})`, `${I18N.city(l.from, 'jp')} (${l.from}) → ${I18N.city(l.to, 'jp')} (${l.to})`)}>${I18N.city(l.from)} (${l.from}) → ${I18N.city(l.to)} (${l.to})</span>${l.date ? `<span class="mc-results-date">${l.date}</span>` : ''}</div>`).join('')}</div>
+      <span class="mc-results-note" ${I18N.both(`Choose flight ${mcLeg + 1} of ${mcLegs.length}`, `${mcLegs.length}区間中 ${mcLeg + 1}区間目を選択`)}>${I18N.t(`Choose flight ${mcLeg + 1} of ${mcLegs.length}`, `${mcLegs.length}区間中 ${mcLeg + 1}区間目を選択`)}</span>
     </div>` : '';
   el.innerHTML = mcBanner + `
-    <div class="route-head-cities"><span>${fromAp.city}</span><em>to</em><span>${toAp.city}</span></div>
+    <div class="route-head-cities"><span ${I18N.both(I18N.city(fromCode, 'en'), I18N.city(fromCode, 'jp'))}>${I18N.city(fromCode)}</span><em ${I18N.both('to', '→')}>${I18N.t('to', '→')}</em><span ${I18N.both(I18N.city(toCode, 'en'), I18N.city(toCode, 'jp'))}>${I18N.city(toCode)}</span></div>
     <div id="routeStrip"></div>
     <div class="route-meta">
       <span>${fmtDate(travelDate)}</span>
@@ -99,11 +95,13 @@ function renderHeader() {
 }
 
 // the itinerary shown in the header strip and on the globe: the top result, or the one the user is looking at
+// (multi-city: the whole trip — flights already chosen, this one, and the ones still to choose)
 let shownCard = null;
+const pickedCards = isMC ? mcLegs.slice(0, mcLeg).map((l, i) => JOURNEYS.find(l.from, l.to, { date: l.date || undefined, scope, partners: withPartners, cabinKey: selectedKey }, mcPicks[i])) : [];
 function showCard(f) {
   if (!f || f === shownCard) return;
-  shownCard = f; window.ROUTE_CARD = f;
-  RouteStrip.render(document.getElementById('routeStrip'), f);
+  shownCard = f; window.ROUTE_CARD = isMC ? { journeys: mcLegs.map((l, i) => ({ ...l, card: i < mcLeg ? pickedCards[i] : i === mcLeg ? f : null })) } : f;
+  RouteStrip.render(document.getElementById('routeStrip'), window.ROUTE_CARD);
   window.dispatchEvent(new Event('route-card'));
   document.querySelectorAll('.flight-card').forEach(c => c.classList.toggle('is-shown', flights[+c.dataset.index] === f));
 }
@@ -172,7 +170,10 @@ function renderFlights() {
   if (!list.length) { container.innerHTML = `<div class="no-results"><h3>No flights match these filters</h3><p>Try "Any" stops.</p></div>`; return; }
   const tagLabel = f => f.tag === 'recommended' ? '⭐ Recommended' : f.tag === 'best value' ? '💰 Best Value' : f.tag === 'partner' ? `✈ ${f._partner || BRAND.alliance + ' partner'}` :
     f.tag === 'freedom' ? '🌎 Fifth-freedom flight' : '';
-  container.innerHTML = list.map(f => {
+  // the chosen day only connects with a long wait in Tokyo: point to nearby days with a short connection
+  const betterHTML = (result.better || []).length ? `<div class="better-dates"><span ${I18N.both(`⏱ Every option on ${fmtDate(travelDate)} has a long wait in Tokyo. Shorter connections on:`, `⏱ ${travelDate.replace(/-/g, '/')}はどの便も東京での乗り継ぎ時間が長くなります。乗り継ぎが短い日：`)}>${I18N.t(`⏱ Every option on ${fmtDate(travelDate)} has a long wait in Tokyo. Shorter connections on:`, `⏱ ${travelDate.replace(/-/g, '/')}はどの便も東京での乗り継ぎ時間が長くなります。乗り継ぎが短い日：`)}</span>
+      ${result.better.map(d => { const p = new URLSearchParams(params); p.set('date', d); return `<a href="results.html?${p}" class="near-date-btn" ${I18N.both(I18N.date(d), new Date(d + 'T12:00:00').toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', weekday: 'short' }))}>${I18N.date(d)}</a>`; }).join('')}</div>` : '';
+  container.innerHTML = betterHTML + list.map(f => {
     const i = flights.indexOf(f), stops = f.layovers;
     const hubName = c => c === 'NRT' ? 'Tokyo Hub' : c === 'KIX' ? 'Osaka Hub' : (AIRPORTS[c]?.city || c);
     const stopsLabel = f.direct ? 'Nonstop' : `${stops.length} stop${stops.length > 1 ? 's' : ''} · via ${stops.map(s => hubName(s.code)).join(' & ')}`;
@@ -221,6 +222,21 @@ function renderFlights() {
   }));
   container.querySelectorAll('.select-btn').forEach(btn => btn.addEventListener('click', () => {
     const f = flights[+btn.dataset.index];
+    if (isMC) {
+      const picks = [...mcPicks.slice(0, mcLeg), f.sig], next = mcLeg + 1;
+      const q = new URLSearchParams({ cabin, pax: paxCount, mc: mcParam, picks: JSON.stringify(picks) });
+      if (scope === 'JAL') q.set('carrier', 'JAL');
+      if (!withPartners) q.set('partners', '0');
+      if (next < mcLegs.length) {
+        const L = mcLegs[next];
+        q.set('from', L.from); q.set('to', L.to); q.set('date', L.date || ''); q.set('leg', next);
+        window.location.href = 'results.html?' + q.toString();
+      } else {
+        q.set('from', mcLegs[0].from); q.set('to', mcLegs[0].to); q.set('date', mcLegs[0].date || '');
+        window.location.href = 'checkout.html?' + q.toString();
+      }
+      return;
+    }
     const p = new URLSearchParams({ from: fromCode, to: toCode, date: travelDate || f.depDate, cabin, pax: paxCount, os: f.sig,
       outFlight: f.segments.map(s => s.flightNo).join('+'), outDep: f.depLocal, outArr: f.arrDest + (f.note ? ' ' + f.note : ''), outDur: f.totalTime, outOp: f.operator });
     if (scope === 'JAL') p.set('carrier', 'JAL');

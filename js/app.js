@@ -14,24 +14,8 @@ if (preselect) {
   } catch(e) {}
 }
 
-// Language
-let currentLang = 'en';
-
-function setLang(lang) {
-    currentLang = lang;
-    document.querySelectorAll('[data-en]').forEach(el => {
-        el.innerHTML = lang === 'jp' ? el.dataset.jp : el.dataset.en;
-    });
-    document.querySelectorAll('input[data-placeholder-en]').forEach(el => {
-        el.placeholder = lang === 'jp' ? el.dataset.placeholderJp : el.dataset.placeholderEn;
-    });
-    document.getElementById('lang-en').classList.toggle('active', lang === 'en');
-    document.getElementById('lang-jp').classList.toggle('active', lang === 'jp');
-}
-
-document.getElementById('langToggle')?.addEventListener('click', () => {
-    setLang(currentLang === 'en' ? 'jp' : 'en');
-});
+// Language: js/i18n.js (EN / 日本語 switch, remembered across pages)
+const setLang = l => window.I18N && I18N.set(l);
 
 // Navbar scroll
 window.addEventListener('scroll', () => {
@@ -148,11 +132,11 @@ document.getElementById('searchBtn')?.addEventListener('click', () => {
     const cabin = document.getElementById('input-class')?.value || 'Economy';
     const pax = parseInt(document.getElementById('input-pax')?.value) || 1;
     if (!fromCode || !toCode) {
-        alert(currentLang === 'jp' ? '出発地と目的地を入力してください（候補から選択してください）' : 'Please select an origin and destination from the dropdown suggestions');
+        alert(window.I18N?.lang === 'jp' ? '出発地と目的地を入力してください（候補から選択してください）' : 'Please select an origin and destination from the dropdown suggestions');
         return;
     }
     if (fromCode === toCode || (typeof JOURNEYS !== 'undefined' && JOURNEYS.normCode(fromCode) === JOURNEYS.normCode(toCode))) {
-        alert(currentLang === 'jp' ? '出発地と目的地が同じです' : 'Origin and destination are the same airport');
+        alert(window.I18N?.lang === 'jp' ? '出発地と目的地が同じです' : 'Origin and destination are the same airport');
         return;
     }
     const oneWay = document.querySelector('.search-tab.active')?.dataset.en === 'One Way';
