@@ -259,10 +259,10 @@ const AIRPORT_LAYOUT = (function () {
     { zone: 't3', kind: 'ribbon', pts: [[T3.cx, T3.y0], [T3.cx, T3.y1]], w: T3.x1 - T3.x0, h: 4.2, crest: 3.2, label: 'T3', labelAt: [T3.cx, 350] },
     { zone: 't3', kind: 'ribbon', pts: t3PierS, w: T3.pierW, h: 3.4, crest: 1.8, pier: true },
     { zone: 't3', kind: 'ribbon', pts: mirrorPts(t3PierS), w: T3.pierW, h: 3.4, crest: 1.8, pier: true },
-    { zone: 't3', kind: 'ribbon', pts: [[T3.sat.x, T3.sat.y0], [T3.sat.x, T3.sat.y1]], w: T3.sat.w, h: 3.6, crest: 2.0, pier: true, label: 'T3 Satellite', labelAt: [T3.sat.x, T3.sat.y0 + 30] },
+    { zone: 't3', kind: 'ribbon', pts: [[T3.sat.x, T3.sat.y0], [T3.sat.x, T3.sat.y1]], w: T3.sat.w, h: 3.6, crest: 2.0, pier: true },
     { zone: 't3', kind: 'skybridge', a: [T3.x0 - 1, T3.sat.bridgeY], b: [T3.sat.x + T3.sat.w / 2 - 1, T3.sat.bridgeY], w: 6, h: T3.sat.bridgeH },
-    { zone: 't2', kind: 'ribbon', pts: [[1365, 60], [1365, 310]], w: 70, h: 3.8, crest: 2.6, label: 'T2 · ANA' },
-    { zone: 't1', kind: 'ribbon', pts: [[1365, 390], [1365, 660]], w: 70, h: 3.8, crest: 2.6, label: 'T1 · JAL' },
+    { zone: 't2', kind: 'ribbon', pts: [[1365, 60], [1365, 310]], w: 70, h: 3.8, crest: 2.6, label: 'T2' },
+    { zone: 't1', kind: 'ribbon', pts: [[1365, 390], [1365, 660]], w: 70, h: 3.8, crest: 2.6, label: 'T1' },
     // the connecting concourse and the landside hall are split down the middle: north half T2, south half T1
     { zone: 't2', kind: 'ribbon', pts: [[DOM.x0, 330], [DOM.hallX - 35, 330]], w: 40, h: 4.6, crest: 1.6, noTaper: true },
     { zone: 't1', kind: 'ribbon', pts: [[DOM.x0, 370], [DOM.hallX - 35, 370]], w: 40, h: 4.6, crest: 1.6, noTaper: true },

@@ -779,10 +779,6 @@ export function createTerminal3D(container, opts = {}) {
       if (pv.length) world.add(info(new THREE.Mesh(mergeGeometries(pv), pav), deck.userData.info));
       if (furn.length) world.add(new THREE.Mesh(mergeGeometries(furn), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.4 })));
       for (let i = 0; i < F.length; i += 3) [-hw + 0.2, hw - 0.2].forEach(o => { const q = W(F[i].x + F[i].nx * o, F[i].y + F[i].ny * o); landLamps.push(q.x, top + 0.2, q.z); });
-      if (b.labelAt && !labelled[b.name]) {
-        labelled[b.name] = 1; const el = document.createElement('div'); el.className = 't3d-zone-label t3d-small-label'; el.textContent = '👁 ' + b.name.replace(/ Observation Deck$/, ' deck');
-        const o = new CSS2DObject(el), q = W(...b.labelAt); o.position.set(q.x, top + 3, q.z); scene.add(o);
-      }
     });
   })();
   (function () {

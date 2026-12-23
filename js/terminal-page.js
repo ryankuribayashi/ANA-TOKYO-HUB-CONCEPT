@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=39';
+import { createTerminal3D } from './terminal3d.js?v=40';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -63,7 +63,7 @@ const ui = document.createElement('div');
 ui.className = 't3d-ui';
 // view buttons, grouped into small drop-down menus so the header stays one compact row
 const VIEW_GROUPS = [
-  ['Terminals', [['t1', 'T1 · JAL'], ['t2', 'T2 · ANA'], ['t3', 'T3'], ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6']]],
+  ['Terminals', [['t1', 'T1'], ['t2', 'T2'], ['t3', 'T3'], ['t4', 'T4'], ['t5', 'T5'], ['t6', 'T6']]],
   ['Airside', [['cargo', 'Cargo'], ['hgana', 'ANA Hangar'], ['hgjal', 'JAL Hangar'], ['fuel', 'Fuel farm'], ['deice', 'De-icing'], ['atc', 'ATC & fire']]],
   ['Landside', [['lswest', 'T6 Landside'], ['lseast', 'T1 · T2 Landside'], ['express', 'Express rail'], ['support', 'Support & utilities']]],
 ];
