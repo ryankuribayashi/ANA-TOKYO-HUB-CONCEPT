@@ -152,6 +152,17 @@ const AIRPORT_LAYOUT = (function () {
       under: [[8, 52], [632, 978], [1273, 1317], [1618, 1662]],
       staffLots: [{ x1: 1000, x2: 1260, y: -272 }, { x1: 1335, x2: 1600, y: -272 }],
       fuelFarm: { x1: -430, x2: -120, y1: -445, y2: -325 },
+      // fuel farm access: a ring road round the bunds (joins the feeder from the truck yard), a spur into the loading rack,
+      // and the airside fuel road for the bowsers — east past the end of the 09N parallel, through a security gate, south
+      // along the west edge of the cargo apron (over the service-road underpass) onto the apron service road by T5
+      fuelRing: 6, fuelRack: { y: -357 },
+      fuelRoad: [[-114, -385], [12, -385], [12, -5], [40, -5]], fuelGate: [12, -335],
+      // cargo terminal: a paved truck court between the landside docks and the service road, plus an airside vehicle gate
+      // at the west end (ULD tractors and dollies between the landside road and the cargo apron)
+      cargoCourt: { x1: 66, x2: 624, y1: -281, y2: -272 }, cargoGate: [[56, -286], [56, -276]],
+      // a short link road between the JAL and ANA hangars (behind the hangar backs, from one staff car park to the other),
+      // crossing the 1295 taxiway link at grade with stop bars
+      hangarLink: { y: -266.5, x1: 1252, x2: 1343, cross: [1287, 1303] },
       deice: [{ x1: 694, x2: 916, y1: -294, y2: -212, bays: 3 }, { x1: 1382, x2: 1456, y1: 906, y2: 1104, bays: 3 }, { x1: 154, x2: 240, y1: 906, y2: 1104, bays: 3 }],   // pads touch the taxiways beside them
     },
     // support facilities (satellite fire stations, flight kitchen, baggage centre, ground-equipment depots, run-up pen,
@@ -331,19 +342,19 @@ const AIRPORT_LAYOUT = (function () {
       add('t3', n++, x, y, nx, ny);
     };
     const span = (a, b, k) => Array.from({ length: k }, (_, i) => a + (b - a) * (i + 0.5) / k);
-    const CONVEX = span(-98, -133, 6), CONCAVE = span(-103, -131, 3);
+    const CONVEX = span(-98, -133, 5), CONCAVE = span(-103, -131, 3);   // 5 on the convex side (was 6: wingtips were too close)
     // north half (ANA home side): west face middle → north pier → west face north → north cap → east face north
-    n = line('t3', x0, 350, x0, 222, 4, n, -1, 0);
+    n = line('t3', x0, 350, x0, 222, 5, n, -1, 0);
     pierSide(T3.C, 1, CONVEX, true); tip(T3.C, true); pierSide(T3.C, -1, [...CONCAVE].reverse(), true);
     n = line('t3', x0, 172, x0, y0 + 5, 4, n, -1, 0);
     n = line('t3', x0, y0, x1, y0, 2, n, 0, -1);
-    n = line('t3', x1, 65, x1, 328, 8, n, 1, 0);
+    n = line('t3', x1, 65, x1, 328, 9, n, 1, 0);
     // south half (JAL home side): east face south → south cap → west face south → south pier → west face middle
-    n = line('t3', x1, 372, x1, 655, 9, n, 1, 0);
+    n = line('t3', x1, 372, x1, 655, 10, n, 1, 0);
     n = line('t3', x1, y1, x0, y1, 2, n, 0, 1);
     n = line('t3', x0, 655, x0, 562, 3, n, -1, 0);
     pierSide(T3.C, -1, CONCAVE, false); tip(T3.C, false); pierSide(T3.C, 1, [...CONVEX].reverse(), false);
-    n = line('t3', x0, 478, x0, 350, 4, n, -1, 0);
+    n = line('t3', x0, 478, x0, 350, 5, n, -1, 0);
     // satellite, clockwise: east face north → south (split by the sky bridge), then west face south → north
     const S = T3.sat, ex = S.x + S.w / 2, wx = S.x - S.w / 2, G0 = GATES.length;
     n = line('t3', ex, S.y0, ex, S.bridgeY - 12, 3, n, 1, 0);

@@ -1403,6 +1403,7 @@ export function createTerminal3D(container, opts = {}) {
     }
     // ── Cargo / hangar service road, truck yard, fuel farm, de-icing pads ─────
     {
+      roadG.length = 0; lineG.length = 0; sideG.length = 0; pierG.length = 0;   // (the block above already drew its roads)
       const SV = LS.service, RY = SV.y;
       // service road: off the ground road under the T6 loop, north to the truck yard, then east behind the cargo terminal
       // and the hangars (underpasses beneath every taxiway link it meets) to the office loop on the east side
@@ -1449,7 +1450,34 @@ export function createTerminal3D(container, opts = {}) {
       box(FF.x1 + 22, FF.y1 + 30, 26, 16, 3.6, concrete); box(FF.x1 + 22, FF.y1 + 30, 27, 17, 0.4, roofMatBase, 3.6);       // pump house
       box(FF.x1 + 22, FF.y2 - 32, 30, 14, 0.4, roofMatBase, 3.2);                                                            // loading rack canopy
       [-10, 0, 10].forEach(o => box(FF.x1 + 22 + o, FF.y2 - 32, 0.6, 0.6, 3.2, concrete));
-      road([[SV.feederX, SV.yard.y1], [SV.feederX, FF.y2]], 7, 1);
+      road([[SV.feederX, SV.yard.y1], [SV.feederX, FF.y2 + (SV.fuelRing || 0)]], 7, 1);
+      // fuel farm ring road, loading-rack spur, and the airside fuel road for the bowsers (through a security gate)
+      if (SV.fuelRing) {
+        const o = SV.fuelRing, r = [[FF.x1 - o, FF.y2 + o], [FF.x2 + o, FF.y2 + o], [FF.x2 + o, FF.y1 - o], [FF.x1 - o, FF.y1 - o], [FF.x1 - o, FF.y2 + o]];
+        road(r, 6, 2, undefined, false);
+        road([[FF.x1 - o, SV.fuelRack.y], [FF.x1 + 40, SV.fuelRack.y]], 6, 1, undefined, false);
+        for (let k = 0; k < 3; k++) box(FF.x1 + 12 + k * 10, SV.fuelRack.y, 1.1, 3.6, 1.2, new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.5 }));   // bowsers filling at the rack
+      }
+      if (SV.fuelRoad) {
+        TF('cargo', 'all', 3, 0.15, { twoWay: true, truck: true }); road(SV.fuelRoad, 7, 2, undefined, false);
+        const [gx, gy] = SV.fuelGate, gm = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+        info(box(gx + 7, gy, 5, 6, 2.6, gm), { title: 'Airside security gate', tag: 'Fuel', rows: ['Fuel bowsers from the fuel farm are checked here before they drive onto the apron', 'Hydrant dispensers and bowsers then follow the apron service roads to the stands'] });
+        box(gx + 7, gy, 5.6, 6.6, 0.3, roofMatBase, 2.6); box(gx, gy, 9, 0.35, 0.35, new THREE.MeshBasicMaterial({ color: 0xf8fafc }), 1.1);   // barrier arm
+      }
+      // cargo terminal: truck court at the landside docks + the airside vehicle gate at the west end
+      if (SV.cargoCourt) {
+        const C = SV.cargoCourt; box((C.x1 + C.x2) / 2, (C.y1 + C.y2) / 2, C.x2 - C.x1, C.y2 - C.y1, 0.08, lotMat);
+        for (let x = C.x1 + 6; x < C.x2 - 2; x += 9) box(x + 4.5, (C.y1 + C.y2) / 2, 0.25, C.y2 - C.y1 - 1, 0.1, MARK.white);   // dock bay lines
+        TF('cargo', 'all', 2, 0.1, { twoWay: true, truck: true }); road(SV.cargoGate, 7, 2, undefined, false);
+        const [a, b] = SV.cargoGate;
+        info(box(a[0] - 7, (a[1] + b[1]) / 2, 5, 5, 2.6, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })), { title: 'Cargo airside gate', tag: 'Cargo', rows: ['ULD tractors, dollies and cargo staff between the landside road and the cargo apron', 'Trucks stay landside at the docks behind the terminal'] });
+      }
+      // link road between the JAL and ANA hangars, crossing the taxiway link at grade (stop bars both sides)
+      if (SV.hangarLink) {
+        const H = SV.hangarLink; road([[H.x1, H.y], [H.x2, H.y]], 5, 2, undefined, false);
+        H.cross.forEach(x => box(x, H.y, 0.5, 5, 0.12, MARK.white));
+        H.cross.forEach((x, i) => { const sx = x + (i ? 2.5 : -2.5); box(sx, H.y - 3.4, 0.25, 0.25, 2.2, new THREE.MeshStandardMaterial({ color: 0x9ca3af })); box(sx, H.y - 3.4, 1.2, 0.2, 1.2, new THREE.MeshBasicMaterial({ color: 0xdc2626 }), 2.2); });
+      }
       // de-icing pads by the runway ends: bays with spray trucks, a control booth and glycol tanks
       const padMat = new THREE.MeshStandardMaterial({ color: 0x7c8287, roughness: 0.9 }), yel = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
       const truckMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
@@ -1467,6 +1495,7 @@ export function createTerminal3D(container, opts = {}) {
         [0, 1].forEach(i => { const g = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4, 16), white), q = W(bxo + (vert ? 0 : 6 + i * 4), byo + (vert ? 6 + i * 4 : 0)); g.position.set(q.x, 2, q.z); world.add(g); });
       });
     }
+    [[roadG, asphalt], [lineG, MARK.white], [sideG, deckSide], [pierG, concrete]].forEach(([G, m]) => { if (G.length) world.add(new THREE.Mesh(mergeGeometries(G), m)); });
     // ── Support facilities: satellite fire stations, flight kitchen, baggage centre, ground-equipment depots, engine
     //    run-up pen, government offices + utilities by the office loop, staff car parks, staff bus stops ──
     {
@@ -2405,7 +2434,8 @@ export function createTerminal3D(container, opts = {}) {
     };
     const FF = SV.fuelFarm, K = SP.kitchen, B = SP.baggage;
     const src = {
-      cater: { p: [K.x, K.y - K.d / 2 - 4] }, bag: { p: [B.x, B.y - B.d / 2 - 4] }, fuel: { p: [FF.x2 + 6, (FF.y1 + FF.y2) / 2] },
+      cater: { p: [K.x, K.y - K.d / 2 - 4] }, bag: { p: [B.x, B.y - B.d / 2 - 4] },
+      fuel: SV.fuelRoad ? { p: SV.fuelRoad[SV.fuelRoad.length - 1], pre: [[FF.x1 + 30, SV.fuelRack.y], [FF.x1 - SV.fuelRing, SV.fuelRack.y], [FF.x1 - SV.fuelRing, FF.y1 - SV.fuelRing], [FF.x2 + SV.fuelRing, FF.y1 - SV.fuelRing], ...SV.fuelRoad.slice(0, -1)] } : { p: [FF.x2 + 6, (FF.y1 + FF.y2) / 2] },
     };
     Object.values(src).forEach(s => { s.n = nearest(...s.p); s.t = tree(s.n); });
     const cache = {};
@@ -2418,7 +2448,7 @@ export function createTerminal3D(container, opts = {}) {
       chain.reverse();
       const park = [g.x + g.nx * 22 - g.ny * 9, g.y + g.ny * 22 + g.nx * 9];
       const mid = offsetPts(chain, 4.5);
-      const p = TAXI.smooth([S.p, ...mid, ...(f.k ? [f.k] : []), f.p, park], 8);
+      const p = TAXI.smooth([...(S.pre || []), S.p, ...mid, ...(f.k ? [f.k] : []), f.p, park], 8);
       return (cache[key] = p.L > 30 ? p : null);
     }
     const SPEED = 110;                                    // plan units per minute (~26 km/h)
