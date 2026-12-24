@@ -1,7 +1,7 @@
 // Terminal-map page controller (shared by terminal.html and jal-terminal.html).
 // Builds the overlay UI around the 3D viewer, the zone info panel and the stats bar.
 //   <div id="t3dViewer" data-theme="ana|jal" data-zone="t4"></div>
-import { createTerminal3D } from './terminal3d.js?v=41';
+import { createTerminal3D } from './terminal3d.js?v=42';
 
 /* global AIRPORT_LAYOUT */
 const L = AIRPORT_LAYOUT;
@@ -94,7 +94,12 @@ ui.innerHTML = `
     <div class="t3d-board-head"><b>Departures</b><select id="t3dBoardTerm" aria-label="Terminal"><option value="all">All terminals</option><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option><option>T6</option></select></div>
     <div id="t3dBoardBody"></div></div>
   <div class="t3d-card t3d-glass" id="t3dCard"><button class="t3d-card-x" aria-label="Close">×</button><div id="t3dCardBody"></div></div>
-  <div class="t3d-hint t3d-glass">Drag to orbit · right-drag to pan · scroll to zoom · click a terminal or an aircraft</div>
+  <div class="t3d-hint t3d-glass" id="t3dHint">Drag to orbit · right-drag to pan · scroll to zoom · click a terminal or an aircraft · F to fly freely</div>
+  <div class="t3d-flypad t3d-glass" id="t3dFlyPad" aria-label="Flight controls">
+    <button data-k="u" title="Up (Space / E)">⤒</button><button data-k="f" title="Forward (W)">▲</button><button data-k="d" title="Down (Q)">⤓</button>
+    <button data-k="l" title="Left (A)">◀</button><button data-k="b" title="Back (S)">▼</button><button data-k="r" title="Right (D)">▶</button>
+    <button data-k="x" class="wide" title="Faster (Shift)">Boost</button><button class="wide exit" id="t3dFlyExit" title="Esc">Exit</button>
+  </div>
   <div class="t3d-timebar t3d-glass">
     <button class="t3d-btn on" id="t3dLive">● LIVE</button>
     <input type="range" id="t3dSlider" min="0" max="1439" step="1" aria-label="Time of day (JST)">
@@ -108,6 +113,7 @@ ui.innerHTML = `
     <button class="t3d-btn" id="t3dGates">Gate numbers</button>
     <button class="t3d-btn on" id="t3dMover">People mover</button>
     <button class="t3d-btn" id="t3dBoardBtn">Board</button>
+    <button class="t3d-btn" id="t3dFly" title="Free flight (F)">✈ Fly</button>
     <button class="t3d-btn" id="t3dSound" aria-pressed="false">🔇 Sound</button>
     <span class="t3d-count" id="t3dCount"></span>
   </div>`;
@@ -263,6 +269,19 @@ if (!webglOK()) {
   const slider = $('t3dSlider');
   slider.addEventListener('input', () => { sliding = true; viewer.setMinute(+slider.value); if (!playing) viewer.setSpeed(0); });
   slider.addEventListener('change', () => { sliding = false; });
+  // free flight: the Fly button / F key, a hold-to-move pad for touch and mouse, and the hint swaps to the flight keys
+  const hintEl = $('t3dHint'), hintOrbit = hintEl.textContent;
+  mount.addEventListener('scroll', () => { if (mount.scrollLeft || mount.scrollTop) { mount.scrollLeft = 0; mount.scrollTop = 0; } });
+  $('t3dFly').addEventListener('click', () => viewer.setFly(!viewer.flying));
+  $('t3dFlyExit').addEventListener('click', () => viewer.setFly(false));
+  mount.addEventListener('t3dfly', e => {
+    $('t3dFly').classList.toggle('on', e.detail); ui.classList.toggle('flying', e.detail);
+    hintEl.textContent = e.detail ? 'Drag to look · W A S D / arrows to fly · Space up · Q down · Shift faster · scroll to glide · Esc to exit' : hintOrbit;
+  });
+  ui.querySelectorAll('#t3dFlyPad [data-k]').forEach(b => {
+    const k = b.dataset.k, on = e => { e.preventDefault(); viewer.flyPad(k, true); b.classList.add('on'); }, off = () => { viewer.flyPad(k, false); b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, off));
+  });
   $('t3dGates').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); viewer.setGateLabels(on); });
   // departures board
   const renderBoard = () => {

@@ -2911,7 +2911,7 @@ export function createTerminal3D(container, opts = {}) {
 
   // camera fly-to
   let flight = null;
-  function flyTo(pos, target, ms = 1300) { flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), ms }; }
+  function flyTo(pos, target, ms = 1300) { if (fly.on) setFly(false); flight = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), ms }; }
   const VIEWS = {
     overview: () => flyTo(new THREE.Vector3(-330, 980, 1180), new THREE.Vector3(0, 0, 0)),
     plan: () => flyTo(new THREE.Vector3(0, 2650, -80), new THREE.Vector3(0, 0, -140)),
@@ -2994,10 +2994,66 @@ export function createTerminal3D(container, opts = {}) {
   new ResizeObserver(resize).observe(container); resize();
   new IntersectionObserver(es => { running = es[0].isIntersecting; if (running) { last = performance.now(); requestAnimationFrame(tick); } }).observe(container);
 
+  // ── Free-fly mode: glide anywhere. Drag to look, W A S D / arrows to fly, Space / E up, Q / C down, Shift faster,
+  //    scroll (or pinch) to glide forward / back, F to toggle, Esc to leave. Speed grows with height. ──
+  const fly = { on: false, yaw: 0, pitch: -0.3, vel: new THREE.Vector3(), keys: new Set(), pad: new Set(), ptrs: new Map(), pinch: 0 };
+  const flyEl = labelRenderer.domElement, fwd = new THREE.Vector3(), side = new THREE.Vector3(), want = new THREE.Vector3();
+  function setFly(on) {
+    on = !!on; if (on === fly.on) return; fly.on = on; controls.enabled = !on; flight = null; fly.keys.clear(); fly.pad.clear(); fly.ptrs.clear();
+    const d = new THREE.Vector3(); camera.getWorldDirection(d);
+    if (on) { fly.yaw = Math.atan2(d.x, d.z); fly.pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)); fly.vel.set(0, 0, 0); }
+    else {                                                     // hand back to orbit: pivot on the ground point ahead
+      if (camera.position.y < 12) camera.position.y = 12;
+      const t = d.y < -0.08 ? Math.min(camera.position.y / -d.y, 1400) : 350; controls.target.copy(camera.position).addScaledVector(d, t); controls.target.y = 0;
+    }
+    container.classList.toggle('t3d-flying', on); container.dispatchEvent(new CustomEvent('t3dfly', { detail: on }));
+  }
+  const typing = e => /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '');
+  const FLY_KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'u', KeyE: 'u', KeyQ: 'd', KeyC: 'd', ShiftLeft: 'x', ShiftRight: 'x' };
+  window.addEventListener('keydown', e => {
+    if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'KeyF') { setFly(!fly.on); e.preventDefault(); return; }
+    if (!fly.on) return;
+    if (e.code === 'Escape') { setFly(false); return; }
+    if (FLY_KEYS[e.code]) { fly.keys.add(FLY_KEYS[e.code]); e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { if (FLY_KEYS[e.code]) fly.keys.delete(FLY_KEYS[e.code]); });
+  window.addEventListener('blur', () => fly.keys.clear());
+  const flySpeed = () => THREE.MathUtils.clamp(camera.position.y * 1.1, 25, 900) * (fly.keys.has('x') || fly.pad.has('x') ? 3 : 1);
+  flyEl.addEventListener('pointerdown', e => { if (!fly.on) return; fly.ptrs.set(e.pointerId, [e.clientX, e.clientY]); fly.pinch = 0; });
+  flyEl.addEventListener('pointermove', e => {
+    if (!fly.on || !fly.ptrs.has(e.pointerId)) return;
+    const [px, py] = fly.ptrs.get(e.pointerId); fly.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fly.ptrs.size === 1) { fly.yaw -= (e.clientX - px) * 0.0032; fly.pitch = THREE.MathUtils.clamp(fly.pitch - (e.clientY - py) * 0.0032, -1.5, 1.2); }
+    else if (fly.ptrs.size === 2) {                                      // pinch: spread to glide forward, squeeze to back off
+      const [a, b] = [...fly.ptrs.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (fly.pinch) { camera.getWorldDirection(fwd); fly.vel.addScaledVector(fwd, (dd - fly.pinch) * flySpeed() * 0.02); } fly.pinch = dd;
+    }
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => flyEl.addEventListener(t, e => { fly.ptrs.delete(e.pointerId); fly.pinch = 0; }));
+  flyEl.addEventListener('wheel', e => { if (!fly.on) return; e.preventDefault(); camera.getWorldDirection(fwd); fly.vel.addScaledVector(fwd, -Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * flySpeed() * 0.012); }, { passive: false });
+  function flyStep(dt) {
+    const k = new Set([...fly.keys, ...fly.pad]), sp = flySpeed();
+    fwd.set(Math.sin(fly.yaw) * Math.cos(fly.pitch), Math.sin(fly.pitch), Math.cos(fly.yaw) * Math.cos(fly.pitch));
+    side.set(-Math.cos(fly.yaw), 0, Math.sin(fly.yaw));
+    want.set(0, 0, 0);
+    if (k.has('f')) want.add(fwd); if (k.has('b')) want.sub(fwd); if (k.has('r')) want.sub(side); if (k.has('l')) want.add(side);
+    if (k.has('u')) want.y += 1; if (k.has('d')) want.y -= 1;
+    if (want.lengthSq()) { want.normalize().multiplyScalar(sp); fly.vel.lerp(want, 1 - Math.exp(-dt * 3.5)); }
+    else fly.vel.multiplyScalar(Math.exp(-dt * 1.6));                 // glide to a stop
+    camera.position.addScaledVector(fly.vel, dt);
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4000, 4000); camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3600);
+    camera.position.y = THREE.MathUtils.clamp(camera.position.y, 2.5, 2600);
+    camera.lookAt(camera.position.x + fwd.x, camera.position.y + fwd.y, camera.position.z + fwd.z);
+    controls.target.set(camera.position.x + Math.sin(fly.yaw) * 150, 0, camera.position.z + Math.cos(fly.yaw) * 150);
+  }
+
   function tick(now) {
     if (!running) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     state.simTime = state.live ? Date.now() : state.simTime + dt * 1000 * state.speed;
+    if (fly.on) flyStep(dt);
+    else {
     if (flight) {
       const k = Math.min(1, (now - flight.start) / flight.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       camera.position.lerpVectors(flight.p0, flight.p1, e); controls.target.lerpVectors(flight.t0, flight.t1, e);
@@ -3005,6 +3061,7 @@ export function createTerminal3D(container, opts = {}) {
     }
     controls.target.x = THREE.MathUtils.clamp(controls.target.x, -1380, 1400); controls.target.z = THREE.MathUtils.clamp(controls.target.z, -880, 640); controls.target.y = 0;
     controls.update();
+    }
     if (now - lastTraffic > (state.speed > 1 && !state.live ? 50 : 250)) { lastTraffic = now; refreshTraffic(); }
     else { const m = nowMinutesJST().min; active.forEach(({ obj, it }) => { if (it.phase) placeMove(obj, it, m); }); }   // smooth motion between refreshes
     if (now - lastSky > 2000 || (!state.live && state.speed > 1 && now - lastSky > 300)) { lastSky = now; updateSky(); }
@@ -3060,6 +3117,7 @@ export function createTerminal3D(container, opts = {}) {
       state.simTime = d.getTime() - 9 * 3600000 + m * 60000; state.live = false; updateSky(); refreshTraffic();
     },
     get state() { return state; },
+    setFly: on => setFly(on), get flying() { return fly.on; }, flyPad: (k, down) => { if (down) fly.pad.add(k); else fly.pad.delete(k); },
     lookAt: (px, py, pz, tx, tz) => flyTo(new THREE.Vector3(px, py, pz), new THREE.Vector3(tx, 0, tz), 900),
     _taxi: TAXI, _along: alongPath, _scene: scene,
     setWeather: preset => { state.wxPreset = WX_PRESETS[preset] ? preset : null; applyWeather(); refreshTraffic(); },
