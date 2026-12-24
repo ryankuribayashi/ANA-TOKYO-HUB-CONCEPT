@@ -196,6 +196,40 @@ const AIRPORT_LAYOUT = (function () {
       ],
       busStops: [[-232, -40], [-60, -277], [1280, -277], [1651, 640], [60, 828], [1928, -300], [1715, -276]],
     },
+    // ── extra facilities (v6.3) ──
+    facilities: {
+      // airline training centres in the tree parks inside the T1 · T2 loop: ANA by T2 (north), JAL by T1 (south).
+      // main = classrooms, cabin mock-ups, crew briefing; sim = full-flight simulator hall (bays on the roof)
+      training: [
+        { airline: 'ANA', main: { x: 1894, y: 92, w: 70, d: 84, floors: 6 }, sim: { x: 1990, y: 118, w: 62, d: 56, h: 9, bays: 8 } },
+        { airline: 'JAL', main: { x: 1894, y: 640, w: 70, d: 80, floors: 6 }, sim: { x: 1988, y: 622, w: 62, d: 54, h: 9, bays: 8 } },
+      ],
+      // airport operations centre + airport company HQ, behind (east of) the T1 · T2 loop, on a new east drive
+      // that branches off the government-offices road
+      eastDrive: [[2265, -330], [2290, -330], [2290, 640]],
+      aoc: { hq: { x: 2215, y: 250, w: 52, d: 52, floors: 16 }, ops: { x: 2215, y: 385, w: 90, d: 96, floors: 4 } },
+      // VIP / state guest buildings (one per landside)
+      vip: [{ where: 'T6', x: -470, y: 420, w: 56, d: 44 }, { where: 'T1 · T2', x: 2215, y: 570, w: 60, d: 48 }],
+      // west street: off the cargo feeder, west past the mail + courier buildings, then south past the crew hotels to the T6 VIP building
+      westStreet: [[-150, 28], [-515, 28], [-515, 470]],
+      couriers: [
+        { name: 'International mail centre', by: 'Japan Post', x: -450, y: 78, w: 80, d: 62, col: '#c8102e', rows: ['Sorts international letters and parcels flying in and out of Tokyo', 'Mail goes airside to the cargo apron in sealed trucks'] },
+        { name: 'FedEx hub', by: 'FedEx', x: -360, y: 78, w: 64, d: 56, col: '#4d148c', rows: ['Express parcel sorting for the FedEx freighters'] },
+        { name: 'DHL hub', by: 'DHL', x: -290, y: 78, w: 56, d: 56, col: '#ffcc00', rows: ['Express parcel sorting for the DHL / AeroLogic freighters'] },
+        { name: 'UPS hub', by: 'UPS', x: -185, y: 78, w: 64, d: 56, col: '#644117', rows: ['Express parcel sorting for the UPS freighters'] },
+      ],
+      crewHotels: [
+        { x: -575, y: 190, w: 60, d: 56, floors: 14, tint: '#9db4c8' }, { x: -575, y: 300, w: 60, d: 56, floors: 12, tint: '#c9b99a' },
+        { x: -458, y: 250, w: 52, d: 72, floors: 10, tint: '#b9c4ce' },
+      ],
+      // business jet centre in the NW corner of the T5 / T6 apron (clear of the taxi paths to gates 225–227)
+      bizjet: { pad: { x1: 135, x2: 247, y1: 6, y2: 132 }, fbo: { x: 152, y: 19, w: 30, d: 18 }, hangars: [{ x: 190, y: 20, w: 28, d: 24 }, { x: 225, y: 20, w: 28, d: 24 }],
+        rows: [52, 74, 96, 118], x0: 146, dx: 14, n: 7 },
+      fireTraining: { x: -545, y: -250, w: 110, d: 90, road: [[-330, -250], [-490, -250]] },
+      snow: { x: 1585, y: -405, w: 80, d: 30, lot: { x: 1585, y: -373, w: 80, d: 30 }, stub: [[1585, -358], [1585, -303]] },
+      heli: { pads: [[1688, -178], [1688, -112]], r: 9, bld: { x: 1727, y: -145, w: 24, d: 44 }, drive: [[1739, -150], [1810, -150]] },
+      wash: { x1: 100, x2: 146, y1: 972, y2: 1038 },
+    },
     // air traffic control: moved into the two grass fields south of T4 (between the 150 / 420 / 660 taxiway links,
     // the south apron-edge taxiway and the 09L parallel). Main compound (tower, fire & rescue, radar, met) in the east
     // field, support compound (power, workshop, antennas) + staff car park in the west field. One-lane access road off

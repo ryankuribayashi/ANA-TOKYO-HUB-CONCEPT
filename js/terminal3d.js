@@ -1278,9 +1278,10 @@ export function createTerminal3D(container, opts = {}) {
     if (D.parks && D.loop1) {
       const Lp = D.loop1, tp = [], rt = rng(21);
       const inside = (x, y) => { const cx = Math.min(Math.max(x, Lp.x1 + Lp.r), Lp.x2 - Lp.r), cy = Math.min(Math.max(y, Lp.y1 + Lp.r), Lp.y2 - Lp.r); return Math.hypot(x - cx, y - cy) < Lp.r - 13; };
+      const noTree = (x, y) => (D === LS.east && LS.facilities ? LS.facilities.training.flatMap(t => [t.main, t.sim]) : []).some(b => Math.abs(x - b.x) < b.w / 2 + 5 && Math.abs(y - b.y) < b.d / 2 + (b.h ? 15 : 5));
       const onStreet = (x, y) => (D.streets || []).some(([a, b]) => a[0] === b[0] ? Math.abs(x - a[0]) < 7 : Math.abs(y - a[1]) < 7);
       D.parks.forEach(P => { for (let i = 0; i < 900; i++) { const x = P.x1 + rt() * (P.x2 - P.x1), y = P.y1 + rt() * (P.y2 - P.y1);
-        if (inside(x, y) && !onStreet(x, y) && y > Lp.y1 + 22 && y < Lp.y2 - 22 && !(D.fuel && Math.abs(x - D.fuel.x) < 20 && Math.abs(y - D.fuel.y) < 14) && !(D.taxi && Math.abs(x - D.taxi.x) < D.taxi.w / 2 + 3 && Math.abs(y - D.taxi.y) < D.taxi.d / 2 + 3)) tp.push([x, y, 1.4 + rt() * 1.4]); } });
+        if (inside(x, y) && !onStreet(x, y) && !noTree(x, y) && y > Lp.y1 + 22 && y < Lp.y2 - 22 && !(D.fuel && Math.abs(x - D.fuel.x) < 20 && Math.abs(y - D.fuel.y) < 14) && !(D.taxi && Math.abs(x - D.taxi.x) < D.taxi.w / 2 + 3 && Math.abs(y - D.taxi.y) < D.taxi.d / 2 + 3)) tp.push([x, y, 1.4 + rt() * 1.4]); } });
       const tg = new THREE.ConeGeometry(1, 1, 7); tg.translate(0, 0.5, 0);
       const tm = new THREE.InstancedMesh(tg, new THREE.MeshStandardMaterial({ color: 0x2f5a2c, roughness: 1 }), tp.length), m4t = new THREE.Matrix4();
       tp.forEach(([x, y, k], i) => { const w = W(x, y); m4t.compose(new THREE.Vector3(w.x, 0, w.z), new THREE.Quaternion(), new THREE.Vector3(k, k * 2.4, k)); tm.setMatrixAt(i, m4t); });
@@ -1560,6 +1561,184 @@ export function createTerminal3D(container, opts = {}) {
       const vg = new THREE.BoxGeometry(1, 1, 1), vm = new THREE.InstancedMesh(vg, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }), vehicles.length), m4 = new THREE.Matrix4(), cc = new THREE.Color(), Yv = new THREE.Vector3(0, 1, 0);
       vehicles.forEach(([x, y, l, wd, ht, col, ry], i) => { const w = W(x, y); m4.compose(new THREE.Vector3(w.x, ht / 2 + 0.1, w.z), new THREE.Quaternion().setFromAxisAngle(Yv, ry), new THREE.Vector3(wd, ht, l)); vm.setMatrixAt(i, m4); vm.setColorAt(i, cc.setHex(col)); });
       vm.castShadow = true; world.add(vm);
+      [[roadG, asphalt], [lineG, MARK.white], [sideG, deckSide], [pierG, concrete]].forEach(([G, m]) => { if (G.length) world.add(new THREE.Mesh(mergeGeometries(G), m)); });
+    }
+    // ── Extra facilities: airline training centres, operations centre + airport HQ, VIP buildings, mail + courier hubs,
+    //    crew hotels, business jet centre, fire training ground, snow depot, heliport, aircraft wash pad ──
+    if (LS.facilities) {
+      roadG.length = 0; lineG.length = 0; sideG.length = 0; pierG.length = 0;
+      const F = LS.facilities, rf = rng(57), vehicles = [], add = (x, y, l, wd, ht, col, ry = 0) => vehicles.push([x, y, l, wd, ht, col, ry]);
+      const wallM = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.65 }), lotM = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.95 });
+      const padM = new THREE.MeshStandardMaterial({ color: 0xa3a8ad, roughness: 0.9 }), steelM = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.5, metalness: 0.6 });
+      const whiteM = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45, metalness: 0.2 }), yelM = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const glassF = new THREE.MeshStandardMaterial({ color: 0x9cc7e6, roughness: 0.15, metalness: 0.6, emissive: 0xfff1d0, emissiveIntensity: 0 }); nightMats.push([glassF, 0, 0.5]);
+      const cyl = (x, y, r, h, mat, y0 = 0, seg = 24) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat), q = W(x, y); m.position.set(q.x, y0 + h / 2, q.z); m.castShadow = true; world.add(m); return m; };
+      // windowed block (offices, hotels): window grid or ribbon windows, lit at night
+      const winMat = (tint, seed, ribbon, w, floors) => {
+        const tex = canvasTex(256, 256, c => { c.fillStyle = tint; c.fillRect(0, 0, 256, 256);
+          for (let yy = 0; yy < 8; yy++) { if (ribbon) { c.fillStyle = 'rgba(18,28,42,.62)'; c.fillRect(0, yy * 32 + 8, 256, 16); }
+            else for (let xx = 0; xx < 8; xx++) { c.fillStyle = 'rgba(20,30,45,.55)'; c.fillRect(xx * 32 + 4, yy * 32 + 6, 24, 18); } } });
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(Math.max(1, w / 10), Math.max(1, floors / 8));
+        const lt = canvasTex(256, 256, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); const r = rng(seed);
+          for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) if (r() < 0.5) { c.fillStyle = r() < 0.5 ? '#ffe2a0' : '#fff6e0'; c.fillRect(xx * 32 + 4, yy * 32 + 8, 24, 16); } });
+        lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.copy(tex.repeat);
+        const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: lt, emissive: 0xffffff, emissiveIntensity: 0.04, roughness: 0.25, metalness: 0.5 }); nightMats.push([m, 0.04, 1.0]); return m;
+      };
+      const tower = (o, FH, data, ribbon = true, y0 = 0) => { const H = o.floors * FH; info(box(o.x, o.y, o.w, o.d, H, winMat(o.tint || '#a9b8c6', Math.round(Math.abs(o.x * 7 + o.y)), ribbon, o.w, o.floors), y0), data); box(o.x, o.y, o.w + 0.8, o.d + 0.8, 0.5, roofMatBase, y0 + H); return H; };
+      const shed = (x, y, w, d, h, data, mat = wallM) => { const m = box(x, y, w, d, h, mat); box(x, y, w + 1, d + 1, 0.4, roofMatBase, h); return data ? info(m, data) : m; };
+      const sign = (text, x, y, w, h, y0, rotY = 0, bg = '#0f2747', fg = '#ffffff') => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTex(text, 2048, 200, bg, fg) })), q = W(x, y); m.position.set(q.x, y0, q.z); m.rotation.y = rotY; world.add(m); return m; };
+      const roofLogo = (airline, x, y, w, y0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: logoTex(airline) })), q = W(x, y); m.rotation.x = -Math.PI / 2; m.position.set(q.x, y0, q.z); world.add(m); };
+      const drive = (pts, w = 6) => { TF('east', 'all', 2.5, 0.06, { twoWay: true }); road(pts, w, 2, undefined, false); };
+
+      // airline training centres: classroom / cabin-crew tower on a podium + a simulator hall with the simulator bays on the roof
+      (F.training || []).forEach(T => {
+        const M = T.main, S = T.sim, ana = T.airline === 'ANA';
+        box(M.x, M.y, M.w, M.d, 4, wallM); box(M.x, M.y, M.w + 1, M.d + 1, 0.4, roofMatBase, 4);
+        box(M.x, M.y + M.d / 2 + 0.1, M.w * 0.9, 0.2, 3, glassF, 0.4); box(M.x, M.y - M.d / 2 - 0.1, M.w * 0.9, 0.2, 3, glassF, 0.4);
+        const H = tower({ x: M.x, y: M.y, w: M.w * 0.7, d: M.d * 0.5, floors: M.floors, tint: ana ? '#9fb7d4' : '#d6dbe0' }, 1.7,
+          { title: T.airline + ' training centre', tag: T.airline, rows: ['Pilot, cabin crew, engineer and ground staff training for ' + T.airline + ' group', 'Cabin mock-ups with real doors and slides, a ditching pool and a fire trainer', 'Crews of ' + (ana ? 'T2 and the T3 north half' : 'T1 and the T3 south half') + ' are a few minutes away'] }, true, 4.4);
+        roofLogo(T.airline, M.x, M.y, M.w * 0.6, 4.4 + H + 0.6);
+        sign(T.airline + ' TRAINING CENTER', M.x, M.y + M.d / 2 + 0.3, M.w * 0.8, M.w * 0.08, 3.2, 0, ana ? '#13448f' : '#ffffff', ana ? '#ffffff' : '#c8102e');
+        shed(S.x, S.y, S.w, S.d, S.h, { title: T.airline + ' flight simulator hall', tag: T.airline, rows: [S.bays + ' full-flight simulators: ' + (ana ? '787, 777, A320 / A321 and Dash 8' : '787, A350, 737 and E190'), 'Each sits on a six-legged motion platform under its own bay', 'Runs day and night: pilots train every six months'] });
+        for (let i = 0; i < S.bays; i++) { const cols = S.bays / 2, cx = S.x - S.w / 2 + 8 + (i % cols) * ((S.w - 16) / (cols - 1)), cy = S.y + (i < cols ? -1 : 1) * S.d / 4;
+          box(cx, cy, 8, 9, 3.2, whiteM, S.h + 0.4); box(cx, cy, 4, 4, 1.2, steelM, S.h + 3.6); }
+        roofLogo(T.airline, S.x, S.y, S.w * 0.35, S.h + 5);
+        // a fuselage section outside: the cabin-crew evacuation trainer
+        const fx = S.x, fy = S.y + (S.y < 300 ? S.d / 2 + 9 : -S.d / 2 - 9), fu = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 16, 20), whiteM), q = W(fx, fy);
+        fu.rotation.z = Math.PI / 2; fu.position.set(q.x, 1.6, q.z); fu.castShadow = true; info(fu, { title: 'Evacuation trainer', tag: T.airline, rows: ['A real fuselage section: cabin crew practise opening doors and sliding out in smoke'] }); world.add(fu);
+      });
+
+      // airport operations centre + airport company HQ on the new east drive
+      if (F.aoc) {
+        const A = F.aoc, ex = F.eastDrive[1][0];
+        TF('east', 'all', 2.5, 0.15, { twoWay: true, bus: true }); road(F.eastDrive, 8, 2, undefined, false);
+        const hh = tower({ ...A.hq, tint: '#8fa6bd' }, 1.6, { title: 'Airport company headquarters', tag: 'Airport', rows: [A.hq.floors + ' floors · the company that owns and runs the airport', 'Planning, engineering, finance and the shops and car parks business'] });
+        sign('TOKYO MEGA HUB', A.hq.x, A.hq.y + A.hq.d / 2 + 0.6, A.hq.w * 0.9, A.hq.w * 0.1, hh - 2, 0);
+        const O = A.ops, oh = O.floors * 1.7;
+        info(box(O.x, O.y, O.w, O.d, oh, wallM), { title: 'Airport operations centre', tag: 'Airport', rows: ['24-hour control room: gate and stand allocation, the airfield, baggage, trains and terminal systems', 'Security control room watching every camera on the site', 'Emergency coordination centre for the fire service, police and airlines'] });
+        box(O.x, O.y, O.w + 1, O.d + 1, 0.4, roofMatBase, oh);
+        [[0, 1], [0, -1]].forEach(([, sd]) => box(O.x, O.y + sd * (O.d / 2 + 0.1), O.w * 0.94, 0.2, oh * 0.5, glassF, oh * 0.35));
+        [[1, 0], [-1, 0]].forEach(([sd]) => box(O.x + sd * (O.w / 2 + 0.1), O.y, 0.2, O.d * 0.94, oh * 0.5, glassF, oh * 0.35));
+        [[-20, -25], [8, -28], [28, 20]].forEach(([dx, dy], i) => { box(O.x + dx, O.y + dy, 1, 1, 3, steelM, oh + 0.4); const d = new THREE.Mesh(new THREE.SphereGeometry(i === 2 ? 4 : 2.6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), whiteM), q = W(O.x + dx, O.y + dy); d.position.set(q.x, oh + 0.4, q.z); world.add(d); });
+        box(O.x, 456, O.w, 20, 0.07, lotM);
+        for (let x = O.x - O.w / 2 + 2; x < O.x + O.w / 2 - 1; x += 1.5) for (const y of [451, 461]) if (rf() < 0.7) add(x, y, 1.15, 0.5, 0.55, [0xf2f2f2, 0x1f2937, 0x9ca3af, 0x1e3a8a][Math.floor(rf() * 4)], Math.PI / 2);
+        drive([[A.hq.x + A.hq.w / 2, A.hq.y], [ex - 3, A.hq.y]]); drive([[O.x + O.w / 2, O.y], [ex - 3, O.y]]); drive([[O.x + O.w / 2, 456], [ex - 3, 456]]);
+      }
+
+      // VIP / state guest buildings: a low stone pavilion in a walled garden, with a motorcade porch toward the road
+      (F.vip || []).forEach(V => {
+        const rx = V.where === 'T6' ? F.westStreet[1][0] : F.eastDrive[1][0], s = Math.sign(rx - V.x);
+        const stone = new THREE.MeshStandardMaterial({ color: 0xe7e2d6, roughness: 0.7 }), lawn = new THREE.MeshStandardMaterial({ color: 0x4f7d3a, roughness: 1 });
+        box(V.x, V.y, V.w + 16, V.d + 16, 0.08, lawn); [[0, 1], [0, -1]].forEach(([, sd]) => box(V.x, V.y + sd * (V.d / 2 + 8), V.w + 16, 0.5, 1.4, stone));
+        box(V.x - s * (V.w / 2 + 8), V.y, 0.5, V.d + 16, 1.4, stone);
+        info(box(V.x, V.y, V.w, V.d, 3.4, stone), { title: 'VIP & state guest building · ' + V.where, tag: 'VIP', rows: ['For heads of state, royalty and government delegations', 'Motorcades drive in here and straight out to the aircraft on the apron', 'Reception rooms, private lounges and a press room'] });
+        box(V.x, V.y, V.w + 8, V.d + 8, 0.7, new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.6, metalness: 0.2 }), 3.4); box(V.x, V.y, V.w * 0.4, V.d * 0.4, 0.3, glassF, 4.1);
+        sign('VIP', V.x + s * (V.w / 2 + 0.3), V.y, V.d * 0.3, V.d * 0.1, 2.6, s * Math.PI / 2, '#1f2937', '#e7d9b0');
+        [[0, 1], [0, -1]].forEach(([, sd]) => box(V.x, V.y + sd * (V.d / 2 + 0.1), V.w * 0.9, 0.2, 2.6, glassF, 0.4));
+        const px = V.x + s * (V.w / 2 + 6); box(px, V.y, 12, 16, 0.5, stone, 3.2); [-6, 6].forEach(o => box(px + s * 5, V.y + o, 0.6, 0.6, 3.2, stone));
+        box(px, V.y, 12, 14, 0.06, lotM); for (let k = 0; k < 3; k++) add(px - s * 2 + k * s * 0 , V.y - 4 + k * 4, 1.5, 0.55, 0.55, 0x111827, Math.PI / 2);
+        drive([[px + s * 6, V.y], [rx - s * 3.5, V.y]]);
+      });
+
+      // west street: mail + courier hubs along it, then the crew hotels and the T6 VIP building
+      if (F.westStreet) { TF('west', 'all', 2.5, 0.2, { twoWay: true, truck: true }); road(F.westStreet, 8, 2, undefined, false); }
+      const sy = F.westStreet ? F.westStreet[0][1] : 28;
+      (F.couriers || []).forEach(Cr => {
+        const top = Cr.y - Cr.d / 2, fg = { DHL: '#d40511', UPS: '#ffb500' }[Cr.by] || '#ffffff';
+        shed(Cr.x, Cr.y, Cr.w, Cr.d, 6.5, { title: Cr.name, tag: 'Mail & courier', rows: ['Run by ' + Cr.by, ...Cr.rows] });
+        box(Cr.x, Cr.y, Cr.w + 1.2, Cr.d + 1.2, 0.5, new THREE.MeshStandardMaterial({ color: Cr.col, roughness: 0.6 }), 4.8);
+        sign(Cr.by.toUpperCase(), Cr.x, top - 0.7, Cr.w * 0.55, Cr.w * 0.06, 3.4, Math.PI, Cr.col, fg);
+        box(Cr.x, (top + sy + 4) / 2, Cr.w, top - sy - 4, 0.07, lotM);
+        for (let x = Cr.x - Cr.w / 2 + 4; x < Cr.x + Cr.w / 2 - 3; x += 6) { box(x, top - 0.8, 3.2, 1.6, 2.4, wallM); if (rf() < 0.6) add(x, top - 5, 4.2, 1.0, 1.3, rf() < 0.5 ? 0xf8fafc : new THREE.Color(Cr.col).getHex()); }
+      });
+      (F.crewHotels || []).forEach((h, k) => {
+        box(h.x, h.y, h.w, h.d, 3.6, wallM); box(h.x, h.y, h.w + 1, h.d + 1, 0.4, roofMatBase, 3.6);
+        tower({ x: h.x, y: h.y, w: h.w - 14, d: h.d - 12, floors: h.floors, tint: h.tint }, 1.9, { title: 'Crew hotel ' + (k + 1) + ' · T6 side', tag: 'Hotel', rows: [h.floors + ' floors · about ' + (Math.round(h.floors * ((h.w - 14) + (h.d - 12)) * 2 / 4.5 / 10) * 10) + ' rooms', 'Pilots and cabin crew resting between flights (ANA, JAL and the foreign airlines)', 'Quiet, blackout rooms; crew buses to every terminal around the clock'] }, false, 3.6);
+        const rx = F.westStreet[1][0], s = Math.sign(rx - h.x); drive([[h.x + s * h.w / 2, h.y], [rx - s * 4, h.y]]);
+        add(h.x + s * (h.w / 2 + 3), h.y - 6, 3.2, 1.0, 1.2, 0x0b3d91, 0); add(h.x + s * (h.w / 2 + 3), h.y + 6, 3.2, 1.0, 1.2, 0xe5e7eb, 0);
+      });
+      if (F.westStreet) { const [ex, ey] = F.westStreet[F.westStreet.length - 1]; const m = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 0.12, 28), asphalt), q = W(ex, ey); m.position.set(q.x, 0.1, q.z); world.add(m); }   // turning circle
+
+      // business jet centre: terminal (FBO), two hangars and nose-in stands for private jets
+      if (F.bizjet) {
+        const B = F.bizjet, P = B.pad;
+        box((P.x1 + P.x2) / 2, (P.y1 + P.y2) / 2, P.x2 - P.x1, P.y2 - P.y1, 0.1, new THREE.MeshStandardMaterial({ color: 0x8e9398, roughness: 0.9 }));
+        const f = B.fbo; info(box(f.x, f.y, f.w, f.d, 3.4, glassF), { title: 'Business jet terminal', tag: 'Business aviation', rows: ['Private and corporate jets, with their own customs, immigration and security', 'Passengers are driven airside through the west security gate, right up to the aircraft', 'Lounges, crew rest and flight planning'] });
+        box(f.x, f.y, f.w + 4, f.d + 4, 0.5, roofMatBase, 3.4); sign('BUSINESS AVIATION', f.x, f.y + f.d / 2 + 2.2, f.w * 0.9, f.w * 0.08, 3.1, 0);
+        B.hangars.forEach(H => { info(box(H.x, H.y, H.w, H.d, 6, wallM), { title: 'Business jet hangar', tag: 'Business aviation', rows: ['Heated hangar space and maintenance for visiting private jets'] });
+          const a = new THREE.Mesh(new THREE.CylinderGeometry(H.w / 2, H.w / 2, H.d, 24, 1, false, -Math.PI / 2, Math.PI), roofMatBase), q = W(H.x, H.y); a.rotation.x = Math.PI / 2; a.scale.set(1, 1, 0.18); a.position.set(q.x, 6, q.z); world.add(a);
+          box(H.x, H.y + H.d / 2 + 0.1, H.w * 0.85, 0.3, 5, new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: 0.6, metalness: 0.4 })); });
+        // simple jet: slim fuselage, swept wings, rear engines and a T-tail (nose toward local +z)
+        const jg = [], j = (g, x, y, z) => { g.translate(x, y, z); jg.push(g); };
+        { const b = new THREE.CylinderGeometry(0.34, 0.3, 6.2, 12); b.rotateX(Math.PI / 2); j(b, 0, 0.9, 0); const n = new THREE.ConeGeometry(0.34, 1.1, 12); n.rotateX(Math.PI / 2); j(n, 0, 0.9, 3.65);
+          const wg = new THREE.ExtrudeGeometry(wingShape(7.2, 1.5, 0.6, 0.9), { depth: 0.08, bevelEnabled: false }); wg.rotateX(Math.PI / 2); j(wg, 0, 0.7, 0.1);
+          [-1, 1].forEach(sd => { const e = new THREE.CylinderGeometry(0.22, 0.2, 1.2, 10); e.rotateX(Math.PI / 2); j(e, sd * 0.6, 1.15, -2); });
+          j(new THREE.BoxGeometry(0.08, 1.4, 0.9), 0, 1.7, -2.7); const tp = new THREE.ExtrudeGeometry(wingShape(2.6, 0.8, 0.4, 0.4), { depth: 0.06, bevelEnabled: false }); tp.rotateX(Math.PI / 2); j(tp, 0, 2.4, -2.8); }
+        const jet = mergeGeometries(jg.map(g => g.index ? g.toNonIndexed() : g)), spots = [];
+        B.rows.forEach(y => { for (let i = 0; i < B.n; i++) { const x = B.x0 + i * B.dx; box(x, y + 3, 0.25, 8, 0.02, yelM, 0.11); box(x, y - 1.6, 3, 0.25, 0.02, yelM, 0.11); if (rf() < 0.72) spots.push([x, y + 2]); } });
+        const jm = new THREE.InstancedMesh(jet, whiteM, spots.length), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+        spots.forEach(([x, y], i) => { const q = W(x, y); m4.compose(new THREE.Vector3(q.x, 0, q.z), qq, new THREE.Vector3(1, 1, 1)); jm.setMatrixAt(i, m4); }); jm.castShadow = true;
+        info(jm, { title: 'Business jet stands', tag: 'Business aviation', rows: [B.rows.length * B.n + ' stands for private jets (Gulfstream, Global, Falcon and smaller)', spots.length + ' jets parked right now'] }); world.add(jm);
+        add(f.x - 8, f.y + f.d / 2 + 6, 1.6, 0.6, 0.55, 0x111827, Math.PI / 2); add(f.x - 2, f.y + f.d / 2 + 6, 1.6, 0.6, 0.55, 0x111827, Math.PI / 2);
+      }
+
+      // fire training ground: a scorched pad with a steel mock-up aircraft, a smoke house, water tanks and a control room
+      if (F.fireTraining) {
+        const FT = F.fireTraining; TF('cargo', 'all', 2, 0.03, { twoWay: true, truck: true }); road(FT.road, 6, 2, undefined, false);
+        box(FT.x, FT.y, FT.w, FT.d, 0.1, new THREE.MeshStandardMaterial({ color: 0x45474b, roughness: 1 }));
+        const burnt = new THREE.MeshStandardMaterial({ color: 0x3f4349, roughness: 0.7, metalness: 0.5 });
+        const fu = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 18, 18), burnt), q = W(FT.x - 8, FT.y); fu.rotation.x = Math.PI / 2; fu.position.set(q.x, 2, q.z); fu.castShadow = true; world.add(fu);
+        info(fu, { title: 'Fire training ground', tag: 'Fire & rescue', rows: ['A steel mock-up aircraft set alight with clean-burning gas for crash, fuel and engine fire drills', 'Crews from all four fire stations train here every week', 'Smoke is filtered and the water and foam are caught and treated'] });
+        box(FT.x - 8, FT.y, 16, 2.4, 0.2, burnt, 1.8); [-1, 1].forEach(sd => cyl(FT.x - 8 + sd * 4, FT.y - 1, 0.7, 1.8, burnt, 1));
+        box(FT.x - 8, FT.y + 8, 0.2, 3, 3, burnt, 2); box(FT.x - 8, FT.y + 8.5, 5, 1.2, 0.15, burnt, 4.4);
+        shed(FT.x + FT.w / 2 - 14, FT.y - FT.d / 2 + 10, 18, 12, 4, { title: 'Fire training control room', tag: 'Fire & rescue', rows: ['Instructors light and stop each fire from here'] });
+        box(FT.x - FT.w / 2 + 12, FT.y - FT.d / 2 + 14, 10, 10, 12, new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 }));   // smoke house
+        [0, 1].forEach(i => cyl(FT.x + FT.w / 2 - 10, FT.y + 12 + i * 16, 5, 7, whiteM));
+        for (let k = 0; k < 3; k++) add(FT.x + 18 + k * 9, FT.y + FT.d / 2 - 12, 3, 1.1, 1.3, 0xdc2626, 0);
+      }
+
+      // snow clearing depot: a long garage, ploughs and sweepers on the yard, de-icer tanks, a stub onto the taxiway
+      if (F.snow) {
+        const S = F.snow; road(S.stub, 9, 2, undefined, false);
+        shed(S.x, S.y, S.w, S.d, 7, { title: 'Snow clearing depot', tag: 'Airfield', rows: ['Snow ploughs, high-speed runway sweepers, blowers and de-icer spray trucks', 'Clears a runway in about 15 minutes, crews on standby all winter', 'Stocks runway de-icer (no salt on an airfield: it corrodes aircraft)'] });
+        for (let x = S.x - S.w / 2 + 6; x < S.x + S.w / 2 - 4; x += 9) box(x, S.y + S.d / 2 + 0.1, 6, 0.3, 5, new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 }));
+        box(S.lot.x, S.lot.y, S.lot.w, S.lot.d, 0.07, lotM);
+        for (let x = S.lot.x - S.lot.w / 2 + 4; x < S.lot.x + S.lot.w / 2 - 3; x += 5) for (const y of [S.lot.y - 6, S.lot.y + 6]) if (rf() < 0.7) add(x, y, 3.2, 1.2, 1.3, rf() < 0.5 ? 0xf59e0b : 0xfacc15, 0);
+        [0, 1].forEach(i => cyl(S.x + S.w / 2 + 8, S.y - 6 + i * 12, 4, 8, whiteM));
+      }
+
+      // heliport: two pads, a small terminal + hangar, a parked helicopter, a drive to the service road
+      if (F.heli) {
+        const Hh = F.heli, pt = canvasTex(256, 256, c => { c.fillStyle = '#8c9298'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#facc15'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 110, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#ffffff'; c.font = '900 150px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H', 128, 136); });
+        Hh.pads.forEach(([x, y]) => { cyl(x, y, Hh.r, 0.3, padM, 0, 40); const m = new THREE.Mesh(new THREE.CircleGeometry(Hh.r - 0.3, 40), new THREE.MeshBasicMaterial({ map: pt })), q = W(x, y); m.rotation.x = -Math.PI / 2; m.position.set(q.x, 0.32, q.z); world.add(m);
+          for (let a = 0; a < 12; a++) { const p = W(x + Math.cos(a / 12 * Math.PI * 2) * Hh.r, y + Math.sin(a / 12 * Math.PI * 2) * Hh.r); landLamps.push(p.x, 0.5, p.z); } });
+        const bl = Hh.bld; shed(bl.x, bl.y, bl.w, bl.d, 5, { title: 'Heliport', tag: 'Helicopters', rows: ['Two helipads with a small terminal and hangar', 'Air ambulance (doctor heli), police, news and VIP helicopters', 'Helicopter shuttle to central Tokyo in about 20 minutes'] });
+        box(bl.x - bl.w / 2 - 0.1, bl.y, 0.3, bl.d * 0.8, 4.2, new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: 0.6, metalness: 0.4 }));
+        box((Hh.pads[0][0] + bl.x) / 2, bl.y, bl.x - Hh.pads[0][0], 4, 0.1, padM); box(Hh.pads[0][0], bl.y, 4, Hh.pads[1][1] - Hh.pads[0][1], 0.1, padM);
+        const hg = [], hj = (g, x, y, z) => { g.translate(x, y, z); hg.push(g.index ? g.toNonIndexed() : g); };
+        { const b = new THREE.SphereGeometry(1, 16, 12); b.scale(0.9, 0.9, 1.6); hj(b, 0, 1.2, 0.4); const tb = new THREE.CylinderGeometry(0.15, 0.25, 4, 8); tb.rotateX(Math.PI / 2); hj(tb, 0, 1.5, -2.6);
+          hj(new THREE.BoxGeometry(0.1, 1.1, 0.7), 0, 2, -4.4); hj(new THREE.BoxGeometry(9, 0.05, 0.35), 0, 2.4, 0.3); hj(new THREE.BoxGeometry(0.35, 0.05, 9), 0, 2.4, 0.3);
+          [-1, 1].forEach(sd => hj(new THREE.BoxGeometry(0.1, 0.1, 2.6), sd * 0.8, 0.1, 0.4)); }
+        const heli = new THREE.Mesh(mergeGeometries(hg), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.3 })), hq = W(...Hh.pads[1]); heli.position.set(hq.x, 0.3, hq.z); heli.rotation.y = 0.6; heli.castShadow = true;
+        info(heli, { title: 'Doctor helicopter', tag: 'Helicopters', rows: ['Air ambulance on standby, with a doctor on board'] }); world.add(heli);
+        drive(Hh.drive);
+      }
+
+      // aircraft wash pad beside the west de-icing pads: wash gantries, drains, a water-recycling building
+      if (F.wash) {
+        const Wp = F.wash, cx = (Wp.x1 + Wp.x2) / 2, cy = (Wp.y1 + Wp.y2) / 2, w = Wp.x2 - Wp.x1, d = Wp.y2 - Wp.y1;
+        info(box(cx, cy, w, d, 0.1, padM), { title: 'Aircraft wash pad', tag: 'Maintenance', rows: ['Aircraft are towed here to be washed and have their engines rinsed (cleaner engines burn less fuel)', 'Every drop of wash water is caught by the drains and recycled', 'Beside the de-icing pads and their drainage'] });
+        for (let y = Wp.y1 + 6; y < Wp.y2; y += 12) box(cx, y, w - 4, 0.6, 0.03, new THREE.MeshStandardMaterial({ color: 0x1f2937 }), 0.11);
+        [cy - d / 4, cy + d / 4].forEach(gy => { box(Wp.x1 + 2, gy, 1, 1, 9, steelM); box(Wp.x2 - 2, gy, 1, 1, 9, steelM); box(cx, gy, w - 3, 1.2, 1.2, steelM, 9);
+          for (let x = Wp.x1 + 5; x < Wp.x2 - 4; x += 4) box(x, gy, 0.5, 0.5, 0.8, new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }), 8.2); });
+        shed(Wp.x1 - 9, Wp.y1 + 12, 12, 16, 4, { title: 'Wash water recycling', tag: 'Maintenance', rows: ['Filters and reuses the wash water'] });
+        add(Wp.x1 + 8, Wp.y2 - 6, 2.6, 1, 1.1, 0x2563eb, 0); add(Wp.x1 + 14, Wp.y2 - 6, 2.6, 1, 1.1, 0x2563eb, 0);
+      }
+
+      const vg = new THREE.BoxGeometry(1, 1, 1), vm = new THREE.InstancedMesh(vg, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }), Math.max(1, vehicles.length)), m4v = new THREE.Matrix4(), cc = new THREE.Color(), Yv = new THREE.Vector3(0, 1, 0);
+      vehicles.forEach(([x, y, l, wd, ht, col, ry], i) => { const p = W(x, y); m4v.compose(new THREE.Vector3(p.x, ht / 2 + 0.1, p.z), new THREE.Quaternion().setFromAxisAngle(Yv, ry), new THREE.Vector3(wd, ht, l)); vm.setMatrixAt(i, m4v); vm.setColorAt(i, cc.setHex(col)); });
+      vm.count = vehicles.length; vm.castShadow = true; world.add(vm);
       [[roadG, asphalt], [lineG, MARK.white], [sideG, deckSide], [pierG, concrete]].forEach(([G, m]) => { if (G.length) world.add(new THREE.Mesh(mergeGeometries(G), m)); });
     }
     // cars: one instanced mesh, a fixed slot per ~7 units of lane; a slot is filled when its hash is under the demand
@@ -2743,7 +2922,11 @@ export function createTerminal3D(container, opts = {}) {
     fuel: () => flyTo(new THREE.Vector3(-880, 260, -540), new THREE.Vector3(-1090, 0, -790)),
     support: () => flyTo(new THREE.Vector3(1230, 300, -470), new THREE.Vector3(1220, 0, -740)),
     deice: () => flyTo(new THREE.Vector3(-25, 230, -560), new THREE.Vector3(-25, 0, -680)),
+    training: () => viewAt(1940, 370, 520, 380), aoc: () => viewAt(2215, 400, 260, 240), couriers: () => viewAt(-330, 70, 200, 200),
+    crew: () => viewAt(-500, 320, 260, 250), bizjet: () => viewAt(190, 70, 170, 170), heli: () => viewAt(1700, -145, 120, 120),
+    firetrain: () => viewAt(-545, -250, 150, 150), snow: () => viewAt(1585, -390, 130, 130), wash: () => viewAt(160, 1005, 140, 150),
   };
+  function viewAt(x, y, h, back) { const q = W(x, y); flyTo(new THREE.Vector3(q.x, h, q.z + back), q); }
   function zoneBox(zone) {
     const box = new THREE.Box3(); (zoneMeshes[zone] || []).forEach(m => box.expandByObject(m)); return box;
   }
@@ -2770,8 +2953,9 @@ export function createTerminal3D(container, opts = {}) {
     flights.sort((a, b) => a.dt - b.dt);
     return { now: hhmmB(now), express: { t6City: nextTrains(13), t6T12: nextTrains(8.5), t12: nextTrains(3.5) }, flights: flights.slice(0, 14), deice: !!state.deice };
   }
-  const VIEW_NAMES = { overview: 'Overview', t1: 'Terminal 1 · JAL', t2: 'Terminal 2 · ANA', t3: 'Terminal 3', t4: 'Terminal 4', t5: 'Terminal 5', t6: 'Terminal 6', cargo: 'Cargo terminal',
-    hgana: 'ANA hangar', hgjal: 'JAL hangar', lswest: 'T6 landside', lseast: 'T1 · T2 landside', express: 'Express rail', atc: 'Air traffic control', fuel: 'Fuel farm', deice: 'De-icing pads', support: 'Support & utilities' };
+  const VIEW_NAMES = { overview: 'Overview', t1: 'Terminal 1', t2: 'Terminal 2', t3: 'Terminal 3', t4: 'Terminal 4', t5: 'Terminal 5', t6: 'Terminal 6', cargo: 'Cargo terminal',
+    hgana: 'ANA hangar', hgjal: 'JAL hangar', lswest: 'T6 landside', lseast: 'T1 · T2 landside', express: 'Express rail', atc: 'Air traffic control', fuel: 'Fuel farm', deice: 'De-icing pads', support: 'Support & utilities',
+    training: 'Training centres', aoc: 'Operations centre', couriers: 'Mail & couriers', crew: 'Crew hotels & VIP', bizjet: 'Business jets', heli: 'Heliport', firetrain: 'Fire training ground', snow: 'Snow depot', wash: 'Aircraft wash pad' };
   function search(q) {
     q = (q || '').trim().toLowerCase(); const nq = q.replace(/\s+/g, ''); if (nq.length < 2 && !/^\d+$/.test(nq)) return [];
     const out = [], seen = new Set(), add = r => { const k = r.label.toLowerCase(); if (!seen.has(k) && out.length < 9) { seen.add(k); out.push(r); } };
