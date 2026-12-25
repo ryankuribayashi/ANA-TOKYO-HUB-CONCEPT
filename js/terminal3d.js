@@ -1886,7 +1886,9 @@ export function createTerminal3D(container, opts = {}) {
     stab.rotateX(Math.PI / 2); stab.translate(0, r * 0.45, -len * 0.42); grey.push(stab);
     const fh = len * (nb ? 0.17 : 0.15), fz0 = -len / 2 + 0.2, fz1 = fz0 + len * 0.19;
     const fs = new THREE.Shape(); fs.moveTo(fz1, 0); fs.lineTo(fz0 + len * 0.1, fh); fs.lineTo(fz0 + len * 0.04, fh); fs.lineTo(fz0, 0); fs.closePath();
-    const fin = new THREE.ExtrudeGeometry(fs, { depth: 0.12, bevelEnabled: false }); fin.rotateY(-Math.PI / 2); fin.translate(-0.06, r * 0.8, 0);
+    const fin = new THREE.ExtrudeGeometry(fs, { depth: 0.12, bevelEnabled: false });
+    { const nA = fin.attributes.normal, uA = fin.attributes.uv; for (let i = 0; i < uA.count; i++) if (nA.getZ(i) < -0.5) uA.setX(i, fz0 + fz1 + 0.01 - uA.getX(i)); }   // far side reads the right way round
+    fin.rotateY(-Math.PI / 2); fin.translate(-0.06, r * 0.8, 0);
     tailG.push(fin);
     const engines = nb ? [0.33] : [0.32];
     engines.forEach(f => [-1, 1].forEach(sd => {
@@ -1901,13 +1903,115 @@ export function createTerminal3D(container, opts = {}) {
     geo.userData = { finX0: fz0, finX1: fz1 + 0.01, finH: fh, gearY: r + 0.55 };
     return (geoCache[key] = geo);
   }
+  // ── Real tail liveries: per airline, the fin colour plus its emblem (cropped from the logo file; crop = [x0, y0, x1, y1]
+  //    as fractions of the image), optionally recoloured (tint), or a painted design (paint). sz = emblem size as a share
+  //    of the fin; full = the logo file is itself the whole tail art. ──
+  const T_ = 'assets/tails/', O_ = 'assets/oneworld/';
+  const TAIL_ART = {
+    'ANA': { paint: (c, w, h) => { c.fillStyle = '#0b3d91'; c.fillRect(0, 0, w, h); c.fillStyle = '#2e7bd6'; c.fillRect(0, h * 0.74, w, h * 0.07);
+      c.save(); c.translate(w * 0.42, h * 0.46); c.rotate(-0.95); c.fillStyle = '#fff'; c.font = 'italic 900 ' + Math.round(h * 0.2) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ANA', 0, 0); c.restore(); } },
+    'JAL': { bg: '#ffffff', src: O_ + 'jal.svg', crop: [0.12, 0.12, 0.88, 0.88], sz: 0.62 },
+    // Star Alliance (emblem squares already in assets/)
+    'United Airlines': { bg: '#1a2c5b', src: 'assets/united.png', full: true }, 'Lufthansa': { bg: '#05164d', src: 'assets/lufthansa.png', crop: [0.05, 0.05, 0.95, 0.95], sz: 0.6 },
+    'SWISS': { bg: '#e2001a', src: 'assets/swiss.png', crop: [0.1, 0.12, 0.9, 0.88], sz: 0.62 }, 'Turkish Airlines': { bg: '#c8102e', src: 'assets/turkish.png', crop: [0.05, 0.05, 0.95, 0.95], sz: 0.62 },
+    'Air Canada': { bg: '#111111', src: 'assets/air-canada.png', crop: [0.37, 0.17, 0.63, 0.83], sz: 0.6 }, 'Austrian Airlines': { bg: '#d81e05', src: 'assets/austrian.png', crop: [0.1, 0.25, 0.9, 0.75], sz: 0.66, knock: '#ffffff' },
+    'Air New Zealand': { bg: '#111111', src: 'assets/air-new-zealand.png', crop: [0.12, 0.12, 0.88, 0.88], sz: 0.6 }, 'LOT Polish Airlines': { bg: '#11397e', src: 'assets/lot-polish.png', crop: [0, 0, 1, 1], sz: 0.66 },
+    'Air India': { bg: '#b71c1c', src: 'assets/air-india.png', full: true }, 'Thai Airways': { bg: '#5b2c83', src: 'assets/thai-airways.webp', full: true },
+    'Singapore Airlines': { bg: '#0b2a5b', src: 'assets/singapore-airlines.webp', full: true }, 'EVA Air': { bg: '#ffffff', src: 'assets/eva-air.png', crop: [0.2, 0.2, 0.8, 0.8], sz: 0.66, keyOut: true },
+    'Air China': { bg: '#ffffff', src: 'assets/air-china.png', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.62 }, 'ITA Airways': { bg: '#0047bb', src: 'assets/ita-airways.png', full: true },
+    'Asiana Airlines': { bg: '#ffffff', src: 'assets/asiana.png', crop: [0.05, 0.05, 0.95, 0.95], sz: 0.7 },
+    // oneworld (tail-art SVGs on white)
+    'American Airlines': { bg: '#ffffff', src: O_ + 'american-airlines.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.7 }, 'British Airways': { bg: '#ffffff', src: O_ + 'british-airways.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.72 },
+    'Iberia': { bg: '#ffffff', src: O_ + 'iberia.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.7 }, 'Finnair': { bg: '#ffffff', src: O_ + 'finnair.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.66 },
+    'Qatar Airways': { bg: '#5c0632', src: O_ + 'qatar-airways.svg', crop: [0.12, 0.12, 0.88, 0.88], sz: 0.7, knock: '#ffffff' }, 'Qantas': { bg: '#ffffff', src: O_ + 'qantas.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.75 },
+    'Fiji Airways': { bg: '#ffffff', src: O_ + 'fiji-airways.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.75 }, 'WestJet': { bg: '#ffffff', src: O_ + 'westjet.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.7 },
+    'Hawaiian Airlines (Alaska)': { bg: '#ffffff', src: O_ + 'hawaiian-airlines.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.75 }, 'Cathay Pacific': { bg: '#ffffff', src: O_ + 'cathay-pacific.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.75 },
+    'Malaysia Airlines': { bg: '#ffffff', src: O_ + 'malaysia-airlines.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.72 }, 'SriLankan Airlines': { bg: '#ffffff', src: O_ + 'srilankan-airlines.svg', crop: [0.1, 0.1, 0.9, 0.9], sz: 0.75 },
+    // painted tails
+    'Emirates': { paint: (c, w, h) => { c.fillStyle = '#00843d'; c.fillRect(0, 0, w, h * 0.42); c.fillStyle = '#fff'; c.fillRect(0, h * 0.42, w, h * 0.18); c.fillStyle = '#111'; c.fillRect(0, h * 0.6, w, h * 0.4); c.fillStyle = '#d71920'; c.fillRect(w * 0.7, 0, w * 0.3, h); } },
+    'Delta Air Lines': { paint: (c, w, h) => { c.fillStyle = '#0b1f4d'; c.fillRect(0, 0, w, h); c.fillStyle = '#e01933'; c.beginPath(); c.moveTo(w * 0.15, h * 0.62); c.lineTo(w * 0.42, h * 0.12); c.lineTo(w * 0.7, h * 0.62); c.fill();
+      c.fillStyle = '#9b1631'; c.beginPath(); c.moveTo(w * 0.42, h * 0.12); c.lineTo(w * 0.7, h * 0.62); c.lineTo(w * 0.47, h * 0.62); c.fill(); } },
+    'Air France': { paint: (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.save(); c.translate(w * 0.5, h * 0.5); c.rotate(-0.55); c.fillStyle = '#002157'; c.fillRect(-w, -h * 0.07, w * 2, h * 0.22); c.fillStyle = '#e30613'; c.fillRect(-w, h * 0.2, w * 2, h * 0.05); c.fillRect(-w, -h * 0.16, w * 2, h * 0.04); c.restore(); } },
+    'FedEx Express': { paint: (c, w, h) => { c.fillStyle = '#4d148c'; c.fillRect(0, 0, w, h); c.font = '900 ' + Math.round(h * 0.2) + 'px Arial'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('Fed', w * 0.12, h * 0.48); c.fillStyle = '#ff6200'; c.fillText('Ex', w * 0.12 + c.measureText('Fed').width, h * 0.48); } },
+    'UPS Airlines': { paint: (c, w, h) => { c.fillStyle = '#351c15'; c.fillRect(0, 0, w, h); const x = w * 0.42, y = h * 0.45, s = w * 0.2; c.fillStyle = '#ffb500'; c.beginPath(); c.moveTo(x - s, y - s); c.quadraticCurveTo(x, y - s * 1.25, x + s, y - s); c.lineTo(x + s, y + s * 0.2); c.quadraticCurveTo(x + s, y + s, x, y + s * 1.3); c.quadraticCurveTo(x - s, y + s, x - s, y + s * 0.2); c.fill();
+      c.fillStyle = '#351c15'; c.font = '900 ' + Math.round(s * 0.8) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ups', x, y + s * 0.15); } },
+    // downloaded logos (assets/tails/<IATA>.png): emblem crops, or the wordmark in white on the tail colour
+    'Korean Air': { bg: '#ffffff', src: T_ + 'KE.png', crop: [0, 0.36, 0.2, 0.64], sz: 0.55 }, 'KLM Royal Dutch Airlines': { bg: '#00a1de', src: T_ + 'KL.png', crop: [0.02, 0.36, 0.34, 0.64], sz: 0.6, tint: '#ffffff' },
+    'China Airlines': { bg: '#ffffff', src: T_ + 'CI.png', crop: [0.02, 0.42, 0.15, 0.58], sz: 0.55 }, 'China Eastern Airlines': { bg: '#ffffff', src: T_ + 'MU.png', crop: [0.01, 0.38, 0.2, 0.62], sz: 0.55 },
+    'China Southern Airlines': { bg: '#1a7cc7', src: T_ + 'CZ.png', crop: [0.01, 0.37, 0.21, 0.63], sz: 0.6 }, 'Etihad Airways': { bg: '#bd8b4b', src: T_ + 'EY.png', crop: [0, 0.3, 1, 0.7], sz: 0.62, tint: '#ffffff' },
+    'Vietnam Airlines': { bg: '#00366b', src: T_ + 'VN.png', crop: [0.02, 0.43, 0.15, 0.55], sz: 0.5, tint: '#d4a63a' }, 'Philippine Airlines': { bg: '#ffffff', src: T_ + 'PR.png', crop: [0.03, 0.4, 0.22, 0.56], sz: 0.6 },
+    'Garuda Indonesia': { bg: '#00586a', src: T_ + 'GA.png', crop: [0.8, 0.42, 1, 0.56], sz: 0.6, tint: '#ffffff' }, 'Hainan Airlines': { bg: '#ffffff', src: T_ + 'HU.png', crop: [0.02, 0.38, 0.22, 0.62], sz: 0.6 },
+    'Xiamen Airlines': { bg: '#3da7e3', src: T_ + 'MF.png', crop: [0.02, 0.43, 0.22, 0.57], sz: 0.6, tint: '#ffffff' }, 'Sichuan Airlines': { bg: '#ffffff', src: T_ + '3U.png', crop: [0.02, 0.38, 0.25, 0.62], sz: 0.6 },
+    'Shenzhen Airlines': { bg: '#d71920', src: T_ + 'ZH.png', crop: [0.83, 0.36, 1, 0.64], sz: 0.6, tint: '#ffffff' }, 'Shanghai Airlines': { bg: '#ffffff', src: T_ + 'FM.png', crop: [0.8, 0.38, 1, 0.6], sz: 0.6 },
+    'Juneyao Air': { bg: '#6b1530', src: T_ + 'HO.png', crop: [0.02, 0.4, 0.18, 0.6], sz: 0.55 }, 'Spring Airlines': { bg: '#6cb33f', src: T_ + '9C.png', crop: [0, 0.38, 0.2, 0.62], sz: 0.6, tint: '#ffffff' },
+    'Spring Japan': { bg: '#6cb33f', src: T_ + 'IJ.png', crop: [0, 0.38, 0.17, 0.62], sz: 0.6, tint: '#ffffff' }, 'Starlux Airlines': { bg: '#3a3330', src: T_ + 'JX.png', crop: [0, 0.38, 0.22, 0.6], sz: 0.6 },
+    'El Al': { bg: '#ffffff', src: T_ + 'LY.png', crop: [0, 0.38, 1, 0.62], sz: 0.75, band: '#0d3b8c' }, 'EgyptAir': { bg: '#13294b', src: T_ + 'MS.png', crop: [0.84, 0.38, 1, 0.62], sz: 0.6, tint: '#c9a227' },
+    'Aeromexico': { bg: '#0b2343', src: T_ + 'AM.png', crop: [0, 0.38, 0.15, 0.62], sz: 0.6, tint: '#ffffff' }, 'SAS Scandinavian Airlines': { bg: '#0b2a8a', src: T_ + 'SK.png', crop: [0, 0.28, 1, 0.72], sz: 0.7 },
+    'MIAT Mongolian Airlines': { bg: '#0055a5', src: T_ + 'OM.png', crop: [0, 0.36, 0.33, 0.62], sz: 0.6, tint: '#ffffff' }, 'Biman Bangladesh Airlines': { bg: '#ffffff', src: T_ + 'BG.png', crop: [0.02, 0.38, 0.2, 0.62], sz: 0.55 },
+    'Air Macau': { bg: '#ffffff', src: T_ + 'NX.png', crop: [0.02, 0.36, 0.22, 0.64], sz: 0.55 }, 'Air Busan': { bg: '#1d3e93', src: T_ + 'BX.png', crop: [0, 0.25, 1, 0.75], sz: 0.75, tint: '#ffffff' },
+    'Air Seoul': { bg: '#2fb5a5', src: T_ + 'RS.png', crop: [0, 0.35, 1, 0.65], sz: 0.75, tint: '#ffffff' }, 'Jin Air': { bg: '#ffffff', src: T_ + 'LJ.png', crop: [0, 0.38, 0.22, 0.62], sz: 0.6 },
+    "Jeju Air": { bg: '#ff5000', src: T_ + '7C.png', crop: [0, 0.3, 1, 0.7], sz: 0.78, tint: '#ffffff' }, "T'way Air (Trinity Airways)": { bg: '#d7282f', src: T_ + 'TW.png', crop: [0, 0.3, 1, 0.7], sz: 0.75, tint: '#ffffff' },
+    'Eastar Jet': { bg: '#ffffff', src: T_ + 'ZE.png', crop: [0, 0.35, 1, 0.65], sz: 0.75 }, 'Aero K': { bg: '#ffffff', src: T_ + 'RF.png', crop: [0, 0.3, 1, 0.7], sz: 0.75 },
+    'Air Premia': { bg: '#00205b', src: T_ + 'YP.png', crop: [0, 0.38, 1, 0.62], sz: 0.55, tint: '#ffffff' }, 'Peach': { bg: '#d6006f', src: T_ + 'MM.png', crop: [0, 0.28, 1, 0.72], sz: 0.75, tint: '#ffffff' },
+    'Jetstar Japan': { bg: '#1d1d1b', src: T_ + 'GK.png', crop: [0.76, 0.36, 1, 0.64], sz: 0.6 }, 'Jetstar Airways': { bg: '#1d1d1b', src: T_ + 'JQ.png', crop: [0.76, 0.36, 1, 0.64], sz: 0.6 },
+    'ZIPAIR Tokyo': { bg: '#1f2a2c', src: T_ + 'ZG.png', crop: [0, 0.35, 1, 0.65], sz: 0.75, tint: '#ffffff' }, 'HK Express': { bg: '#6c2c91', src: T_ + 'UO.png', crop: [0, 0.35, 1, 0.65], sz: 0.75, tint: '#ffffff' },
+    'Greater Bay Airlines': { bg: '#2aa7a4', src: T_ + 'HB.png', crop: [0, 0.32, 0.2, 0.64], sz: 0.6, tint: '#ffffff' }, 'Scoot': { bg: '#ffe600', src: T_ + 'TR.png', crop: [0.05, 0.1, 0.95, 0.9], sz: 0.75 },
+    'AirAsia X': { paint: (c, w, h) => { c.fillStyle = '#e30613'; c.fillRect(0, 0, w, h); c.save(); c.translate(w * 0.42, h * 0.47); c.rotate(-0.25); c.fillStyle = '#fff'; c.font = 'italic 900 ' + Math.round(h * 0.15) + 'px "Brush Script MT", "Segoe Script", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AirAsia', 0, 0); c.restore(); } }, 'Thai AirAsia': { paint: (c, w, h) => { c.fillStyle = '#e30613'; c.fillRect(0, 0, w, h); c.save(); c.translate(w * 0.42, h * 0.47); c.rotate(-0.25); c.fillStyle = '#fff'; c.font = 'italic 900 ' + Math.round(h * 0.15) + 'px "Brush Script MT", "Segoe Script", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AirAsia', 0, 0); c.restore(); } },
+    'Thai AirAsia X': { paint: (c, w, h) => { c.fillStyle = '#e30613'; c.fillRect(0, 0, w, h); c.save(); c.translate(w * 0.42, h * 0.47); c.rotate(-0.25); c.fillStyle = '#fff'; c.font = 'italic 900 ' + Math.round(h * 0.15) + 'px "Brush Script MT", "Segoe Script", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AirAsia', 0, 0); c.restore(); } }, 'Philippines AirAsia': { paint: (c, w, h) => { c.fillStyle = '#e30613'; c.fillRect(0, 0, w, h); c.save(); c.translate(w * 0.42, h * 0.47); c.rotate(-0.25); c.fillStyle = '#fff'; c.font = 'italic 900 ' + Math.round(h * 0.15) + 'px "Brush Script MT", "Segoe Script", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AirAsia', 0, 0); c.restore(); } },
+    'Cebu Pacific': { bg: '#ffffff', src: T_ + '5J.png', crop: [0, 0.36, 0.3, 0.6], sz: 0.6 }, 'VietJet Air': { bg: '#e5002b', src: T_ + 'VJ.png', crop: [0, 0.35, 1, 0.65], sz: 0.8, tint: '#ffd600' },
+    'Thai VietJet Air': { bg: '#e5002b', src: T_ + 'VZ.png', crop: [0, 0.35, 1, 0.65], sz: 0.8, tint: '#ffd600' }, 'Thai Lion Air': { bg: '#ffffff', src: T_ + 'SL.png', crop: [0.44, 0.33, 0.64, 0.67], sz: 0.6 },
+    'Tigerair Taiwan': { bg: '#ffffff', src: T_ + 'IT.png', crop: [0, 0.28, 1, 0.72], sz: 0.78 }, 'Batik Air Malaysia': { bg: '#a5141c', src: T_ + 'OD.png', crop: [0, 0.3, 1, 0.7], sz: 0.78, tint: '#ffffff' },
+    'Atlas Air': { bg: '#ffffff', src: T_ + '5Y.png', crop: [0.55, 0.25, 1, 0.75], sz: 0.65 }, 'Kalitta Air': { bg: '#ffffff', src: T_ + 'K4.png', crop: [0, 0.4, 1, 0.6], sz: 0.8 },
+    'Ethiopian Airlines': { paint: (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); [['#078930', 0.18], ['#fcdd09', 0.34], ['#da121a', 0.5]].forEach(([col, y]) => { c.save(); c.translate(w * 0.5, h * y); c.rotate(-0.85); c.fillStyle = col; c.fillRect(-w, -h * 0.07, w * 2, h * 0.14); c.restore(); }); } },
+    'Air Tahiti Nui': { bg: '#2f7bc4', src: T_ + 'TN.png', crop: [0.82, 0.4, 1, 0.62], sz: 0.6 }, 'Tianjin Airlines': { bg: '#ffffff', src: T_ + 'GS.png', crop: [0, 0.4, 0.2, 0.62], sz: 0.55 },
+    'Royal Brunei Airlines': { bg: '#f7d417', src: T_ + 'BI.png', crop: [0.43, 0.27, 0.53, 0.43], sz: 0.5 }, 'Uzbekistan Airways': { bg: '#ffffff', src: T_ + 'HY.png', crop: [0, 0.38, 0.22, 0.62], sz: 0.55 },
+    'Air Astana': { bg: '#1c2b64', src: T_ + 'KC.png', crop: [0, 0.38, 0.2, 0.62], sz: 0.55, tint: '#c9a46a' }, 'China Cargo Airlines': { bg: '#ffffff', src: T_ + 'CK.png', crop: [0, 0.36, 0.26, 0.64], sz: 0.6 },
+    'Nippon Cargo Airlines': { bg: '#0a2c6b', src: T_ + 'KZ.png', crop: [0, 0.26, 1, 0.62], sz: 0.7, tint: '#ffffff' }, 'Air Hong Kong': { bg: '#ffffff', src: T_ + 'LD.png', crop: [0, 0.38, 1, 0.62], sz: 0.66 },
+  };
+  Object.assign(TAIL_ART, { 'ANA Wings': TAIL_ART.ANA, 'ANA Cargo': TAIL_ART.ANA, 'JAL Cargo': TAIL_ART.JAL, 'J-Air': TAIL_ART.JAL, 'JTA': TAIL_ART.JAL,
+    'Cathay Cargo': TAIL_ART['Cathay Pacific'], 'Atlas Air (for JAL)': TAIL_ART['Atlas Air'], 'Atlas Air (for NCA)': TAIL_ART['Atlas Air'] });
+  const imgCache = {};
+  const loadImg = src => imgCache[src] || (imgCache[src] = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }));
+  // texture laid over the fin's rectangle (u: rear → front, v: root → tip); finAsp = fin width / height in world units
+  function tailTexture(art, finAsp) {
+    const W2 = 512, H2 = 512;
+    const t = canvasTex(W2, H2, (c, w, h) => { if (art.paint) art.paint(c, w, h); else { c.fillStyle = art.bg || '#334155'; c.fillRect(0, 0, w, h); }
+      if (art.band) { c.fillStyle = art.band; c.fillRect(0, h * 0.7, w, h * 0.06); c.fillRect(0, h * 0.8, w, h * 0.03); } });
+    if (art.src) loadImg(art.src).then(im => {
+      if (!im) return;
+      const c = t.image.getContext('2d'), iw = im.naturalWidth || 256, ih = im.naturalHeight || 256;
+      if (art.full) {                                       // the image is the whole tail: stretch over the upper fin, keeping it square in world units
+        const ww = W2 * 0.9, hh = Math.min(H2, ww * finAsp); c.drawImage(im, W2 * 0.06, 0, ww, hh);
+      } else {
+        const [x0, y0, x1, y1] = art.crop || [0, 0, 1, 1], sw = (x1 - x0) * iw, sh = (y1 - y0) * ih;
+        let src = im, sx = x0 * iw, sy = y0 * ih;
+        if (art.knock || art.keyOut) {
+          const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(sw)); o.height = Math.max(1, Math.round(sh)); const oc = o.getContext('2d'); oc.drawImage(im, sx, sy, sw, sh, 0, 0, o.width, o.height);
+          const d = oc.getImageData(0, 0, o.width, o.height), px = d.data, tc = art.knock ? new THREE.Color(art.knock) : null;
+          for (let i = 0; i < px.length; i += 4) { const lum = (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]) / 255, a = Math.max(0, Math.min(1, art.knock ? (0.88 - lum) / 0.2 : (0.86 - lum) / 0.06));
+            if (tc) { px[i] = tc.r * 255; px[i + 1] = tc.g * 255; px[i + 2] = tc.b * 255; } px[i + 3] = px[i + 3] * a; }
+          oc.putImageData(d, 0, 0); src = o; sx = 0; sy = 0;
+        } else if (art.tint) { const o = document.createElement('canvas'); o.width = Math.max(1, sw); o.height = Math.max(1, sh); const oc = o.getContext('2d'); oc.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh); oc.globalCompositeOperation = 'source-in'; oc.fillStyle = art.tint; oc.fillRect(0, 0, sw, sh); src = o; sx = 0; sy = 0; }
+        // fit into the widest part of the upper fin: box sz × fin width, aspect kept in world units (canvas y is stretched by finAsp)
+        const k = art.sz || 0.6, maxW = W2 * k * 0.82, maxH = H2 * k * 0.95, wAsp = sw / sh;
+        let dw = maxW, dh = dw / wAsp * finAsp; if (dh > maxH) { dh = maxH; dw = dh * wAsp / finAsp; }
+        c.drawImage(src, sx, sy, sw, sh, W2 * 0.43 - dw / 2, H2 * 0.47 - dh / 2, dw, dh);
+      }
+      t.needsUpdate = true;
+    });
+    return t;
+  }
   const liveryCache = {};
-  function tailMaterial(livery, key) {
-    const k = livery + '|' + key;
+  function tailMaterial(livery, key, airline) {
+    const art = TAIL_ART[airline] || TAIL_ART[livery], k = (art ? (TAIL_ART[airline] ? airline : livery) : livery) + '|' + key;
     if (liveryCache[k]) return liveryCache[k];
     const geo = aircraftGeometry(key), { finX0, finX1, finH } = geo.userData;
     let m;
-    if (livery === 'JAL') {           // white fin with a red circle
+    if (art) {
+      const t = tailTexture(art, (finX1 - finX0) / finH);
+      t.repeat.set(1 / (finX1 - finX0), 1 / finH); t.offset.set(-finX0 / (finX1 - finX0), 0);
+      m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.1 });
+    } else if (livery === 'JAL') {           // white fin with a red circle
       const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#C8102E'; c.beginPath(); c.arc(w * 0.47, h * 0.42, w * 0.21, 0, Math.PI * 2); c.fill(); });
       t.repeat.set(1 / (finX1 - finX0), 1 / finH); t.offset.set(-finX0 / (finX1 - finX0), 0);
       m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.1 });
@@ -1920,9 +2024,9 @@ export function createTerminal3D(container, opts = {}) {
     }
     return (liveryCache[k] = m);
   }
-  function makeAircraft(key, livery) {
+  function makeAircraft(key, livery, airline) {
     const geo = aircraftGeometry(key);
-    const mesh = new THREE.Mesh(geo, [mats.acWhite, tailMaterial(livery, key), mats.acGrey]);
+    const mesh = new THREE.Mesh(geo, [mats.acWhite, tailMaterial(livery, key, airline), mats.acGrey]);
     mesh.castShadow = true;
     const g = new THREE.Group(); g.add(mesh); mesh.position.y = geo.userData.gearY;
     g.scale.setScalar(acScale);
@@ -2738,7 +2842,7 @@ export function createTerminal3D(container, opts = {}) {
     state.plan.moves.forEach(it => { if (inWin(min, it.s, it.e) && visibleCarrier(it)) want.set(it.id, it); });
     active.forEach((a, id) => { if (!want.has(id)) { aircraftGroup.remove(a.obj); active.delete(id); } });
     want.forEach((it, id) => {
-      if (!active.has(id)) { const obj = makeAircraft(it.spec, it.livery); obj.userData.flight = it; aircraftGroup.add(obj); active.set(id, { obj, it }); }
+      if (!active.has(id)) { const obj = makeAircraft(it.spec, it.livery, it.airline || it.carrier); obj.userData.flight = it; aircraftGroup.add(obj); active.set(id, { obj, it }); }
     });
     active.forEach(({ obj, it }) => (it.phase ? placeMove : placeGround)(obj, it, min));
     gse.update(min, active, gateByNum);
@@ -3117,6 +3221,7 @@ export function createTerminal3D(container, opts = {}) {
       state.simTime = d.getTime() - 9 * 3600000 + m * 60000; state.live = false; updateSky(); refreshTraffic();
     },
     get state() { return state; },
+    _tailArt: TAIL_ART, _tailTexture: (a, asp) => tailTexture(a, asp),
     setFly: on => setFly(on), get flying() { return fly.on; }, flyPad: (k, down) => { if (down) fly.pad.add(k); else fly.pad.delete(k); },
     lookAt: (px, py, pz, tx, tz) => flyTo(new THREE.Vector3(px, py, pz), new THREE.Vector3(tx, 0, tz), 900),
     _taxi: TAXI, _along: alongPath, _scene: scene,
