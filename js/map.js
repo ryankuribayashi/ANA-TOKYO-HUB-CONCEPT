@@ -120,7 +120,7 @@ function initMiniMap() {
         dragging: false, doubleClickZoom: false, attributionControl: false,
         preferCanvas: true,
     }).setView([25, 140], 2);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom:19 }).addTo(miniMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:16, attribution:'Tiles &copy; Esri' }).addTo(miniMap);
 }
 
 function updateMiniMap(fromCode, toCode) {
@@ -159,7 +159,7 @@ function initHubMap() {
         dragging: false, doubleClickZoom: false, attributionControl: false,
         preferCanvas: true,
     }).setView([30, 140], 2);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom:19 }).addTo(hubMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:16, attribution:'Tiles &copy; Esri' }).addTo(hubMap);
 
     L.marker([HUB.lat, HUB.lng], { icon: markerIcon('#C9A84C', true) }).addTo(hubMap);
 
@@ -186,7 +186,7 @@ function initResultsMap(fromCode, toCode) {
         attributionControl: false, preferCanvas: true,
     }).setView([30, 160], 2);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom:19 }).addTo(resultsMap);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:16, attribution:'Tiles &copy; Esri' }).addTo(resultsMap);
     drawRouteOnMap(resultsMap, resultsLayers, fromCode, toCode);
 }
 

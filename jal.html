@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/styles.css?v=6">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <style>
 :root { --jal-red: #C8102E; --jal-red-dark: #8C0A20; --jal-navy: #0A1628; }
@@ -40,16 +40,31 @@ body { background: var(--off-white, #FAF9F5); }
 @media (max-width: 900px) { .jal-nav-links { display: none; } .jal-nav-hamburger { display: flex; } .ow-text { display: none; } }
 
 /* ── Hero ── */
-.jal-hero { position: relative; min-height: 640px; display: flex; align-items: center; padding: 140px 24px 60px; overflow: hidden; }
-.jal-hero-bg { position: absolute; inset: 0; z-index: 0; background: linear-gradient(160deg, var(--jal-navy) 0%, #2b0810 55%, #4a0f1c 100%); }
-.jal-hero-bg::after { content:''; position: absolute; inset: 0; background: radial-gradient(ellipse at 75% 20%, rgba(200,16,46,0.28) 0%, transparent 55%); }
+.jal-hero { position: relative; min-height: 760px; display: flex; align-items: flex-end; padding: 150px 24px 72px; overflow: hidden; background: var(--jal-navy); }
+.jal-hero-bg { position: absolute; inset: 0; z-index: 0; }
+.jal-hero-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease; transform: scale(1.06); }
+.jal-hero-slide.on { opacity: 1; animation: jalKen 14s ease-out forwards; }
+@keyframes jalKen { from { transform: scale(1.06); } to { transform: scale(1); } }
+.jal-hero-bg::after { content:''; position: absolute; inset: 0; background:
+  linear-gradient(90deg, rgba(10,22,40,0.95) 0%, rgba(10,22,40,0.82) 32%, rgba(10,22,40,0.35) 58%, rgba(10,22,40,0.08) 100%),
+  linear-gradient(0deg, rgba(10,22,40,0.85) 0%, rgba(10,22,40,0) 45%),
+  linear-gradient(180deg, rgba(10,22,40,0.55) 0%, rgba(10,22,40,0) 22%); }
+@media (prefers-reduced-motion: reduce) { .jal-hero-slide.on { animation: none; transform: none; } }
 .jal-hero-content { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; width: 100%; }
-.jal-hero-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: var(--jal-red); text-transform: uppercase; margin-bottom: 16px; }
-.jal-hero-title { font-size: clamp(34px, 5vw, 58px); font-weight: 900; color: #fff; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 18px; max-width: 760px; }
-.jal-hero-sub { font-size: 15px; color: rgba(255,255,255,0.62); max-width: 560px; line-height: 1.7; margin-bottom: 40px; }
+.jal-hero-tag { display: flex; align-items: center; gap: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.24em; color: rgba(255,255,255,0.75); text-transform: uppercase; margin-bottom: 18px; }
+.jal-hero-tag::before { content: ''; width: 32px; height: 2px; background: var(--jal-red); }
+.jal-hero-title { font-size: clamp(38px, 5.4vw, 68px); font-weight: 800; color: #fff; letter-spacing: -0.035em; line-height: 1.04; margin-bottom: 10px; max-width: 760px; }
+.jal-hero-jp { font-family: 'Noto Sans JP', sans-serif; font-size: clamp(15px, 1.5vw, 19px); font-weight: 300; color: rgba(255,255,255,0.8); letter-spacing: 0.18em; margin-bottom: 18px; }
+.jal-hero-sub { font-size: 15.5px; color: rgba(255,255,255,0.72); max-width: 520px; line-height: 1.7; margin-bottom: 36px; }
+.jal-hero-sub b { color: #fff; font-weight: 700; }
+.jal-hero-credit { position: absolute; right: 18px; bottom: 12px; z-index: 2; font-size: 10px; color: rgba(255,255,255,0.45); max-width: 46%; text-align: right; }
+.jal-hero-credit a { color: rgba(255,255,255,0.6); text-decoration: none; }
+.jal-hero-dots { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.jal-hero-dots button { width: 3px; height: 26px; border: none; padding: 0; border-radius: 2px; background: rgba(255,255,255,0.3); cursor: pointer; transition: background .3s, height .3s; }
+.jal-hero-dots button.on { background: #fff; height: 40px; }
 
 /* ── Search widget ── */
-.jal-search { background: #fff; border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.35); padding: 22px 22px 18px; max-width: 900px; }
+.jal-search { background: rgba(255,255,255,0.97); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,0.45); padding: 20px 22px 16px; max-width: 920px; border-top: 3px solid var(--jal-red); }
 .jal-search-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
 .jal-search-field { flex: 1; min-width: 160px; position: relative; }
 .jal-search-field label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #9CA3AF; margin-bottom: 6px; }
@@ -97,49 +112,153 @@ body { background: var(--off-white, #FAF9F5); }
 .jal-dom-note { grid-column: 1 / -1; margin-top: 14px; font-size: 12px; color: #6B7280; }
 .jal-dom-note a { color: var(--jal-red); font-weight: 700; text-decoration: none; }
 
-/* ── Network section ── */
-.jal-network { padding: 64px 24px; background: #fff; }
-.jal-network-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-.jal-network-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; color: var(--jal-red); text-transform: uppercase; margin-bottom: 14px; }
-.jal-network h2 { font-size: clamp(26px, 3.2vw, 38px); font-weight: 900; color: var(--jal-navy); letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 16px; }
-.jal-network p { font-size: 14.5px; color: #4B5563; line-height: 1.75; margin-bottom: 12px; }
-.jal-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-@media (min-width: 1100px) { .jal-stats-grid { grid-template-columns: repeat(3, 1fr); } }
-.jal-stat-card { background: #FBF3F3; border: 1px solid #F3E4E5; border-radius: 10px; padding: 20px; }
-.jal-stat-num { font-size: 30px; font-weight: 900; color: var(--jal-red); letter-spacing: -0.02em; }
-.jal-stat-label { font-size: 11.5px; color: #6B7280; font-weight: 600; margin-top: 4px; }
+/* ── Stats band ── */
+.jal-band { background: var(--jal-navy); color: #fff; padding: 0 24px; position: relative; }
+.jal-band-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.jal-band-item { padding: 30px 22px; border-left: 1px solid rgba(255,255,255,0.09); }
+.jal-band-item:last-child { border-right: 1px solid rgba(255,255,255,0.09); }
+.jal-band-num { font-size: 34px; font-weight: 300; letter-spacing: -0.03em; line-height: 1; }
+.jal-band-num em { font-style: normal; color: var(--jal-red); font-weight: 700; font-size: 22px; margin-left: 2px; }
+.jal-band-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-top: 10px; }
+.jal-stat-sub { font-size: 11px; color: rgba(255,255,255,0.38); margin-top: 4px; }
+
+/* ── Section heads ── */
+.jal-sec { padding: 88px 24px; }
+.jal-sec-inner { max-width: 1200px; margin: 0 auto; }
+.jal-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
+.jal-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; color: var(--jal-red); text-transform: uppercase; margin-bottom: 12px; }
+.jal-eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--jal-red); }
+.jal-h2 { font-size: clamp(28px, 3.2vw, 42px); font-weight: 800; color: var(--jal-navy); letter-spacing: -0.03em; line-height: 1.12; }
+.jal-h2-jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 300; font-size: 14px; color: #9CA3AF; letter-spacing: 0.16em; margin-top: 8px; }
+.jal-more { font-size: 13px; font-weight: 700; color: var(--jal-navy); text-decoration: none; white-space: nowrap; border-bottom: 2px solid var(--jal-red); padding-bottom: 3px; }
+.jal-more:hover { color: var(--jal-red); }
+
+/* ── Destinations ── */
+.jal-dests { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 250px 250px; gap: 16px; }
+.jal-dest { position: relative; overflow: hidden; border-radius: 4px; text-decoration: none; color: #fff; display: flex; align-items: flex-end; padding: 22px; background: #1a2a4a; }
+.jal-dest:first-child { grid-row: span 2; }
+.jal-dest-img { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform 0.8s cubic-bezier(.2,.7,.2,1); }
+.jal-dest:hover .jal-dest-img { transform: scale(1.06); }
+.jal-dest::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,22,40,0.85) 0%, rgba(10,22,40,0.15) 50%, rgba(10,22,40,0) 100%); }
+.jal-dest-body { position: relative; z-index: 1; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.jal-dest-country { font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+.jal-dest-city { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; }
+.jal-dest:first-child .jal-dest-city { font-size: 38px; }
+.jal-dest-meta { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+.jal-dest-fare { text-align: right; white-space: nowrap; }
+.jal-dest-fare small { display: block; font-size: 10.5px; color: rgba(255,255,255,0.65); }
+.jal-dest-fare b { font-size: 20px; font-weight: 800; }
+
+/* ── Strategy split ── */
+.jal-split { background: #F4F2EC; }
+.jal-split-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.jal-split-img { position: relative; aspect-ratio: 4 / 3.4; border-radius: 4px; overflow: hidden; box-shadow: 0 30px 60px rgba(10,22,40,0.18); }
+.jal-split-img img { width: 100%; height: 100%; object-fit: cover; object-position: 55% center; display: block; }
+.jal-split-img figcaption { position: absolute; left: 0; bottom: 0; right: 0; padding: 28px 18px 12px; font-size: 10px; color: rgba(255,255,255,0.7); background: linear-gradient(0deg, rgba(0,0,0,0.55), transparent); }
+.jal-split-img figcaption a { color: inherit; }
+.jal-split-badge { position: absolute; top: 18px; left: 18px; background: var(--jal-red); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 11px; border-radius: 2px; }
+.jal-split p { font-size: 15px; color: #4B5563; line-height: 1.8; margin-top: 16px; }
+.jal-split-points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 0; }
+.jal-split-points li { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: baseline; padding: 14px 0; border-top: 1px solid #E2DED3; }
+.jal-split-points li:last-child { border-bottom: 1px solid #E2DED3; }
+.jal-split-points .n { font-size: 26px; font-weight: 800; color: var(--jal-red); letter-spacing: -0.02em; }
+.jal-split-points .t { font-size: 13.5px; color: #374151; line-height: 1.55; }
+.jal-split-points .t b { color: var(--jal-navy); }
+.jal-dom-note { margin-top: 22px; font-size: 12px; color: #6B7280; }
+.jal-dom-note a { color: var(--jal-red); font-weight: 700; text-decoration: none; }
+
+/* ── Partners ── */
+.jal-partners-strip { padding: 72px 24px 0; background: #fff; border-top: 1px solid #EEE; }
+.jal-partners-strip .jal-sec-inner { display: grid; grid-template-columns: 260px 1fr; gap: 40px; align-items: center; }
+.jal-partner-logos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.jal-partner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #ECEAE4; border-radius: 4px; font-size: 13px; font-weight: 600; color: var(--jal-navy); background: #fff; transition: border-color .2s, box-shadow .2s; }
+.jal-partner:hover { border-color: #D9D5CA; box-shadow: 0 6px 18px rgba(10,22,40,0.06); }
+.jal-partner img { width: 30px; height: 30px; object-fit: contain; flex: 0 0 30px; }
+@media (max-width: 760px) { .jal-partner-logos { grid-template-columns: repeat(2, 1fr); } }
+.jal-partners-strip p { font-size: 13px; color: #6B7280; line-height: 1.6; margin-top: 8px; }
 
 /* ── Explore cards ── */
-.jal-explore { padding: 0 24px 72px; background: #fff; }
-.jal-explore-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.jal-explore-card {
-  position: relative; border-radius: 12px; overflow: hidden; height: 260px; text-decoration: none;
-  display: flex; align-items: flex-end; padding: 24px; transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-.jal-explore-card:hover { transform: translateY(-4px); box-shadow: 0 20px 48px rgba(200,16,46,0.2); }
-.jec-dest { background: linear-gradient(160deg, #1a2a4a 0%, #263b6e 60%, #37517e 100%); }
-.jec-fleet { background: linear-gradient(160deg, #2b0d14 0%, #6e1a29 60%, #8c0a20 100%); }
-.jal-explore-card::before { content:''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 55%); }
-.jec-content { position: relative; z-index: 1; }
-.jec-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 6px; display: block; }
-.jec-title { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -0.02em; }
-.jec-sub { font-size: 12.5px; color: rgba(255,255,255,0.65); margin-top: 6px; }
-.jec-arrow { position: absolute; top: 20px; right: 20px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.14); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+.jal-explore { padding: 0 24px 96px; background: #fff; }
+.jal-explore-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.jal-explore-card { position: relative; border-radius: 4px; overflow: hidden; height: 340px; text-decoration: none; display: flex; align-items: flex-end; padding: 26px; background: var(--jal-navy); }
+.jec-img { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform 0.8s cubic-bezier(.2,.7,.2,1); }
+.jal-explore-card:hover .jec-img { transform: scale(1.05); }
+.jal-explore-card::before { content:''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgba(10,22,40,0.92) 0%, rgba(10,22,40,0.25) 60%, rgba(10,22,40,0.1) 100%); }
+.jec-content { position: relative; z-index: 2; }
+.jec-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.6); margin-bottom: 8px; display: block; }
+.jec-title { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+.jec-sub { font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 8px; line-height: 1.55; }
+.jec-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12.5px; font-weight: 700; color: #fff; }
+.jec-cta::after { content: '→'; transition: transform .2s; }
+.jal-explore-card:hover .jec-cta::after { transform: translateX(4px); }
 
-.jal-footer { background: var(--jal-navy); padding: 32px 24px; text-align: center; }
-.jal-footer p { font-size: 12px; color: rgba(255,255,255,0.4); }
-.jal-footer a { color: rgba(255,255,255,0.7); text-decoration: none; }
+.promo-section.promo-jal { background: #fff; padding: 0 0 96px; }
+.promo-section.promo-jal .container { max-width: 1248px; }
+
+/* ── On board ── */
+.jal-onboard { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; }
+.jal-ob { position: relative; margin: 0; height: 440px; border-radius: 4px; overflow: hidden; color: #fff; display: flex; align-items: flex-end; background: var(--jal-navy); }
+.jal-ob img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s cubic-bezier(.2,.7,.2,1); }
+.jal-ob:hover img { transform: scale(1.05); }
+.jal-ob::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,22,40,0.9) 0%, rgba(10,22,40,0.2) 50%, rgba(10,22,40,0) 100%); }
+.jal-ob-body { position: relative; z-index: 1; padding: 26px 26px 34px; }
+.jal-ob-k { font-size: 10.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #F3A3A6; }
+.jal-ob-t { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; }
+.jal-ob-d { font-size: 13px; color: rgba(255,255,255,0.75); line-height: 1.55; margin-top: 8px; max-width: 360px; }
+.jal-ob-credit { position: absolute; z-index: 1; right: 10px; bottom: 8px; font-size: 9.5px; color: rgba(255,255,255,0.5); }
+.jal-ob-credit a { color: inherit; }
+@media (max-width: 900px) { .jal-onboard { grid-template-columns: 1fr; } .jal-ob { height: 320px; } }
+
+/* ── Fuji band ── */
+.jal-fuji { position: relative; height: 440px; display: flex; align-items: center; overflow: hidden; color: #fff; padding: 0 24px; }
+.jal-fuji-img { position: absolute; inset: 0; background: url('assets/fuji.jpg') center 58%/cover no-repeat; }
+.jal-fuji::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,22,40,0.8) 0%, rgba(10,22,40,0.35) 55%, rgba(10,22,40,0.05) 100%); }
+.jal-fuji-inner { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; width: 100%; }
+.jal-fuji-jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 300; font-size: clamp(30px, 4.4vw, 56px); letter-spacing: 0.14em; }
+.jal-fuji-en { font-size: 15px; color: rgba(255,255,255,0.8); margin-top: 12px; }
+.jal-fuji-cta { display: inline-block; margin-top: 26px; background: var(--jal-red); color: #fff; font-weight: 700; font-size: 13px; padding: 12px 22px; border-radius: 3px; text-decoration: none; }
+.jal-fuji-cta:hover { background: var(--jal-red-dark); }
+.jal-fuji-credit { position: absolute; right: 16px; bottom: 10px; z-index: 1; font-size: 10px; color: rgba(255,255,255,0.55); }
+.jal-fuji-credit a { color: inherit; }
+
+/* ── Footer ── */
+.jal-footer { background: #070F1D; color: rgba(255,255,255,0.6); padding: 64px 24px 28px; }
+.jal-footer-inner { max-width: 1200px; margin: 0 auto; }
+.jal-footer-top { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 40px; padding-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.jal-footer-brand p { font-size: 12.5px; line-height: 1.7; margin-top: 16px; max-width: 300px; }
+.jal-footer h4 { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; margin: 0 0 14px; }
+.jal-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.jal-footer a { font-size: 13px; color: rgba(255,255,255,0.6); text-decoration: none; }
 .jal-footer a:hover { color: #fff; }
+.jal-footer-bottom { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-top: 22px; font-size: 11px; color: rgba(255,255,255,0.35); }
 
-@media (max-width: 900px) {
-  .jal-network-inner { grid-template-columns: 1fr; }
+@media (max-width: 1000px) {
+  .jal-band-inner { grid-template-columns: repeat(3, 1fr); }
+  .jal-band-item:nth-child(n+4) { border-top: 1px solid rgba(255,255,255,0.09); }
+  .jal-split-inner { grid-template-columns: 1fr; gap: 36px; }
   .jal-explore-inner { grid-template-columns: 1fr; }
+  .jal-explore-card { height: 240px; }
+  .jal-partners-strip .jal-sec-inner { grid-template-columns: 1fr; }
+  .jal-footer-top { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .jal-dests { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 220px; }
+  .jal-dest:first-child { grid-row: auto; }
+  .jal-dest-city, .jal-dest:first-child .jal-dest-city { font-size: 26px; }
+  .jal-partner-logos { grid-template-columns: repeat(3, 1fr); }
+  .jal-hero-dots { display: none; }
 }
 @media (max-width: 640px) {
   .jal-hero { padding: 110px 16px 40px; min-height: auto; }
   .jal-search { padding: 16px; }
   .jal-search-row { flex-direction: column; align-items: stretch; }
   .jal-search-btn { width: 100%; justify-content: center; }
+  .jal-band-inner { grid-template-columns: 1fr 1fr; }
+  .jal-band-item { padding: 22px 14px; border-top: 1px solid rgba(255,255,255,0.09); }
+  .jal-sec { padding: 60px 16px; }
+  .jal-sec-head { flex-direction: column; align-items: flex-start; }
+  .jal-footer-top { grid-template-columns: 1fr; }
+  .jal-hero-credit { max-width: 90%; }
 }
 </style>
 <script src="js/gateway.js?v=4" data-carrier="JAL"></script>
@@ -178,11 +297,18 @@ body { background: var(--off-white, #FAF9F5); }
 
 <!-- Hero + search -->
 <section class="jal-hero">
-  <div class="jal-hero-bg"></div>
+  <div class="jal-hero-bg" id="jalHeroBg">
+    <div class="jal-hero-slide on" style="background-image:url('assets/fleet-jal-789.jpg');background-position:70% 50%"></div>
+    <div class="jal-hero-slide" style="background-image:url('assets/fleet-jal-a351.jpg');background-position:62% 60%"></div>
+    <div class="jal-hero-slide" style="background-image:url('assets/fleet-jal-a359.jpg');background-position:65% 55%"></div>
+  </div>
+  <div class="jal-hero-dots" id="jalHeroDots"></div>
+  <div class="jal-hero-credit" id="jalHeroCredit"></div>
   <div class="jal-hero-content">
-    <div class="jal-hero-tag">JAPAN AIRLINES · TOKYO MEGA HUB</div>
-    <h1 class="jal-hero-title">A Leaner Network.<br>The Same Hub.</h1>
-    <p class="jal-hero-sub">JAL now flies to <span data-jstat="international">73</span> international destinations from the Tokyo Mega Hub — more than ANA's <span data-astat="international">66</span> — built Turkish Airlines-style: widebody depth on the routes that matter, and a dedicated A321XLR narrowbody fleet reaching <span data-jstat="xlrOnly">8</span> secondary cities ANA doesn't fly at all.</p>
+    <div class="jal-hero-tag">Japan Airlines · International</div>
+    <h1 class="jal-hero-title">The world,<br>from Tokyo.</h1>
+    <div class="jal-hero-jp">東京から、世界へ。</div>
+    <p class="jal-hero-sub"><b><span data-jstat="international">73</span> international destinations</b> from the Tokyo Mega Hub — with JAL's Japan network and oneworld partners on one ticket.</p>
 
     <div class="jal-search" id="jalSearch">
       <div class="jal-trip-tabs">
@@ -243,62 +369,142 @@ body { background: var(--off-white, #FAF9F5); }
   </div>
 </section>
 
-<!-- Network summary -->
-<section class="jal-network">
-  <div class="jal-network-inner">
-    <div>
-      <div class="jal-network-tag">The JAL Strategy</div>
-      <h2>Fewer Routes,<br>Sharper Focus</h2>
-      <p>Where ANA went Emirates-style — fewer routes, deeper frequency, all-widebody doctrine — JAL took the Turkish Airlines path: match ANA's frequency on the widebody routes that carry the real demand, then reach another <span data-jstat="xlrOnly">8</span> cities on a dedicated A321XLR narrowbody fleet that ANA's widebody-only network simply can't justify. The result is JAL's first-ever lead in international destinations: <span data-jstat="international">73</span> to ANA's <span data-astat="international">66</span>.</p>
-      <p>Everywhere else in secondary Greater China and at Manila and Taipei, JAL runs deliberately thinner than ANA — a supporting role inside the same hub, not a second hub-building push.</p>
+<!-- Network numbers: computed live from the timetable (js/journeys.js); values below are the fallback -->
+<section class="jal-band">
+  <div class="jal-band-inner">
+    <div class="jal-band-item"><div class="jal-band-num" data-jstat="international">73</div><div class="jal-band-label">Destinations</div><div class="jal-stat-sub" data-jstat-sub="international">in 31 countries &amp; territories</div></div>
+    <div class="jal-band-item"><div class="jal-band-num" data-jstat="intlWeeklyJapan">707</div><div class="jal-band-label">Flights a week</div><div class="jal-stat-sub">international, from Japan</div></div>
+    <div class="jal-band-item"><div class="jal-band-num" data-jstat="intlDailyJapan">101</div><div class="jal-band-label">Daily departures</div><div class="jal-stat-sub" data-jstat-sub="intlDailyJapan">from the Tokyo Mega Hub</div></div>
+    <div class="jal-band-item"><div class="jal-band-num" data-jstat="fleet">181</div><div class="jal-band-label">Aircraft</div><div class="jal-stat-sub" data-jstat-sub="fleet">5 types · Airbus + Boeing</div></div>
+    <div class="jal-band-item"><div class="jal-band-num" data-jstat="partnerCount">12</div><div class="jal-band-label">oneworld partners</div><div class="jal-stat-sub">bookable on one ticket</div></div>
+  </div>
+</section>
+
+<!-- Destinations (fares from JAL_SCHEDULE, filled in by the script below) -->
+<section class="jal-sec" style="background:#fff;padding-bottom:96px">
+  <div class="jal-sec-inner">
+    <div class="jal-sec-head">
+      <div><div class="jal-eyebrow">Destinations</div><h2 class="jal-h2">Where will you go next?</h2><div class="jal-h2-jp">人気の就航地</div></div>
+      <a class="jal-more" href="jal-destinations.html">All <span data-jstat="international">73</span> destinations</a>
     </div>
-    <!-- computed live from the timetable (js/journeys.js); values below are the fallback -->
-    <div class="jal-stats-grid">
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="international">73</div><div class="jal-stat-label">International Destinations</div><div class="jal-stat-sub" data-jstat-sub="international">in 31 countries &amp; territories</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="intlWeeklyJapan">707</div><div class="jal-stat-label">Weekly International Flights</div><div class="jal-stat-sub">departing Tokyo</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="intlDailyJapan">101</div><div class="jal-stat-label">Daily International Departures</div><div class="jal-stat-sub" data-jstat-sub="intlDailyJapan">from the Tokyo Mega Hub</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="fleet">181</div><div class="jal-stat-label">International Fleet</div><div class="jal-stat-sub" data-jstat-sub="fleet">5 types · Airbus + Boeing</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num" data-jstat="xlrOnly">8</div><div class="jal-stat-label">A321XLR-Only Cities</div><div class="jal-stat-sub">secondary cities ANA doesn't fly</div></div>
-      <div class="jal-stat-card"><div class="jal-stat-num">oneworld</div><div class="jal-stat-label">Alliance Membership</div><div class="jal-stat-sub" data-jstat-sub="partners">12 partner airlines bookable here</div></div>
-    </div>
-    <p class="jal-dom-note">Domestic flights within Japan aren't included here. <a href="https://www.jal.co.jp/jp/en/dom/" rel="noopener">JAL Domestic on jal.co.jp ↗</a> · <a href="jal.html?gateway">Switch website</a></p>
+    <div class="jal-dests" id="jalDests"></div>
   </div>
 </section>
 
 <!-- Promotions (js/promos.js: fares from the timetable) -->
 <section class="promo-section promo-jal">
   <div class="container">
-    <span class="section-tag">OFFERS</span>
-    <h2 class="section-title promo-h">Fares worth the trip</h2>
+    <div class="jal-sec-head" style="max-width:1200px;margin:0 auto 32px">
+      <div><div class="jal-eyebrow">Offers</div><h2 class="jal-h2">Fares worth the trip</h2><div class="jal-h2-jp">おすすめ運賃</div></div>
+    </div>
     <div id="promoMount"></div>
   </div>
 </section>
 
+<!-- On board -->
+<section class="jal-sec" style="background:#fff">
+  <div class="jal-sec-inner">
+    <div class="jal-sec-head">
+      <div><div class="jal-eyebrow">On board</div><h2 class="jal-h2">The JAL way to fly</h2><div class="jal-h2-jp">JALの空の旅</div></div>
+      <a class="jal-more" href="jal-fleet.html">Cabins &amp; seat maps</a>
+    </div>
+    <div class="jal-onboard">
+      <figure class="jal-ob"><img src="assets/cabin-jal-business.jpg" alt="JAL Business Class Sky Suite cabin" loading="lazy" style="object-position:center 55%">
+        <div class="jal-ob-body"><div class="jal-ob-k">Business</div><div class="jal-ob-t">Sky Suite</div><div class="jal-ob-d">A lie-flat bed with its own aisle and a privacy door on the A350-1000 — every seat a window or an aisle.</div></div>
+        <figcaption class="jal-ob-credit"><a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-8_SKY_SUITE_(49777519237).jpg" target="_blank" rel="noopener">JAL 787-8 Sky Suite</a> · Melvin Loi, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a></figcaption></figure>
+      <figure class="jal-ob"><img src="assets/cabin-jal-first.jpg" alt="JAL First Class suite" loading="lazy" style="object-position:60% center">
+        <div class="jal-ob-body"><div class="jal-ob-k">First</div><div class="jal-ob-t">JAL Suite</div><div class="jal-ob-d">A private suite with a door on the A350-1000 flagship, with kaiseki dining at altitude.</div></div>
+        <figcaption class="jal-ob-credit"><a href="https://commons.wikimedia.org/wiki/File:JAL_International_flight_F-class_seat_%22SUITE%221.JPG" target="_blank" rel="noopener">JAL First “SUITE”</a> · 衛兵隊衛士, public domain</figcaption></figure>
+      <figure class="jal-ob"><img src="assets/lounge-jal-hnd.jpg" alt="JAL Sakura Lounge" loading="lazy" style="object-position:center 50%">
+        <div class="jal-ob-body"><div class="jal-ob-k">Lounges</div><div class="jal-ob-t">Sakura Lounge</div><div class="jal-ob-d">Unwind before you board, with Japanese dining and views of the apron.</div></div>
+        <figcaption class="jal-ob-credit"><a href="https://commons.wikimedia.org/wiki/File:JAL_Sakura_Lounge_HND_Intl.JPG" target="_blank" rel="noopener">JAL Sakura Lounge, Haneda</a> · Granpark407, public domain</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- Fuji band -->
+<section class="jal-fuji">
+  <div class="jal-fuji-img"></div>
+  <div class="jal-fuji-inner">
+    <div class="jal-fuji-jp">東京から、世界へ。</div>
+    <div class="jal-fuji-en">Japan, seen from the window seat.</div>
+    <a href="#jalSearch" class="jal-fuji-cta">Find a flight</a>
+  </div>
+  <div class="jal-fuji-credit"><a href="https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Airplane_01.jpg" target="_blank" rel="noopener">Mount Fuji from an airplane</a> · Douglas Perkins, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a></div>
+</section>
+
+<!-- Network strategy -->
+<section class="jal-sec jal-split">
+  <div class="jal-split-inner">
+    <figure class="jal-split-img" style="margin:0">
+      <img src="assets/fleet-jal-a321xlr.jpg" alt="Airbus A321XLR" loading="lazy">
+      <span class="jal-split-badge">New · A321XLR</span>
+      <figcaption><a href="https://commons.wikimedia.org/wiki/File:Airbus_A321XLR_-_Airbus_Family_Day_2024_Toulouse_05.jpg" target="_blank" rel="noopener">Airbus A321XLR demonstrator</a> · photo Duch, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a></figcaption>
+    </figure>
+    <div>
+      <div class="jal-eyebrow">Our network</div>
+      <h2 class="jal-h2">Fewer routes.<br>Sharper focus.</h2>
+      <p>JAL matches ANA's frequency on the widebody routes that carry real demand, then reaches further with a long-range A321XLR fleet — nonstop to secondary cities a widebody could never fill. The result: more international destinations from Tokyo than ever before.</p>
+      <ul class="jal-split-points">
+        <li><span class="n" data-jstat="international">73</span><span class="t"><b>International destinations</b> — ahead of ANA's <span data-astat="international">66</span> from the same hub</span></li>
+        <li><span class="n" data-jstat="xlrOnly">8</span><span class="t"><b>Cities only JAL flies</b> — served nonstop by the A321XLR</span></li>
+        <li><span class="n">A350</span><span class="t"><b>Flagship long-haul</b> — First suites with a door on the A350-1000 to North America, Europe and Sydney</span></li>
+      </ul>
+      <p class="jal-dom-note">Domestic flights within Japan aren't sold on this site. <a href="https://www.jal.co.jp/jp/en/dom/" rel="noopener">JAL Domestic on jal.co.jp ↗</a> · <a href="jal.html?gateway">Switch website</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- oneworld partners -->
+<section class="jal-partners-strip">
+  <div class="jal-sec-inner">
+    <div>
+      <div class="jal-eyebrow">oneworld</div>
+      <h3 class="jal-h2" style="font-size:24px">One ticket, partners worldwide</h3>
+      <p>Connect in Tokyo to partner flights across six continents, with miles and lounge access throughout.</p>
+    </div>
+    <div class="jal-partner-logos">
+      <div class="jal-partner"><img src="assets/oneworld/british-airways.svg" alt="" loading="lazy">British Airways</div><div class="jal-partner"><img src="assets/oneworld/american-airlines.svg" alt="" loading="lazy">American Airlines</div><div class="jal-partner"><img src="assets/oneworld/qantas.svg" alt="" loading="lazy">Qantas</div><div class="jal-partner"><img src="assets/oneworld/finnair.svg" alt="" loading="lazy">Finnair</div><div class="jal-partner"><img src="assets/oneworld/cathay-pacific.svg" alt="" loading="lazy">Cathay Pacific</div><div class="jal-partner"><img src="assets/oneworld/qatar-airways.svg" alt="" loading="lazy">Qatar Airways</div>
+      <div class="jal-partner"><img src="assets/oneworld/iberia.svg" alt="" loading="lazy">Iberia</div><div class="jal-partner"><img src="assets/oneworld/malaysia-airlines.svg" alt="" loading="lazy">Malaysia Airlines</div><div class="jal-partner"><img src="assets/oneworld/hawaiian-airlines.svg" alt="" loading="lazy">Hawaiian Airlines</div><div class="jal-partner"><img src="assets/oneworld/fiji-airways.svg" alt="" loading="lazy">Fiji Airways</div><div class="jal-partner"><img src="assets/oneworld/srilankan-airlines.svg" alt="" loading="lazy">SriLankan Airlines</div><div class="jal-partner"><img src="assets/oneworld/westjet.svg" alt="" loading="lazy">WestJet</div>
+    </div>
+  </div>
+</section>
+
 <!-- Explore cards -->
-<section class="jal-explore">
+<section class="jal-explore" style="padding-top:72px">
   <div class="jal-explore-inner">
-    <a href="jal-destinations.html" class="jal-explore-card jec-dest">
-      <div class="jec-arrow">→</div>
-      <div class="jec-content">
-        <span class="jec-tag">Explore</span>
-        <div class="jec-title">Destinations &amp; Routes</div>
-        <div class="jec-sub">Interactive globe, live flights, full schedule &amp; pricing for all <span data-jstat="international">73</span> JAL international destinations</div>
-      </div>
+    <a href="jal-destinations.html" class="jal-explore-card">
+      <div class="jec-img" style="background-image:url('assets/dest-new-york.jpg')"></div>
+      <div class="jec-content"><span class="jec-tag">Route map</span><div class="jec-title">Destinations &amp; Routes</div>
+        <div class="jec-sub">An interactive globe with live flights, schedules and fares to all <span data-jstat="international">73</span> cities.</div><span class="jec-cta">Explore the network</span></div>
     </a>
-    <a href="jal-fleet.html" class="jal-explore-card jec-fleet">
-      <div class="jec-arrow">→</div>
-      <div class="jec-content">
-        <span class="jec-tag">Explore</span>
-        <div class="jec-title">Our Fleet</div>
-        <div class="jec-sub">A350-1000, 787-9, A350-900, 787-8 &amp; A321XLR — cabins, seat maps &amp; route assignments</div>
-      </div>
+    <a href="jal-fleet.html" class="jal-explore-card">
+      <div class="jec-img" style="background-image:url('assets/fleet-jal-788.jpg');background-position:center 50%"></div>
+      <div class="jec-content"><span class="jec-tag">Fleet</span><div class="jec-title">Our Aircraft</div>
+        <div class="jec-sub">A350-1000, A350-900, 787-9, 787-8 and A321XLR — cabins and seat maps.</div><span class="jec-cta">Meet the fleet</span></div>
+    </a>
+    <a href="jal-terminal.html" class="jal-explore-card">
+      <div class="jec-img" style="background-image:url('assets/fleet-jal-a351.jpg');background-position:40% 30%"></div>
+      <div class="jec-content"><span class="jec-tag">At the airport</span><div class="jec-title">Terminal Map</div>
+        <div class="jec-sub">Find your gate, lounges and connections in 3D across the Tokyo Mega Hub.</div><span class="jec-cta">Open the map</span></div>
     </a>
   </div>
 </section>
 
-<div class="jal-footer">
-  <p>JAL — Japan Airlines · a <a href="jal-destinations.html">oneworld</a> member · part of the Tokyo Mega Hub concept · <a href="index.html">visit the ANA site →</a></p>
-</div>
+<footer class="jal-footer">
+  <div class="jal-footer-inner">
+    <div class="jal-footer-top">
+      <div class="jal-footer-brand">
+        <div class="jal-nav-logo" style="pointer-events:none"><div class="jal-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 15 L21 9 M3 15 L9 9 M3 15 L9 21" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="jal-wordmark"><span class="jw-main">JAL</span><span class="jw-sub">Japan Airlines</span></div></div>
+        <p>International flights from the Tokyo Mega Hub. A oneworld alliance member.</p>
+      </div>
+      <div><h4>Book</h4><ul><li><a href="jal.html#jalSearch">Search flights</a></li><li><a href="#promoMount">Offers</a></li><li><a href="jal-destinations.html">oneworld partners</a></li></ul></div>
+      <div><h4>Discover</h4><ul><li><a href="jal-destinations.html">Destinations &amp; routes</a></li><li><a href="jal-fleet.html">Fleet</a></li><li><a href="jal-terminal.html">Terminal map</a></li></ul></div>
+      <div><h4>Elsewhere</h4><ul><li><a href="https://www.jal.co.jp/jp/en/dom/" rel="noopener">JAL Domestic ↗</a></li><li><a href="index.html">ANA (Tokyo Mega Hub)</a></li><li><a href="jal.html?gateway">Switch website</a></li></ul></div>
+    </div>
+    <div class="jal-footer-bottom"><span>Tokyo Mega Hub concept — an independent proposal, not affiliated with Japan Airlines. Fares are illustrative.</span><span>Photos: Wikimedia Commons contributors, credited on each image.</span></div>
+  </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="js/airports.js?v=12"></script>
@@ -322,13 +528,51 @@ window.addEventListener('scroll', () => {
   const j = JOURNEYS.stats('JAL'), a = JOURNEYS.stats('ANA');
   // A321XLR-only cities: every JAL flight there is the A321XLR and ANA doesn't serve the city
   const xlrOnly = Object.entries(JAL_SCHEDULE).filter(([c, s]) => !s.domestic && s.ac.every(x => x === 11) && !SCHEDULE[c] && !KIX_SCHEDULE[c]).length;
-  const v = { ...j, xlrOnly };
+  const v = { ...j, xlrOnly, partnerCount: j.partnerAirlines ? j.partnerAirlines.length : null };
   document.querySelectorAll('[data-jstat]').forEach(e => { if (v[e.dataset.jstat] != null) e.textContent = v[e.dataset.jstat]; });
   document.querySelectorAll('[data-astat]').forEach(e => { if (a[e.dataset.astat] != null) e.textContent = a[e.dataset.astat]; });
   if (v.intlWeeklyJapan != null) v.intlWeeklyJapan = v.intlWeeklyJapan.toLocaleString('en-US');
   const sub = { international: `in ${j.countries} countries & territories`, intlDailyJapan: j.intlDailyOsaka ? `${j.intlDailyTokyo} from Tokyo · ${j.intlDailyOsaka} from Osaka` : 'from the Tokyo Mega Hub',
     fleet: `${j.aircraftTypes} types · Airbus + Boeing`, partners: `${j.partnerAirlines.length} partner airlines bookable here` };
   document.querySelectorAll('[data-jstat-sub]').forEach(e => { if (sub[e.dataset.jstatSub]) e.textContent = sub[e.dataset.jstatSub]; });
+})();
+
+/* ── Hero photo slideshow (credits are required by the photo licences) ── */
+(function () {
+  const credits = [
+    '<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_Boeing_787-9_JA881J_on_final_approach_to_Boston_April_2022.jpg" target="_blank" rel="noopener">JAL 787-9 JA881J</a> · 4300streetcar, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a>',
+    '<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_A350-1000_JA01WJ.jpg" target="_blank" rel="noopener">JAL A350-1000 JA01WJ</a> · Melvin Loi, <a href="https://creativecommons.org/licenses/by-sa/2.0" target="_blank" rel="noopener">CC BY-SA 2.0</a>',
+    '<a href="https://commons.wikimedia.org/wiki/File:Japan_Airlines_JA13XJ_A350-941_RJFF.jpg" target="_blank" rel="noopener">JAL A350-900 JA13XJ</a> · F.M. Chang, <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>'];
+  const slides = [...document.querySelectorAll('.jal-hero-slide')], dots = document.getElementById('jalHeroDots'), cr = document.getElementById('jalHeroCredit');
+  let cur = 0, timer;
+  slides.forEach((_, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Photo ' + (i + 1)); b.onclick = () => { show(i); start(); }; dots.appendChild(b); });
+  function show(i) {
+    slides[cur].classList.remove('on'); cur = i;
+    const el = slides[i]; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); cr.innerHTML = credits[i];
+  }
+  function start() { clearInterval(timer); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((cur + 1) % slides.length), 7000); }
+  show(0); start();
+})();
+
+/* ── Destination cards: fares straight from the JAL timetable ── */
+(function () {
+  const D = [
+    { c: 'LHR', img: 'assets/dest-london.jpg', pos: 'center 40%' },
+    { c: 'JFK', img: 'assets/dest-new-york.jpg', pos: 'center 50%' },
+    { c: 'SIN', img: 'assets/dest-singapore.webp', pos: 'center 55%' },
+    { c: 'SYD', img: 'assets/dest-sydney.avif', pos: 'center 50%' },
+    { c: 'DOH', img: 'assets/dest-doha.webp', pos: 'center 50%' }];
+  const date = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const hrs = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  document.getElementById('jalDests').innerHTML = D.filter(d => JAL_SCHEDULE[d.c]).map(d => {
+    const s = JAL_SCHEDULE[d.c], ap = AIRPORTS[d.c] || {}, daily = s.outDeps.length;
+    const href = 'results.html?' + new URLSearchParams({ from: 'NRT', to: d.c, date, cabin: 'Economy', pax: 1, carrier: 'JAL', trip: 'oneway' });
+    return `<a class="jal-dest" href="${href}"><div class="jal-dest-img" style="background-image:url('${d.img}');background-position:${d.pos}"></div>
+      <div class="jal-dest-body"><div><div class="jal-dest-country">${ap.country || ''}</div><div class="jal-dest-city">${ap.city || d.c}</div>
+      <div class="jal-dest-meta">Nonstop · ${hrs(s.dur)} · ${daily > 1 ? daily + '× daily' : 'daily'}</div></div>
+      <div class="jal-dest-fare"><small>Economy from</small><b>¥${s.prices.e.toLocaleString('en-US')}</b></div></div></a>`;
+  }).join('');
 })();
 
 /* ── Search: any city to any city on JAL + oneworld ── */

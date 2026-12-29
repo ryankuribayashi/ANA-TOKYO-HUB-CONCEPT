@@ -1554,3 +1554,11 @@ html.brand-jal .co-confirm-strip { background: linear-gradient(135deg, #0A1628 0
 }
 /* multi-city banner in JAL colours */
 html.brand-jal .mc-results-banner { background: rgba(200,16,46,0.14); border-color: rgba(229,72,77,0.35); }
+
+/* ── Nav fit at laptop widths (2026-12-29): never wrap link text; drop secondary labels before squeezing ── */
+.nav-link, .lang-option, .btn-book-nav { white-space: nowrap; }
+.lang-toggle { flex-shrink: 0; }
+.nav-container { gap: 20px; }
+@media (max-width: 1520px) { .nav-links { gap: 22px; } .nav-link { font-size: 13.5px; } .nav-utility-link span.nu-label { display: none; } }
+@media (max-width: 1360px) { .sa-text { display: none; } .nav-links { gap: 18px; } .nav-actions { gap: 14px; } .btn-book-nav { padding: 10px 16px; } }
+@media (max-width: 1200px) { .nav-links, .nav-actions { display: none !important; } .nav-hamburger { display: flex; } }

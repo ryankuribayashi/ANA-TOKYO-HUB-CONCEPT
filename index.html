@@ -8,9 +8,98 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/styles.css?v=6">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="js/gateway.js?v=4"></script>
+<style>
+/* ── Home page polish (index only) ── */
+.hub-stats { grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid #E5E9F0; }
+.hub-stats .stat { background: none; border: none; border-radius: 0; text-align: left; padding: 22px 18px 20px 0; border-bottom: 1px solid #E5E9F0; }
+.hub-stats .stat-num { font-size: 38px; font-weight: 300; letter-spacing: -0.03em; color: var(--navy-dark, #061A40); margin-bottom: 10px; }
+.hub-stats .stat-label { font-size: 10.5px; letter-spacing: 0.14em; color: var(--navy, #0B3D91); }
+.hub-stats .stat-sub { font-size: 11px; margin-top: 4px; }
+.hub-stats .stat::before { content: ''; display: block; width: 18px; height: 2px; background: var(--gold, #C9A84C); margin-bottom: 14px; }
+@media (max-width: 700px) { .hub-stats { grid-template-columns: 1fr 1fr; } }
+
+.ana-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; color: var(--gold, #C9A84C); text-transform: uppercase; margin-bottom: 12px; }
+.ana-eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--gold, #C9A84C); }
+.ana-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
+.ana-head h2 { margin: 0 !important; }
+.ana-jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 300; font-size: 14px; color: #94A3B8; letter-spacing: 0.16em; margin-top: 8px; }
+.ana-more { font-size: 13px; font-weight: 700; color: var(--navy, #0B3D91); text-decoration: none; white-space: nowrap; border-bottom: 2px solid var(--gold, #C9A84C); padding-bottom: 3px; }
+.ana-more:hover { color: var(--navy-dark, #061A40); }
+
+/* destinations */
+.destinations-section { background: #fff; }
+.ana-dests { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: 260px 260px; gap: 16px; }
+.ana-dests .dest-card { position: relative; overflow: hidden; border-radius: 4px; cursor: pointer; display: flex; align-items: flex-end; padding: 24px; color: #fff; min-height: 0; height: auto; }
+.ana-dests .dest-card:nth-child(1) { grid-row: span 2; }
+.ana-dests .dest-card:nth-child(2) { grid-column: span 2; }
+.ana-dests .dest-card-bg { position: absolute; inset: 0; transition: transform 0.8s cubic-bezier(.2,.7,.2,1); }
+.ana-dests .dest-card:hover .dest-card-bg { transform: scale(1.06); }
+.ana-dests .dest-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,26,64,0.88) 0%, rgba(6,26,64,0.15) 55%, rgba(6,26,64,0) 100%); }
+.ana-dest-body { position: relative; z-index: 1; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.ana-dest-region { font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold, #C9A84C); }
+.ana-dest-city { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; line-height: 1.1; }
+.ana-dests .dest-card:nth-child(1) .ana-dest-city { font-size: 40px; }
+.ana-dest-meta { font-size: 12px; color: rgba(255,255,255,0.72); margin-top: 6px; }
+.ana-dest-fare { text-align: right; white-space: nowrap; }
+.ana-dest-fare small { display: block; font-size: 10.5px; color: rgba(255,255,255,0.65); }
+.ana-dest-fare b { font-size: 21px; font-weight: 800; }
+@media (max-width: 760px) {
+  .ana-dests { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 220px; }
+  .ana-dests .dest-card:nth-child(1), .ana-dests .dest-card:nth-child(2) { grid-row: auto; grid-column: auto; }
+  .ana-dest-city, .ana-dests .dest-card:nth-child(1) .ana-dest-city { font-size: 24px; }
+  .ana-head { flex-direction: column; align-items: flex-start; }
+}
+
+/* cabins split */
+.cabins-section { background: #F5F3EE; }
+.ana-cabins { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; }
+.ana-cabins-img { position: relative; margin: 0; aspect-ratio: 4 / 3.3; border-radius: 4px; overflow: hidden; box-shadow: 0 30px 60px rgba(6,26,64,0.2); }
+.ana-cabins-img img { width: 100%; height: 100%; object-fit: cover; object-position: 45% center; display: block; }
+.ana-cabins-img .badge { position: absolute; top: 18px; left: 18px; background: var(--navy, #0B3D91); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 11px; border-radius: 2px; }
+.ana-cabins-img figcaption { z-index: 2; position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 18px 12px; font-size: 10px; color: rgba(255,255,255,0.75); background: linear-gradient(0deg, rgba(0,0,0,0.5), transparent); }
+.ana-cabins-img figcaption a { color: inherit; }
+.ana-cabin-list { list-style: none; margin: 28px 0 0; padding: 0; }
+.ana-cabin-list li { display: grid; grid-template-columns: 150px 1fr; gap: 18px; padding: 18px 0; border-top: 1px solid #E2DED3; align-items: baseline; }
+.ana-cabin-list li:last-child { border-bottom: 1px solid #E2DED3; }
+.ana-cabin-list .k { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-dark, #A8872F); }
+.ana-cabin-list .v b { display: block; font-size: 17px; font-weight: 700; color: var(--navy-dark, #061A40); margin-bottom: 3px; }
+.ana-cabin-list .v span { font-size: 13.5px; color: #4B5563; line-height: 1.55; }
+.ana-cabins-cta { display: inline-flex; gap: 8px; margin-top: 26px; font-size: 13px; font-weight: 700; color: var(--navy, #0B3D91); text-decoration: none; border-bottom: 2px solid var(--gold, #C9A84C); padding-bottom: 3px; }
+@media (max-width: 900px) { .ana-cabins { grid-template-columns: 1fr; gap: 36px; } .ana-cabin-list li { grid-template-columns: 1fr; gap: 4px; } }
+
+/* partners */
+.ana-partners { padding: 80px 0; background: #fff; border-top: 1px solid #EEF1F5; }
+.ana-partners .container { display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: center; }
+.ana-partners h3 { font-size: 24px; font-weight: 800; color: var(--navy-dark, #061A40); letter-spacing: -0.02em; margin: 0; }
+.ana-partners p { font-size: 13px; color: #64748B; line-height: 1.6; margin-top: 8px; }
+.ana-partner-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ana-partner { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid #E8ECF2; border-radius: 4px; font-size: 13px; font-weight: 600; color: var(--navy-dark, #061A40); background: #fff; transition: border-color .2s, box-shadow .2s; }
+.ana-partner:hover { border-color: #CBD5E1; box-shadow: 0 6px 18px rgba(6,26,64,0.06); }
+.ana-partner img { width: 30px; height: 30px; object-fit: contain; flex: 0 0 30px; }
+@media (max-width: 900px) { .ana-partners .container { grid-template-columns: 1fr; } .ana-partner-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.promo-section .promo-h { font-size: clamp(28px, 3.2vw, 42px); font-weight: 800; letter-spacing: -0.03em; color: var(--navy-dark, #061A40); }
+.promo-section .ana-eyebrow + .promo-h { margin-top: 0; }
+.ana-cabins-img img { position: absolute; inset: 0; transition: opacity .6s ease; }
+.ana-cabin-list li { cursor: pointer; position: relative; transition: background .2s; padding-left: 14px !important; }
+.ana-cabin-list li::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px; background: transparent; transition: background .2s; }
+.ana-cabin-list li.on::before { background: var(--gold, #C9A84C); }
+.ana-cabin-list li:not(.on) .v b { color: #64748B; }
+.ana-cabin-list li:focus-visible { outline: 2px solid var(--gold, #C9A84C); outline-offset: 2px; }
+.ana-fuji { position: relative; height: 460px; display: flex; align-items: center; overflow: hidden; color: #fff; }
+.ana-fuji-img { position: absolute; inset: -40px 0; background: url('assets/fuji.jpg') center 58%/cover no-repeat; }
+.ana-fuji::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,26,64,0.78) 0%, rgba(6,26,64,0.35) 55%, rgba(6,26,64,0.1) 100%); }
+.ana-fuji-inner { position: relative; z-index: 1; width: 100%; }
+.ana-fuji-jp { font-family: 'Noto Sans JP', sans-serif; font-weight: 300; font-size: clamp(30px, 4.4vw, 56px); letter-spacing: 0.14em; }
+.ana-fuji-en { font-size: 15px; color: rgba(255,255,255,0.8); margin-top: 12px; letter-spacing: 0.04em; }
+.ana-fuji-cta { display: inline-block; margin-top: 26px; background: var(--gold, #C9A84C); color: var(--navy-dark, #061A40); font-weight: 700; font-size: 13px; padding: 12px 22px; border-radius: 3px; text-decoration: none; }
+.ana-fuji-credit { position: absolute; right: 16px; bottom: 10px; z-index: 1; font-size: 10px; color: rgba(255,255,255,0.55); }
+.ana-fuji-credit a { color: inherit; }
+.footer-concept { font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 6px; }
+</style>
 </head>
 <body>
 
@@ -197,7 +286,7 @@
       <div class="hub-text">
         <span class="section-tag" data-en="THE ANA NETWORK" data-jp="ANAネットワーク">THE ANA NETWORK</span>
         <h2 data-en="Japan's Airline,<br><strong>On Every Route</strong>" data-jp="日本の航空会社、<br><strong>あらゆる路線へ</strong>">Japan's Airline,<br><strong>On Every Route</strong></h2>
-        <p data-en="This is ANA's international network from the Tokyo Mega Hub and Osaka Kansai — three optimised connection banks a day linking Japan to North America, Europe, Asia, Oceania and beyond, with Star Alliance partners on the same ticket. Flying within Japan? ANA's domestic flights run on their own schedules from Haneda, Itami, Okinawa, Sapporo and many more airports — book them on ana.co.jp." data-jp="東京メガハブと関西国際空港を拠点とするANAの国際線ネットワークです。毎日3回の接続バンクで日本と北米・欧州・アジア・オセアニアを結び、スターアライアンス各社の便も同じ航空券でご予約いただけます。国内線は羽田・伊丹・那覇・新千歳など各空港から独自のダイヤで運航しています。国内線のご予約はana.co.jpへ。">This is ANA's international network from the Tokyo Mega Hub and Osaka Kansai — three optimised connection banks a day linking Japan to North America, Europe, Asia, Oceania and beyond, with Star Alliance partners on the same ticket. Flying within Japan? ANA's domestic flights run on their own schedules from Haneda, Itami, Okinawa, Sapporo and many more airports — book them on ana.co.jp.</p>
+        <p data-en="Three connection banks a day through the Tokyo Mega Hub and Osaka Kansai link Japan with North America, Europe, Asia and Oceania — with Star Alliance partners on the same ticket." data-jp="東京メガハブと関西国際空港で1日3回の乗り継ぎバンク。日本と北米・欧州・アジア・オセアニアを結び、スターアライアンス各社の便も1枚の航空券で。">Three connection banks a day through the Tokyo Mega Hub and Osaka Kansai link Japan with North America, Europe, Asia and Oceania — with Star Alliance partners on the same ticket.</p>
         <!-- numbers are computed live from the timetable (js/journeys.js → JOURNEYS.stats); the values below are the fallback -->
         <div class="hub-stats" id="hubStats">
           <div class="stat">
@@ -243,108 +332,92 @@
 <!-- Promotions (js/promos.js: fares from the timetable) -->
 <section class="promo-section">
   <div class="container">
-    <span class="section-tag" data-en="OFFERS" data-jp="おすすめ">OFFERS</span>
-    <h2 class="section-title promo-h" data-en="Fly the new flagships" data-jp="新しいフラッグシップで旅を">Fly the new flagships</h2>
+    <div class="ana-head" style="margin-bottom:32px">
+      <div>
+        <span class="ana-eyebrow" data-en="OFFERS" data-jp="おすすめ">OFFERS</span>
+        <h2 class="section-title promo-h" data-en="Fly the new flagships" data-jp="新しいフラッグシップで旅を">Fly the new flagships</h2>
+        <div class="ana-jp">おすすめ運賃</div>
+      </div>
+    </div>
     <div id="promoMount"></div>
   </div>
 </section>
 
-<!-- Popular Destinations -->
+<!-- Popular Destinations (click fills the search box via js/app.js; fares filled in below from SCHEDULE) -->
 <section class="destinations-section">
   <div class="container">
-    <span class="section-tag" data-en="POPULAR DESTINATIONS" data-jp="人気目的地">POPULAR DESTINATIONS</span>
-    <h2 data-en="Where Will You Go?" data-jp="どこへ行きますか？">Where Will You Go?</h2>
-    <div class="destinations-grid">
-      <div class="dest-card" data-code="JFK">
-        <div class="dest-card-bg dest-nyc"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="North America" data-jp="北米">North America</span>
-          <h3>New York</h3>
-          <span class="dest-code">JFK</span>
-        </div>
+    <div class="ana-head">
+      <div>
+        <span class="ana-eyebrow" data-en="DESTINATIONS" data-jp="目的地">DESTINATIONS</span>
+        <h2 data-en="Where will you go next?" data-jp="次の旅先は？">Where will you go next?</h2>
+        <div class="ana-jp">人気の就航地</div>
       </div>
-      <div class="dest-card" data-code="SIN">
-        <div class="dest-card-bg dest-sin"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="Southeast Asia" data-jp="東南アジア">Southeast Asia</span>
-          <h3>Singapore</h3>
-          <span class="dest-code">SIN</span>
-        </div>
-      </div>
-      <div class="dest-card" data-code="LHR">
-        <div class="dest-card-bg dest-lhr"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="Europe" data-jp="ヨーロッパ">Europe</span>
-          <h3>London</h3>
-          <span class="dest-code">LHR</span>
-        </div>
-      </div>
-      <div class="dest-card" data-code="SYD">
-        <div class="dest-card-bg dest-syd"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="Oceania" data-jp="オセアニア">Oceania</span>
-          <h3>Sydney</h3>
-          <span class="dest-code">SYD</span>
-        </div>
-      </div>
-      <div class="dest-card" data-code="IST">
-        <div class="dest-card-bg dest-dxb"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="Europe" data-jp="ヨーロッパ">Europe</span>
-          <h3>Istanbul</h3>
-          <span class="dest-code">IST</span>
-        </div>
-      </div>
-      <div class="dest-card" data-code="HKG">
-        <div class="dest-card-bg dest-hkg"></div>
-        <div class="dest-card-content">
-          <span class="dest-region" data-en="Asia" data-jp="アジア">Asia</span>
-          <h3>Hong Kong</h3>
-          <span class="dest-code">HKG</span>
-        </div>
-      </div>
+      <a class="ana-more" href="destinations.html"><span data-en="All destinations" data-jp="すべての就航地">All destinations</span> →</a>
+    </div>
+    <div class="ana-dests">
+      <div class="dest-card" data-code="JFK"><div class="dest-card-bg dest-nyc"></div><div class="ana-dest-body"><div><div class="ana-dest-region" data-en="North America" data-jp="北米">North America</div><div class="ana-dest-city">New York</div><div class="ana-dest-meta" data-meta></div></div><div class="ana-dest-fare" data-fare></div></div></div>
+      <div class="dest-card" data-code="LHR"><div class="dest-card-bg dest-lhr" style="background-position:center 42%"></div><div class="ana-dest-body"><div><div class="ana-dest-region" data-en="Europe" data-jp="ヨーロッパ">Europe</div><div class="ana-dest-city">London</div><div class="ana-dest-meta" data-meta></div></div><div class="ana-dest-fare" data-fare></div></div></div>
+      <div class="dest-card" data-code="SIN"><div class="dest-card-bg dest-sin"></div><div class="ana-dest-body"><div><div class="ana-dest-region" data-en="Southeast Asia" data-jp="東南アジア">Southeast Asia</div><div class="ana-dest-city">Singapore</div><div class="ana-dest-meta" data-meta></div></div><div class="ana-dest-fare" data-fare></div></div></div>
+      <div class="dest-card" data-code="SYD"><div class="dest-card-bg dest-syd"></div><div class="ana-dest-body"><div><div class="ana-dest-region" data-en="Oceania" data-jp="オセアニア">Oceania</div><div class="ana-dest-city">Sydney</div><div class="ana-dest-meta" data-meta></div></div><div class="ana-dest-fare" data-fare></div></div></div>
     </div>
   </div>
 </section>
 
-<!-- Cabin Classes -->
+<!-- Cabins: hover/click a row to swap the photo -->
 <section class="cabins-section">
+  <div class="container ana-cabins">
+    <figure class="ana-cabins-img" id="anaCabinFig">
+      <img src="assets/cabin-ana-business.jpg" alt="" id="anaCabinImg" style="object-position:center 60%">
+      <img alt="" id="anaCabinImgB" style="opacity:0">
+      <figcaption id="anaCabinCredit"></figcaption>
+    </figure>
+    <div>
+      <span class="ana-eyebrow" data-en="ON BOARD" data-jp="機内">ON BOARD</span>
+      <h2 data-en="Your journey,<br>your way." data-jp="あなたの旅を、<br>あなたらしく。">Your journey,<br>your way.</h2>
+      <ul class="ana-cabin-list" id="anaCabinList">
+        <li data-img="assets/cabin-ana-first.jpg" data-pos="center 55%" data-credit="<a href=&quot;https://commons.wikimedia.org/wiki/File:ANA_B777-300ER%E2%91%A0.JPG&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ANA First, 777-300ER</a> · 衛兵隊衛士, <a href=&quot;https://creativecommons.org/licenses/by-sa/3.0&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-SA 3.0</a>" tabindex="0"><span class="k" data-en="First" data-jp="ファースト">First</span><span class="v"><b data-en="The Suite" data-jp="ザ・スイート">The Suite</b><span data-en="Private suites with wide leather seats — fully enclosed with a door on the 777-9 flagship." data-jp="ゆとりの個室シート。777-9フラッグシップではドア付きの完全個室に。">Private suites with wide leather seats — fully enclosed with a door on the 777-9 flagship.</span></span></li>
+        <li data-img="assets/cabin-ana-business.jpg" data-pos="center 60%" data-credit="<a href=&quot;https://commons.wikimedia.org/wiki/File:ANA_Business_Class_-_THE_Room.jpg&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ANA Business “THE Room”</a> · Yo12525, <a href=&quot;https://creativecommons.org/licenses/by-sa/4.0&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-SA 4.0</a>" class="on" tabindex="0"><span class="k" data-en="Business" data-jp="ビジネス">Business</span><span class="v"><b data-en="The Room" data-jp="ザ・ルーム">The Room</b><span data-en="Lie-flat beds with direct aisle access and a sliding door at every seat." data-jp="全席通路アクセス、スライドドア付きのフルフラットシート。">Lie-flat beds with direct aisle access and a sliding door at every seat.</span></span></li>
+        <li data-img="assets/dining-ana.jpg" data-pos="center 50%" data-credit="<a href=&quot;https://commons.wikimedia.org/wiki/File:ANA_Business_Meal_NH853_20191201.jpg&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ANA Business meal, NH853</a> · Alexsh, <a href=&quot;https://creativecommons.org/licenses/by-sa/4.0&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-SA 4.0</a>" tabindex="0"><span class="k" data-en="Dining" data-jp="お食事">Dining</span><span class="v"><b data-en="Japanese, from the sky" data-jp="空の上の和食">Japanese, from the sky</b><span data-en="Seasonal Japanese and international menus, with sake and wines chosen for altitude." data-jp="季節の和食・洋食に、上空で味わうために選んだ日本酒とワイン。">Seasonal Japanese and international menus, with sake and wines chosen for altitude.</span></span></li>
+        <li data-img="assets/lounge-ana-nrt.jpg" data-pos="center 50%" data-credit="<a href=&quot;https://commons.wikimedia.org/wiki/File:NRT_ANA_Lounge_(5190353822).jpg&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ANA Lounge, Narita</a> · Matt @ PEK, <a href=&quot;https://creativecommons.org/licenses/by-sa/2.0&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-SA 2.0</a>" tabindex="0"><span class="k" data-en="Lounges" data-jp="ラウンジ">Lounges</span><span class="v"><b data-en="Before you board" data-jp="ご搭乗の前に">Before you board</b><span data-en="ANA lounges at the Tokyo Mega Hub and Osaka, with runway views and Japanese dining." data-jp="東京メガハブと大阪のANAラウンジ。滑走路を望む空間と和の食事を。">ANA lounges at the Tokyo Mega Hub and Osaka, with runway views and Japanese dining.</span></span></li>
+        <li data-img="assets/hero-777.webp" data-pos="45% center" data-credit="ANA Boeing 777" tabindex="0"><span class="k" data-en="Premium Economy &amp; Economy" data-jp="プレミアムエコノミー・エコノミー">Premium Economy &amp; Economy</span><span class="v"><b data-en="ANA quality, every seat" data-jp="すべての席にANA品質">ANA quality, every seat</b><span data-en="More legroom in Premium Economy; seatback entertainment and Japanese hospitality throughout." data-jp="プレミアムエコノミーはゆとりの足元。全席に個人モニターと日本のおもてなし。">More legroom in Premium Economy; seatback entertainment and Japanese hospitality throughout.</span></span></li>
+      </ul>
+      <a class="ana-cabins-cta" href="experience.html"><span data-en="Discover the ANA experience" data-jp="ANAのサービスを見る">Discover the ANA experience</span> →</a>
+    </div>
+  </div>
+</section>
+
+<!-- Fuji band -->
+<section class="ana-fuji">
+  <div class="ana-fuji-img"></div>
+  <div class="container ana-fuji-inner">
+    <div class="ana-fuji-jp">東京から、世界へ。</div>
+    <div class="ana-fuji-en" data-en="Japan, seen from the window seat." data-jp="窓の外に、日本。">Japan, seen from the window seat.</div>
+    <a href="#search-widget" class="ana-fuji-cta" data-en="Find a flight" data-jp="フライトを探す">Find a flight</a>
+  </div>
+  <div class="ana-fuji-credit"><a href="https://commons.wikimedia.org/wiki/File:Mount_Fuji_from_Airplane_01.jpg" target="_blank" rel="noopener">Mount Fuji from an airplane</a> · Douglas Perkins, <a href="https://creativecommons.org/licenses/by/4.0" target="_blank" rel="noopener">CC BY 4.0</a></div>
+</section>
+
+<!-- Star Alliance partners -->
+<section class="ana-partners">
   <div class="container">
-    <span class="section-tag" data-en="TRAVEL IN STYLE" data-jp="スタイルで旅する">TRAVEL IN STYLE</span>
-    <h2 data-en="Your Journey, Your Way" data-jp="あなたの旅、あなたのスタイルで">Your Journey, Your Way</h2>
-    <div class="cabins-grid">
-      <div class="cabin-card cabin-first">
-        <div class="cabin-bg"></div>
-        <div class="cabin-content">
-          <span class="cabin-tag" data-en="First Class" data-jp="ファーストクラス">First Class</span>
-          <h3 data-en="The Pinnacle<br>of Luxury" data-jp="贅沢の<br>頂点">The Pinnacle<br>of Luxury</h3>
-          <p data-en="1-1-1 configuration. Your private suite above the clouds." data-jp="1-1-1配置。雲の上のプライベートスイート。">1-1-1 configuration. Your private suite above the clouds.</p>
-        </div>
-      </div>
-      <div class="cabin-card cabin-business">
-        <div class="cabin-bg"></div>
-        <div class="cabin-content">
-          <span class="cabin-tag" data-en="Business" data-jp="ビジネス">Business</span>
-          <h3 data-en="Arrive<br>Refreshed" data-jp="すっきりと<br>到着">Arrive<br>Refreshed</h3>
-          <p data-en="Full lie-flat with direct aisle access." data-jp="フルフラットで直接通路アクセス。">Full lie-flat with direct aisle access.</p>
-        </div>
-      </div>
-      <div class="cabin-card cabin-premium">
-        <div class="cabin-bg"></div>
-        <div class="cabin-content">
-          <span class="cabin-tag" data-en="Premium Economy" data-jp="プレミアムエコノミー">Premium Economy</span>
-          <h3 data-en="More Space,<br>More You" data-jp="より広く、<br>より快適">More Space,<br>More You</h3>
-          <p data-en="Extra legroom, premium dining." data-jp="広い足元スペースとプレミアムダイニング。">Extra legroom, premium dining.</p>
-        </div>
-      </div>
-      <div class="cabin-card cabin-economy">
-        <div class="cabin-bg"></div>
-        <div class="cabin-content">
-          <span class="cabin-tag" data-en="Economy" data-jp="エコノミー">Economy</span>
-          <h3 data-en="Smart Value,<br>ANA Quality" data-jp="スマートな選択、<br>ANA品質">Smart Value,<br>ANA Quality</h3>
-          <p data-en="Award-winning service on every flight." data-jp="全フライトで受賞歴のあるサービス。">Award-winning service on every flight.</p>
-        </div>
-      </div>
+    <div>
+      <span class="ana-eyebrow">STAR ALLIANCE</span>
+      <h3 data-en="One ticket, partners worldwide" data-jp="1枚の航空券で世界へ">One ticket, partners worldwide</h3>
+      <p data-en="Connect in Tokyo or Osaka to Star Alliance flights across six continents, earning miles all the way." data-jp="東京・大阪でスターアライアンス各社に乗り継ぎ、6大陸へ。マイルも貯まります。">Connect in Tokyo or Osaka to Star Alliance flights across six continents, earning miles all the way.</p>
+    </div>
+    <div class="ana-partner-grid">
+      <div class="ana-partner"><img src="assets/united.png" alt="" loading="lazy">United</div>
+      <div class="ana-partner"><img src="assets/lufthansa.png" alt="" loading="lazy">Lufthansa</div>
+      <div class="ana-partner"><img src="assets/singapore-airlines.webp" alt="" loading="lazy">Singapore Airlines</div>
+      <div class="ana-partner"><img src="assets/thai-airways.webp" alt="" loading="lazy">Thai Airways</div>
+      <div class="ana-partner"><img src="assets/air-canada.png" alt="" loading="lazy">Air Canada</div>
+      <div class="ana-partner"><img src="assets/turkish.png" alt="" loading="lazy">Turkish Airlines</div>
+      <div class="ana-partner"><img src="assets/swiss.png" alt="" loading="lazy">SWISS</div>
+      <div class="ana-partner"><img src="assets/eva-air.png" alt="" loading="lazy">EVA Air</div>
+      <div class="ana-partner"><img src="assets/air-new-zealand.png" alt="" loading="lazy">Air New Zealand</div>
+      <div class="ana-partner"><img src="assets/asiana.png" alt="" loading="lazy">Asiana Airlines</div>
+      <div class="ana-partner"><img src="assets/air-india.png" alt="" loading="lazy">Air India</div>
+      <div class="ana-partner"><img src="assets/austrian.png" alt="" loading="lazy">Austrian</div>
     </div>
   </div>
 </section>
@@ -366,30 +439,30 @@
       <div class="footer-links">
         <div class="footer-col">
           <h4 data-en="Book" data-jp="予約">Book</h4>
-          <a href="#" data-en="Flights" data-jp="フライト">Flights</a>
-          <a href="#" data-en="Hotels" data-jp="ホテル">Hotels</a>
-          <a href="#" data-en="Packages" data-jp="パッケージ">Packages</a>
+          <a href="#search-widget" data-en="Search flights" data-jp="フライト検索">Search flights</a>
+          <a href="my-trips.html" data-en="My trips" data-jp="予約の確認">My trips</a>
+          <a href="flight-status.html" data-en="Flight status" data-jp="運航状況">Flight status</a>
         </div>
         <div class="footer-col">
           <h4 data-en="Explore" data-jp="探索">Explore</h4>
           <a href="destinations.html" data-en="Destinations" data-jp="目的地">Destinations</a>
           <a href="fleet.html" data-en="Our Fleet" data-jp="機材">Our Fleet</a>
-          <a href="#" data-en="Cabin Classes" data-jp="客室クラス">Cabin Classes</a>
+          <a href="experience.html" data-en="Experience" data-jp="サービス">Experience</a>
         </div>
         <div class="footer-col">
-          <h4 data-en="Hub" data-jp="ハブ">Hub</h4>
-          <a href="#" data-en="Tokyo Mega Airport" data-jp="東京メガエアポート">Tokyo Mega Airport</a>
-          <a href="#" data-en="Transfer Guide" data-jp="乗継ガイド">Transfer Guide</a>
+          <h4 data-en="More" data-jp="その他">More</h4>
+          <a href="mileage-club.html" data-en="ANA Mileage Club" data-jp="ANAマイレージクラブ">ANA Mileage Club</a>
+          <a href="help.html" data-en="Help" data-jp="ヘルプ">Help</a>
           <a href="terminal.html" data-en="Terminal Map" data-jp="ターミナルマップ">Terminal Map</a>
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <p data-en="© 2026 ANA — All Nippon Airways." data-jp="© 2026 ANA — 全日本空輸。">© 2026 ANA — All Nippon Airways.</p>
+      <div><p data-en="ANA — All Nippon Airways · a Star Alliance member" data-jp="ANA 全日本空輸 · スターアライアンス加盟">ANA — All Nippon Airways · a Star Alliance member</p><p class="footer-concept">Tokyo Mega Hub concept — an independent proposal, not affiliated with ANA. Fares are illustrative.</p></div>
       <div class="footer-bottom-links">
-        <a href="#" data-en="Privacy" data-jp="プライバシー">Privacy</a>
-        <a href="#" data-en="Terms" data-jp="利用規約">Terms</a>
-        <a href="#" data-en="Accessibility" data-jp="アクセシビリティ">Accessibility</a>
+        <a href="https://www.ana.co.jp/en/jp/domestic/" rel="noopener" data-en="ANA Domestic ↗" data-jp="ANA国内線 ↗">ANA Domestic ↗</a>
+        <a href="jal.html" data-en="JAL (Tokyo Mega Hub)" data-jp="JAL（東京メガハブ）">JAL (Tokyo Mega Hub)</a>
+        <a href="index.html?gateway" data-en="Switch website" data-jp="サイトを切り替え">Switch website</a>
       </div>
     </div>
   </div>
@@ -410,8 +483,8 @@
 <script src="js/journeys.js?v=6"></script>
 <script src="js/promos.js?v=3"></script>
 <script>Promos.render(document.getElementById('promoMount'), 'ANA');</script>
-<script src="js/map.js?v=11"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/map.js?v=12"></script>
+<script src="js/app.js?v=15"></script>
 <script src="js/nav.js?v=11"></script>
 <script>
 // home-page network numbers, straight from the timetable
@@ -425,6 +498,38 @@
   set('intlWeeklyJapan', fmt(st.intlWeeklyJapan));
   set('fleet', st.fleet); sub('fleet', `${st.aircraftTypes} Boeing widebody types`);
   set('partners', st.partnerAirlines.length);
+})();
+</script>
+<script>
+// destination cards: nonstop time, frequency and Economy fare from the ANA timetable
+(function () {
+  if (typeof SCHEDULE === 'undefined') return;
+  const hrs = m => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  document.querySelectorAll('.ana-dests .dest-card').forEach(card => {
+    const s = SCHEDULE[card.dataset.code]; if (!s) return;
+    const n = s.outDeps.length;
+    card.querySelector('[data-meta]').textContent = `Nonstop · ${hrs(s.dur)} · ${n > 1 ? n + '× daily' : 'daily'}`;
+    card.querySelector('[data-fare]').innerHTML = `<small>Economy from</small><b>¥${s.prices.e.toLocaleString('en-US')}</b>`;
+  });
+})();
+</script>
+<script>
+// cabin rows swap the photo (and its credit) beside them
+(function () {
+  const list = document.getElementById('anaCabinList'); if (!list) return;
+  let a = document.getElementById('anaCabinImg'), b = document.getElementById('anaCabinImgB'); const cr = document.getElementById('anaCabinCredit');
+  [...list.children].forEach(li => { const i = new Image(); i.src = li.dataset.img; });
+  function pick(li, first) {
+    [...list.children].forEach(x => x.classList.toggle('on', x === li)); cr.innerHTML = li.dataset.credit;
+    if (first) return;
+    b.src = li.dataset.img; b.style.objectPosition = li.dataset.pos; b.style.opacity = 1; a.style.opacity = 0; [a, b] = [b, a];
+  }
+  list.querySelectorAll('li').forEach(li => {
+    li.addEventListener('mouseenter', () => { if (!li.classList.contains('on')) pick(li); });
+    li.addEventListener('click', () => { if (!li.classList.contains('on')) pick(li); });
+    li.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !li.classList.contains('on')) { e.preventDefault(); pick(li); } });
+  });
+  pick(list.querySelector('li.on'), true);
 })();
 </script>
 </body>

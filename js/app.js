@@ -216,12 +216,10 @@ window.addEventListener('load', () => {
 // ── Hero background slideshow ─────────────────────────────────────────────────
 (function() {
   const images = [
-    'assets/hero-777.webp',
     'assets/hero-tarmac-sunset.jpg',
-    'assets/hero-787.jpg',
     'assets/hero-sa-night.jpg',
     'assets/hero-tarmac-day.jpg',
-    'assets/hero-bb8.webp',
+    'assets/hero-777.webp',
   ];
   const bgA = document.getElementById('heroBgA');
   const bgB = document.getElementById('heroBgB');
